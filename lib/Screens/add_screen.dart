@@ -975,7 +975,7 @@ class _AddScreenState extends State<AddScreen> {
         }
       }
 
-      if (_bonBilder.isEmpty) {
+      if (!kIsWeb && _bonBilder.isEmpty) {
         _fotoError = true;
         hasError = true;
         errorMsg += '${getText(lang, "error_photo_missing")}\n';
@@ -1664,6 +1664,48 @@ class _AddScreenState extends State<AddScreen> {
                     ),
                     const SizedBox(height: 12),
 
+                    if (kIsWeb)
+                      _buildKachel(
+                        context,
+                        child: Column(
+                          key: _fotosKey,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionHeader(
+                                Icons.receipt_long, getText(lang, 'photos'), settings),
+                            const SizedBox(height: 20),
+                            Center(
+                              child: Column(
+                                children: [
+                                  Opacity(
+                                    opacity: 0.30,
+                                    child: Image.asset(
+                                      'assets/logo.png',
+                                      width: 72,
+                                      height: 72,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    lang == 'de'
+                                        ? 'Fotos nur in der App verfügbar'
+                                        : lang == 'fr'
+                                            ? 'Photos disponibles uniquement dans l\'application'
+                                            : lang == 'es'
+                                                ? 'Fotos disponibles solo en la aplicación'
+                                                : 'Photos only available in the app',
+                                    style: const TextStyle(
+                                        color: Colors.grey, fontSize: 13),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      )
+                    else
                     _buildKachel(
                       context,
                       child: Column(
