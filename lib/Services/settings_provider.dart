@@ -268,7 +268,7 @@ class SettingsProvider with ChangeNotifier {
     _useAmPm = prefs.getBool('use_am_pm') ?? false;
     _sortOrder = prefs.getString('sort_order') ?? 'a_z';
 
-    _useOcr = prefs.getBool('use_ocr') ?? true;
+    _useOcr = prefs.getBool('ocr_enabled') ?? prefs.getBool('use_ocr') ?? true;
 
     _useSwipeActions = prefs.getBool('use_swipe_actions') ?? false;
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
@@ -851,6 +851,7 @@ class SettingsProvider with ChangeNotifier {
     _useOcr = value;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ocr_enabled', value);
     await prefs.setBool('use_ocr', value);
   }
 

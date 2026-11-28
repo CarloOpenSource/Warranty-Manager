@@ -512,32 +512,39 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _analysiereFoto(String bildPfad) async {
+    // Backward-compat: fragt den Nutzer, falls kein Modus übergeben wurde.
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
-    if (!settings.useOcr) return;
+    final modus = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getText(lang, 'ocr_analyze')),
+        content: Text(getText(lang, 'ocr_offline_hint')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'region'),
+            child: Text(getText(lang, 'ocr_select_region')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, 'whole'),
+            child: Text(getText(lang, 'ocr_whole_receipt')),
+          ),
+        ],
+      ),
+    );
+    if (modus == null) return;
+    await _analysiereFotoModus(bildPfad, modus);
+    return;
+  }
+
+  Future<void> _analysiereFotoModus(String bildPfad, String modus) async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final lang = settings.languageCode;
+    if (kIsWeb || !settings.useOcr) return;
 
     try {
-      // Ask user: whole receipt or region
-      final wahl = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(getText(lang, 'ocr_analyze')),
-          content: Text(getText(lang, 'ocr_offline_hint')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'region'),
-              child: Text(getText(lang, 'ocr_select_region')),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, 'whole'),
-              child: Text(getText(lang, 'ocr_whole_receipt')),
-            ),
-          ],
-        ),
-      );
-
       String text = '';
-      if (wahl == 'region') {
+      if (modus == 'region') {
         final region = await _waehleBereich(bildPfad);
         if (region == null) {
           return;
@@ -559,9 +566,9 @@ class _AddScreenState extends State<AddScreen> {
         gewaehlt = await _waehleKandidat(lang, candidates);
         // use parsed full if nothing selected
         if (gewaehlt == null) {
-           gewaehlt = await OcrService.parseFields(text);
+           gewaehlt = await OcrService.parseFields(text, languageCode: lang);
          } else {
-           final parsedFields = await OcrService.parseFields(text);
+           final parsedFields = await OcrService.parseFields(text, languageCode: lang);
            if ((gewaehlt['name'] ?? '').isEmpty) gewaehlt['name'] = parsedFields['name'] ?? '';
            if ((gewaehlt['preis'] ?? '').isEmpty) gewaehlt['preis'] = parsedFields['preis'] ?? '';
            if ((gewaehlt['woGekauft'] ?? '').isEmpty) gewaehlt['woGekauft'] = parsedFields['woGekauft'] ?? '';
@@ -570,7 +577,7 @@ class _AddScreenState extends State<AddScreen> {
            if ((gewaehlt['kategorie'] ?? '').isEmpty) gewaehlt['kategorie'] = parsedFields['kategorie'] ?? '';
          }
       } else {
-        gewaehlt = await OcrService.parseFields(text);
+        gewaehlt = await OcrService.parseFields(text, languageCode: lang);
       }
 
       if (!mounted) return;
@@ -1915,7 +1922,58 @@ class _AddScreenState extends State<AddScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    if (!kIsWeb && settings.useOcr && _bonBilder.isNotEmpty) ...[
+                      _buildKachel(
+                        context,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionHeader(Icons.document_scanner, getText(lang, 'ocr_analyze'), settings),
+                            const SizedBox(height: 12),
+                            // Vorschau des zuletzt ausgewählten Fotos
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(_bonBilder.last.path),
+                                height: 180,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  height: 180,
+                                  color: Colors.grey.shade200,
+                                  child: const Center(child: Icon(Icons.broken_image)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _analysiereFotoModus(_bonBilder.last.path, 'whole'),
+                                    icon: const Icon(Icons.document_scanner, size: 18),
+                                    label: Text(getText(lang, 'ocr_whole_receipt')),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: settings.appButtonColor,
+                                      foregroundColor: settings.onAppButtonColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _analysiereFotoModus(_bonBilder.last.path, 'region'),
+                                    icon: const Icon(Icons.crop, size: 18),
+                                    label: Text(getText(lang, 'ocr_select_region')),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
 
                     SizedBox(
                       width: double.infinity,
@@ -2000,7 +2058,9 @@ class _RegionSelectorDialogState extends State<_RegionSelectorDialog> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.file(File(widget.bildPfad), fit: BoxFit.fill),
+              kIsWeb
+                  ? Image.network(widget.bildPfad, fit: BoxFit.fill)
+                  : Image.file(File(widget.bildPfad), fit: BoxFit.fill),
               if (_start != null && _current != null)
                 Positioned.fromRect(
                   rect: Rect.fromPoints(_start!, _current!),
