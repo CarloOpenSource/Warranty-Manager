@@ -9,7 +9,7 @@ class OcrService {
   Future<String> recognizeText(String imagePath) async => '';
   Future<String> recognizeRegion(String sourcePath, Rect region) async => '';
 
-  static Map<String, String> parseFields(String text) => {
+  static Future<Map<String, String>> parseFields(String text, {String languageCode = 'de'}) async => {
         'name': '',
         'woGekauft': '',
         'preis': '',
@@ -19,6 +19,8 @@ class OcrService {
       };
 
   static List<Map<String, String>> extractCandidates(String text) => [];
+
+  static Future<bool> isEntityModelReady(String languageCode) async => false;
 
   void dispose() {}
 }

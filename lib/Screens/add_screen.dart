@@ -559,9 +559,9 @@ class _AddScreenState extends State<AddScreen> {
         gewaehlt = await _waehleKandidat(lang, candidates);
         // use parsed full if nothing selected
         if (gewaehlt == null) {
-           gewaehlt = OcrService.parseFields(text);
+           gewaehlt = await OcrService.parseFields(text);
          } else {
-           final parsedFields = OcrService.parseFields(text);
+           final parsedFields = await OcrService.parseFields(text);
            if ((gewaehlt['name'] ?? '').isEmpty) gewaehlt['name'] = parsedFields['name'] ?? '';
            if ((gewaehlt['preis'] ?? '').isEmpty) gewaehlt['preis'] = parsedFields['preis'] ?? '';
            if ((gewaehlt['woGekauft'] ?? '').isEmpty) gewaehlt['woGekauft'] = parsedFields['woGekauft'] ?? '';
@@ -570,7 +570,7 @@ class _AddScreenState extends State<AddScreen> {
            if ((gewaehlt['kategorie'] ?? '').isEmpty) gewaehlt['kategorie'] = parsedFields['kategorie'] ?? '';
          }
       } else {
-        gewaehlt = OcrService.parseFields(text);
+        gewaehlt = await OcrService.parseFields(text);
       }
 
       if (!mounted) return;
