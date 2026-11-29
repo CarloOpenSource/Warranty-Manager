@@ -4,6 +4,7 @@ A modern, privacy-focused Flutter application designed to help you organize and 
 
 [![License](https://img.shields.io/badge/License-yellow.svg)](https://github.com/CarloOpenSource/Warranty-Manager/blob/main/LICENSE) 
 [![Latest Stable Release](https://img.shields.io/github/v/release/CarloOpenSource/Warranty-Manager?label=Stable)](https://github.com/CarloOpenSource/Warranty-Manager/releases/latest)
+[![Latest Beta](https://img.shields.io/badge/Beta-blueviolet?)](https://github.com/CarloOpenSource/Warranty-Manager/releases/tag/Beta)
 
 ## Try now the Live Demo:
 https://carloopensource.github.io/Warranty-Manager/
@@ -68,7 +69,7 @@ You don't need to build the app from source!
 
 
 ## Roadmap
-- [ ] **Offline AI OCR:** Automatically analyze photos locally to extract and fill in warranty details.
+- [x] **Offline AI OCR:** Automatically analyze photos locally to extract and fill in warranty details.
 - [x] **Custom Notification:** Allow users to customize their Notifications.
 - [x] **Calendar Export Integration:** Allow users export purchase and expiration dates.
 - [x] **Custom Accent Color:** Allow users to customize and choose their preferred app theme accent color.
