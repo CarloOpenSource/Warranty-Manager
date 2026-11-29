@@ -116,6 +116,7 @@ const Map<String, String> translationsEn = {
   'selected_currencies_desc': 'Up to 10 currencies for price selection:',
   'selected_currencies': 'Selected currencies',
   'selected_currencies_none': 'None selected (all available)',
+  'selected_currencies_max': 'Maximum of 10 currencies reached.',
   'sort_by': 'Main List Sorting',
   'sort_a_z': 'Alphabetical (A to Z)',
   'sort_z_a': 'Alphabetical (Z to A)',

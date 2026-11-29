@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -15,6 +15,7 @@ import '../Services/calender_service.dart';
 import 'package:garantiemanager/Screens/edit_screen.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
+import 'package:image/image.dart' as img;
 
 class _SettingsTimeLocalizations extends DefaultMaterialLocalizations {
   final String lang;
@@ -101,7 +102,7 @@ class _AddScreenState extends State<AddScreen> {
   bool _istEigeneGarantieSelected = false;
   String _kategorie = 'electronics';
 
-  // Version-Counter für Bilder, um Cache zu umgehen nach Bearbeitung
+  // Version-Counter fÃ¼r Bilder, um Cache zu umgehen nach Bearbeitung
   final Map<String, int> _imageVersions = {};
 
   void _incrementImageVersion(String path) {
@@ -512,7 +513,7 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _analysiereFoto(String bildPfad) async {
-    // Backward-compat: fragt den Nutzer, falls kein Modus übergeben wurde.
+    // Backward-compat: fragt den Nutzer, falls kein Modus Ã¼bergeben wurde.
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
     final modus = await showDialog<String>(
@@ -649,6 +650,10 @@ class _AddScreenState extends State<AddScreen> {
             onPressed: () => Navigator.pop(ctx, null),
             child: Text(getText(lang, 'cancel')),
           ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, candidates.isNotEmpty ? candidates.first : null),
+            child: Text(getText(lang, 'ok')),
+          ),
         ],
       ),
     );
@@ -673,7 +678,7 @@ class _AddScreenState extends State<AddScreen> {
         builder: (ctx) => BildVollbildScreen(
           bildPfad: bildPfad,
           onImageEdited: () {
-            // Cache evictieren für alle Thumbnails dieses Bildes
+            // Cache evictieren fÃ¼r alle Thumbnails dieses Bildes
             _incrementImageVersion(bildPfad);
           },
         ),
@@ -892,8 +897,8 @@ class _AddScreenState extends State<AddScreen> {
   List<String> _getLadenVorschlaegeList() {
     if (widget.existingDevices == null) return [];
     List<String> stores = widget.existingDevices!
-        .map((e) => e['woGekauft']?.toUpperCase() ?? '')
-        .where((s) => s.isNotEmpty && s != 'UNBEKANNT')
+        .map((e) => (e['woGekauft'] ?? '').trim())
+        .where((s) => s.isNotEmpty && s.toUpperCase() != 'UNBEKANNT')
         .toSet()
         .toList();
     if (stores.length > 1) {
@@ -905,8 +910,8 @@ class _AddScreenState extends State<AddScreen> {
   List<String> _getHerstellerVorschlaegeList() {
     if (widget.existingDevices == null) return [];
     List<String> list = widget.existingDevices!
-        .map((e) => (e['hersteller'] ?? '').toUpperCase())
-        .where((s) => s.isNotEmpty && s != 'UNBEKANNT')
+        .map((e) => (e['hersteller'] ?? '').trim())
+        .where((s) => s.isNotEmpty && s.toUpperCase() != 'UNBEKANNT')
         .toSet()
         .toList();
     if (list.length > 1) {
@@ -933,7 +938,7 @@ class _AddScreenState extends State<AddScreen> {
 
     final String name = _nameController.text.trim();
     String rawPreis = _preisController.text.trim().replaceAll(',', '.');
-    final String woGekauft = _woGekauftController.text.trim().toUpperCase();
+    final String woGekauft = _woGekauftController.text.trim();
     final String hersteller = _herstellerController.text.trim();
 
     if (!widget.isFromTutorial) {
@@ -1058,7 +1063,7 @@ class _AddScreenState extends State<AddScreen> {
         'woGekauft': woGekauft,
         'hersteller': hersteller,
         'preis': rawPreis,
-        'waehrung': _selectedWaehrung ?? '€',
+        'waehrung': _selectedWaehrung ?? 'â‚¬',
         'kaufDatum': _formatDateStr(_kaufDatum.day, _kaufDatum.month, _kaufDatum.year),
         'garantieDauer': garantieDauerText,
         'kategorie': _kategorie,
@@ -1154,7 +1159,7 @@ class _AddScreenState extends State<AddScreen> {
       'name': name,
       'woGekauft': woGekauft,
       'preis': rawPreis,
-      'waehrung': _selectedWaehrung ?? '€',
+      'waehrung': _selectedWaehrung ?? 'â‚¬',
       'kaufDatum': _formatDateStr(_kaufDatum.day, _kaufDatum.month, _kaufDatum.year),
       'garantieDauer': garantieDauerText,
       'kategorie': _kategorie,
@@ -1314,7 +1319,7 @@ class _AddScreenState extends State<AddScreen> {
 
                               TextField(
                                 controller: _woGekauftController,
-                                textCapitalization: TextCapitalization.characters,
+                                textCapitalization: TextCapitalization.words,
                                 inputFormatters: [LengthLimitingTextInputFormatter(15)],
                                 decoration: InputDecoration(
                                   labelText: getText(lang, 'bought_at'),
@@ -1371,7 +1376,7 @@ class _AddScreenState extends State<AddScreen> {
                                     icon: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(_selectedWaehrung ?? '€',
+                                        Text(_selectedWaehrung ?? 'â‚¬',
                                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                                         const Icon(Icons.arrow_drop_down, size: 20),
                                       ],
@@ -1688,11 +1693,11 @@ class _AddScreenState extends State<AddScreen> {
                                   const SizedBox(height: 10),
                                   Text(
                                     lang == 'de'
-                                        ? 'Fotos nur in der App verfügbar'
+                                        ? 'Fotos nur in der App verfÃ¼gbar'
                                         : lang == 'fr'
                                             ? 'Photos disponibles uniquement dans l\'application'
                                             : lang == 'es'
-                                                ? 'Fotos disponibles solo en la aplicación'
+                                                ? 'Fotos disponibles solo en la aplicaciÃ³n'
                                                 : 'Photos only available in the app',
                                     style: const TextStyle(
                                         color: Colors.grey, fontSize: 13),
@@ -2023,6 +2028,21 @@ class _RegionSelectorDialogState extends State<_RegionSelectorDialog> {
   Offset? _start;
   Offset? _current;
   final GlobalKey _boxKey = GlobalKey();
+  Size? _imageSize;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) {
+      try {
+        final bytes = File(widget.bildPfad).readAsBytesSync();
+        final decoded = img.decodeImage(bytes);
+        if (decoded != null) {
+          _imageSize = Size(decoded.width.toDouble(), decoded.height.toDouble());
+        }
+      } catch (_) {}
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2050,8 +2070,8 @@ class _RegionSelectorDialogState extends State<_RegionSelectorDialog> {
             fit: StackFit.expand,
             children: [
               kIsWeb
-                  ? Image.network(widget.bildPfad, fit: BoxFit.fill)
-                  : Image.file(File(widget.bildPfad), fit: BoxFit.fill),
+                  ? Image.network(widget.bildPfad, fit: BoxFit.contain)
+                  : Image.file(File(widget.bildPfad), fit: BoxFit.contain),
               if (_start != null && _current != null)
                 Positioned.fromRect(
                   rect: Rect.fromPoints(_start!, _current!),
@@ -2080,14 +2100,34 @@ class _RegionSelectorDialogState extends State<_RegionSelectorDialog> {
             final renderBox =
                 _boxKey.currentContext?.findRenderObject() as RenderBox?;
             final size = renderBox?.size ?? const Size(1, 1);
-            final rect = Rect.fromPoints(_start!, _current!);
-            final normalized = Rect.fromLTWH(
-              (rect.left / size.width).clamp(0.0, 1.0),
-              (rect.top / size.height).clamp(0.0, 1.0),
-              (rect.width / size.width).clamp(0.0, 1.0),
-              (rect.height / size.height).clamp(0.0, 1.0),
-            );
-            Navigator.pop(context, normalized);
+             final rect = Rect.fromPoints(_start!, _current!);
+             // Bild wird mit BoxFit.contain angezeigt -> tatsaechliche
+             // Bildflaeche (offset/size) berechnen und Koordinaten darauf mappen,
+             // damit die Auswahl nicht verzerrt wird.
+             double imgLeft = 0, imgTop = 0, imgW = size.width, imgH = size.height;
+             final imgSize = _imageSize;
+             if (imgSize != null && imgSize.width > 0 && imgSize.height > 0) {
+               final imgAspect = imgSize.width / imgSize.height;
+               final boxAspect = size.width / size.height;
+               if (imgAspect > boxAspect) {
+                 imgW = size.width;
+                 imgH = size.width / imgAspect;
+                 imgTop = (size.height - imgH) / 2;
+               } else {
+                 imgH = size.height;
+                 imgW = size.height * imgAspect;
+                 imgLeft = (size.width - imgW) / 2;
+               }
+             }
+             double toImgX(double v) => ((v - imgLeft) / imgW).clamp(0.0, 1.0);
+             double toImgY(double v) => ((v - imgTop) / imgH).clamp(0.0, 1.0);
+             final normalized = Rect.fromLTWH(
+               toImgX(rect.left),
+               toImgY(rect.top),
+               (toImgX(rect.right) - toImgX(rect.left)).abs(),
+               (toImgY(rect.bottom) - toImgY(rect.top)).abs(),
+             );
+             Navigator.pop(context, normalized);
           },
           child: Text(getText(lang, 'ocr_apply')),
         ),

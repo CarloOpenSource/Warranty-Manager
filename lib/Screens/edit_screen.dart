@@ -1156,7 +1156,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
                                       height: fitH,
                                       child: Image.memory(
                                         _displayBytes!,
-                                        fit: BoxFit.fill,
+                                        fit: BoxFit.contain,
                                         gaplessPlayback: true,
                                       ),
                                     )
@@ -1174,7 +1174,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
                                             height: fitH,
                                             child: Image.memory(
                                               _displayBytes!,
-                                              fit: BoxFit.fill,
+                                              fit: BoxFit.contain,
                                               gaplessPlayback: true,
                                             ),
                                           ),

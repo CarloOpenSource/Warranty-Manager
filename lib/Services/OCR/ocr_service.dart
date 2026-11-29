@@ -423,7 +423,9 @@ class OcrService {
   static String _cleanStore(String s) {
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (s.length > 20) s = s.substring(0, 20);
-    return s.toUpperCase();
+    // Title Case für konsistente Anzeige, aber Groß-/Kleinschreibung
+    // bleibt erhalten (kein erzwungenes Uppercase mehr).
+    return s;
   }
 
   static String _cleanName(String s) {

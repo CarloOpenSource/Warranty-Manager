@@ -117,10 +117,18 @@ class _CurrencySelectionScreenState extends State<CurrencySelectionScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Text(
-                getText(lang, 'selected_currencies_desc'),
+                '${getText(lang, 'selected_currencies_desc')} (${_selected.length}/10)',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ),
+            if (_selected.length >= 10)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Text(
+                  getText(lang, 'selected_currencies_max'),
+                  style: const TextStyle(fontSize: 12, color: Colors.orange),
+                ),
+              ),
             const Divider(),
             Expanded(
               child: ListView.builder(
@@ -130,11 +138,14 @@ class _CurrencySelectionScreenState extends State<CurrencySelectionScreen> {
                   final symbol = item['symbol']!;
                   final isSelected = _selected.contains(symbol);
                   final isStandard = symbol == _standard;
+                  final atLimit = _selected.length >= 10 && !isSelected && !isStandard;
                   return CheckboxListTile(
                     title: Text(
                         '${getText(lang, item['label_key']!)} ($symbol)'),
                     value: isSelected || isStandard,
-                    onChanged: isStandard ? null : (val) => _toggle(symbol, val),
+                    onChanged: (isStandard || atLimit)
+                        ? null
+                        : (val) => _toggle(symbol, val),
                   );
                 },
               ),
