@@ -1964,58 +1964,7 @@ class _AddScreenState extends State<AddScreen> {
                         ],
                       ),
                     ),
-                    if (!kIsWeb && settings.useOcr && _bonBilder.isNotEmpty) ...[
-                      _buildKachel(
-                        context,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _sectionHeader(Icons.document_scanner, getText(lang, 'ocr_analyze'), settings),
-                            const SizedBox(height: 12),
-                            // Vorschau des zuletzt ausgewählten Fotos
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(
-                                File(_bonBilder.last.path),
-                                height: 180,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Container(
-                                  height: 180,
-                                  color: Colors.grey.shade200,
-                                  child: const Center(child: Icon(Icons.broken_image)),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    onPressed: () => _analysiereFotoModus(_bonBilder.last.path, 'whole'),
-                                    icon: const Icon(Icons.document_scanner, size: 18),
-                                    label: Text(getText(lang, 'ocr_whole_receipt')),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: settings.appButtonColor,
-                                      foregroundColor: settings.onAppButtonColor,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () => _analysiereFotoModus(_bonBilder.last.path, 'region'),
-                                    icon: const Icon(Icons.crop, size: 18),
-                                    label: Text(getText(lang, 'ocr_select_region')),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+
 
                     SizedBox(
                       width: double.infinity,

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart' show Rect;
 import 'package:flutter/services.dart' show rootBundle;
@@ -21,7 +21,7 @@ class OcrService {
     return _recognizer!;
   }
 
-  // ── Daten aus assets/ocr/*.json (lazy, gecacht) ────────────────────────
+  // â”€â”€ Daten aus assets/ocr/*.json (lazy, gecacht) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   static List<Map<String, dynamic>>? _storesCache;
   static List<String>? _manufacturersCache;
 
@@ -50,26 +50,13 @@ class OcrService {
     return forms.any((f) => lower.contains(f));
   }
 
-  // ── Kopfzeilen-Müllwörter (DE/EN/FR/ES) ───────────────────────────────
-  static const Set<String> _headerJunk = {
-    'kassenbon', 'quittung', 'rechnung', 'beleg', 'filiale', 'willkommen',
-    'uid', 'mwst', 'ust', 'ust-id', 'tel', 'telefon', 'phone', 'fax',
-    'adresse', 'strasse', 'straße', 'str.', 'plz', 'ort', 'kunde', 'kunden',
-    'kassenbeleg', 'zwischensumme', 'summe', 'bar', 'karte', 'kreditkarte',
-    'receipt', 'invoice', 'welcome', 'customer', 'cash', 'card', 'change',
-    'subtotal', 'total', 'vat', 'tax', 'store', 'branch', 'zip', 'postal',
-    'ticket de caisse', 'facture', 'bienvenue', 'client', 'especes',
-    'carte', 'monnaie', 'sous-total', 'tva', 'telephone',
-    'recibo', 'factura', 'bienvenido', 'cliente', 'efectivo', 'tarjeta',
-    'cambio', 'iva', 'direccion', 'telefono',
-  };
 
-  // ── Nicht-Produkt-Zeilen ──────────────────────────────────────────────
+  // â”€â”€ Nicht-Produkt-Zeilen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   static bool _isNonProductLine(String line) {
     final l = line.toLowerCase();
     const junk = [
       'total', 'summe', 'zwischensumme', 'subtotal', 'mwst', 'ust', 'ust-id', 'tax',
-      'bar', 'karte', 'card', 'cash', 'rückgeld', 'change', 'rabatt',
+      'bar', 'karte', 'card', 'cash', 'rÃ¼ckgeld', 'change', 'rabatt',
       'discount', 'pfand', 'deposit', 'datum', 'date', 'uhrzeit', 'time',
       'kassen', 'kasse', 'bon', 'beleg', 'nr.', 'nr ', 'id:', 'uid',
       'tel', 'telefon', 'phone', 'fax', 'iban', 'bic', 'uid-nr',
@@ -85,7 +72,7 @@ class OcrService {
       }
     }
     if (RegExp(r'^[\d\s\-\.]+$').hasMatch(line.trim())) return true;
-    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*€?\$?$').hasMatch(line.trim())) return true;
+    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*â‚¬?\$?$').hasMatch(line.trim())) return true;
     return false;
   }
 
@@ -191,7 +178,7 @@ class OcrService {
         .where((l) => l.isNotEmpty)
         .toList();
 
-    // ── 1. Händlererkennung (Whitelist aus JSON) ──────────────────────
+    // â”€â”€ 1. HÃ¤ndlererkennung (Whitelist aus JSON) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final lowerText = text.toLowerCase();
     for (final store in _stores) {
       final name = store['name'] as String;
@@ -207,24 +194,21 @@ class OcrService {
 
     // Fallback: erste 3-5 Zeilen, smarte Firmenerkennung (auch Rechtsformen)
     if (result['woGekauft']!.isEmpty) {
+      // Nur bei zuverlÃ¤ssigen Hinweisen (Rechtsform) aus den obersten Zeilen
+      // Ã¼bernehmen, um falsche HÃ¤ndler zu vermeiden.
       for (final line in lines.take(5)) {
         final lower = line.toLowerCase();
-        final hasLegal = _hasLegalForm(lower);
-        if (!hasLegal) {
-          if (_headerJunk.any((j) => lower.contains(j))) continue;
-          if (RegExp(r'^\d').hasMatch(line)) continue;
-          if (RegExp(r'\d{4,}').hasMatch(line)) continue;
-        }
+        if (!_hasLegalForm(lower)) continue;
         if (line.length < 3) continue;
         String storeVal = line;
-        final ci = line.indexOf(RegExp(r'[:：]'));
+        final ci = line.indexOf(RegExp(r'[:ï¼š]'));
         if (ci != -1) storeVal = line.substring(ci + 1);
         result['woGekauft'] = _cleanStore(storeVal);
         break;
       }
     }
 
-    // ── 2. Hersteller erkennen ─────────────────────────────────────────
+    // â”€â”€ 2. Hersteller erkennen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     for (final line in lines) {
       final lower = line.toLowerCase();
       for (final m in _manufacturers) {
@@ -238,7 +222,7 @@ class OcrService {
       if (result['hersteller']!.isNotEmpty) break;
     }
 
-    // ── 3. Datum ───────────────────────────────────────────────────────
+    // â”€â”€ 3. Datum â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final dateRegex = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
     String? chosenDate;
     for (final line in lines) {
@@ -265,7 +249,7 @@ class OcrService {
       result['kaufDatum'] = chosenDate;
     }
 
-    // ── 4. Preis ───────────────────────────────────────────────────────
+    // â”€â”€ 4. Preis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final priceRegex = RegExp(r'(\d{1,6}[.,]\d{2})');
     final prices = <String>[];
     for (final line in lines) {
@@ -286,7 +270,7 @@ class OcrService {
       result['preis'] = bestStr;
     }
 
-    // ── 5. Produktname ─────────────────────────────────────────────────
+    // â”€â”€ 5. Produktname â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     for (final line in lines) {
       if (_isNonProductLine(line)) continue;
       final m = priceRegex.firstMatch(line);
@@ -301,10 +285,10 @@ class OcrService {
         namePart = line;
       }
       namePart = namePart.replaceFirst(
-          RegExp(r'^(name|produkt|product|artikel|item|bezeichnung|beschreibung)\s*[:：]?\s*',
+          RegExp(r'^(name|produkt|product|artikel|item|bezeichnung|beschreibung)\s*[:ï¼š]?\s*',
               caseSensitive: false),
           '');
-      final ci = namePart.indexOf(RegExp(r'[:：]'));
+      final ci = namePart.indexOf(RegExp(r'[:ï¼š]'));
       if (ci != -1 && ci < namePart.length - 1) {
         final after = namePart.substring(ci + 1).trim();
         if (after.isNotEmpty) namePart = after;
@@ -313,7 +297,7 @@ class OcrService {
           .replaceAll(RegExp(r'\b\d+x\b', caseSensitive: false), '')
           .replaceAll(RegExp(r'\bstk\b', caseSensitive: false), '')
           .replaceAll(RegExp(r'\bpcs\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'^[\d.\-•\s]+'), '')
+          .replaceAll(RegExp(r'^[\d.\-â€¢\s]+'), '')
           .trim();
       namePart = namePart.replaceFirst(RegExp(r'^\d{4,}\s+'), '');
       if (namePart.length > 2 && !isLabelLine(namePart)) {
@@ -321,50 +305,25 @@ class OcrService {
         break;
       }
     }
-    if (result['name']!.isEmpty) {
-      String? best;
-      int bestScore = 0;
-      for (final line in lines) {
-        final lower = line.toLowerCase();
-        if (line.length < 3) continue;
-        if (dateRegex.hasMatch(line)) continue;
-        if (_isNonProductLine(line)) continue;
-        if (isLabelLine(lower)) continue;
-        final letters = line.replaceAll(RegExp(r'[^a-zA-ZäöüÄÖÜß]'), '').length;
-        if (letters > bestScore) {
-          bestScore = letters;
-          best = line;
-        }
-      }
-      if (best != null) {
-        result['name'] = _cleanName(_toTitleCase(best));
-      }
-    }
-    if (result['name']!.isEmpty) {
-      for (final line in lines) {
-        if (line.trim().length > 2 && !dateRegex.hasMatch(line) && !_isNonProductLine(line)) {
-          result['name'] = _cleanName(_toTitleCase(line));
-          break;
-        }
-      }
-    }
+    // Kein aggressiver Fallback: wenn kein Produktname zuverlÃ¤ssig erkannt
+    // wurde, bleibt das Feld leer, um falsche EintrÃ¤ge zu vermeiden.
 
-    // ── 6. Kategorie erkennen ───────────────────────────────────────────
+    // â”€â”€ 6. Kategorie erkennen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final combined = ('${result['name']} $text').toLowerCase();
     const categoryMap = <String, List<String>>{
       'electronics': [
         'phone', 'smartphone', 'laptop', 'notebook', 'tv', 'fernseher',
-        'computer', 'tablet', 'kopfhörer', 'headphone', 'kamera', 'camera',
+        'computer', 'tablet', 'kopfhÃ¶rer', 'headphone', 'kamera', 'camera',
         'elektronik', 'electronic', 'monitor', 'drucker', 'printer'
       ],
       'furniture': [
         'stuhl', 'chair', 'tisch', 'table', 'schrank', 'cabinet', 'sofa',
-        'bett', 'bed', 'möbel', 'furniture', 'regal', 'shelf'
+        'bett', 'bed', 'mÃ¶bel', 'furniture', 'regal', 'shelf'
       ],
       'household': [
-        'staubsauger', 'vacuum', 'mixer', 'toaster', 'kühlschrank', 'fridge',
-        'waschmaschine', 'washer', 'haushalt', 'household', 'küche', 'kitchen',
-        'bügeleisen', 'iron'
+        'staubsauger', 'vacuum', 'mixer', 'toaster', 'kÃ¼hlschrank', 'fridge',
+        'waschmaschine', 'washer', 'haushalt', 'household', 'kÃ¼che', 'kitchen',
+        'bÃ¼geleisen', 'iron'
       ],
     };
     for (final entry in categoryMap.entries) {
@@ -374,30 +333,35 @@ class OcrService {
       }
     }
 
-    // ── 7. Entity Extraction (Datetime & Money) ────────────────────────
+    // â”€â”€ 7. Entity Extraction (Datetime & Money) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     try {
       final lang = _mapEntityLanguage(languageCode);
-      final extractor = EntityExtractor(language: lang);
-      final annotations = await extractor.annotateText(
-        text,
-        entityTypesFilter: const [EntityType.dateTime, EntityType.money],
-      );
-      for (final ann in annotations) {
-        for (final e in ann.entities) {
-          if (e is DateTimeEntity && result['kaufDatum']!.isEmpty) {
-            final dt = DateTime.fromMillisecondsSinceEpoch(e.timestamp, isUtc: true).toLocal();
-            result['kaufDatum'] =
-                '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
-          } else if (e is MoneyEntity && result['preis']!.isEmpty) {
-            final frac = e.fractionPart.toString().padLeft(2, '0');
-            result['preis'] = '${e.integerPart}.$frac';
+      // Nur wenn das lokale Modell bereits vorhanden ist (keine Downloads).
+      final ready = await isEntityModelReady(languageCode);
+      if (ready) {
+        final extractor = EntityExtractor(language: lang);
+        final annotations = await extractor.annotateText(
+          text,
+          entityTypesFilter: const [EntityType.dateTime, EntityType.money],
+        );
+        for (final ann in annotations) {
+          for (final e in ann.entities) {
+            if (e is DateTimeEntity && result['kaufDatum']!.isEmpty) {
+              final dt = DateTime.fromMillisecondsSinceEpoch(e.timestamp, isUtc: true).toLocal();
+              result['kaufDatum'] =
+                  '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
+            } else if (e is MoneyEntity && result['preis']!.isEmpty) {
+              final frac = e.fractionPart.toString().padLeft(2, '0');
+              result['preis'] = '${e.integerPart}.$frac';
+            }
           }
         }
+        await extractor.close();
       }
-      await extractor.close();
     } catch (_) {
       // Fallback: Regex-Ergebnisse bleiben erhalten.
     }
+
 
     return result;
   }
@@ -436,7 +400,7 @@ class OcrService {
       if (m != null) {
         var namePart = line.substring(0, m.start).trim();
         namePart = namePart.replaceFirst(
-            RegExp(r'^(name|produkt|product|artikel|item|bezeichnung)\s*[:：]?\s*',
+            RegExp(r'^(name|produkt|product|artikel|item|bezeichnung)\s*[:ï¼š]?\s*',
                 caseSensitive: false),
             '');
         final price = m.group(1)!.replaceAll(',', '.');
@@ -454,7 +418,7 @@ class OcrService {
     return candidates;
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────
+  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   static String _cleanStore(String s) {
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -464,7 +428,7 @@ class OcrService {
 
   static String _cleanName(String s) {
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
-    s = s.replaceFirst(RegExp(r'^[\d.\-•\s]+'), '');
+    s = s.replaceFirst(RegExp(r'^[\d.\-â€¢\s]+'), '');
     if (s.length > 40) s = s.substring(0, 40);
     return s;
   }
