@@ -56,7 +56,7 @@ class OcrService {
     final l = line.toLowerCase();
     const junk = [
       'total', 'summe', 'zwischensumme', 'subtotal', 'mwst', 'ust', 'ust-id', 'tax',
-      'bar', 'karte', 'card', 'cash', 'rÃ¼ckgeld', 'change', 'rabatt',
+      'bar', 'karte', 'card', 'cash', 'rückgeld', 'change', 'rabatt',
       'discount', 'pfand', 'deposit', 'datum', 'date', 'uhrzeit', 'time',
       'kassen', 'kasse', 'bon', 'beleg', 'nr.', 'nr ', 'id:', 'uid',
       'tel', 'telefon', 'phone', 'fax', 'iban', 'bic', 'uid-nr',
@@ -72,7 +72,7 @@ class OcrService {
       }
     }
     if (RegExp(r'^[\d\s\-\.]+$').hasMatch(line.trim())) return true;
-    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*â‚¬?\$?$').hasMatch(line.trim())) return true;
+    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*€?\$?$').hasMatch(line.trim())) return true;
     return false;
   }
 
@@ -178,7 +178,7 @@ class OcrService {
         .where((l) => l.isNotEmpty)
         .toList();
 
-    // â”€â”€ 1. HÃ¤ndlererkennung (Whitelist aus JSON) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ────────────────── 1. Händlererkennung (Whitelist aus JSON) ──────────────────
     final lowerText = text.toLowerCase();
     for (final store in _stores) {
       final name = store['name'] as String;
@@ -194,8 +194,8 @@ class OcrService {
 
     // Fallback: erste 3-5 Zeilen, smarte Firmenerkennung (auch Rechtsformen)
     if (result['woGekauft']!.isEmpty) {
-      // Nur bei zuverlÃ¤ssigen Hinweisen (Rechtsform) aus den obersten Zeilen
-      // Ã¼bernehmen, um falsche HÃ¤ndler zu vermeiden.
+      // Nur bei zuverlässigen Hinweisen (Rechtsform) aus den obersten Zeilen
+      // übernehmen, um falsche Händler zu vermeiden.
       for (final line in lines.take(5)) {
         final lower = line.toLowerCase();
         if (!_hasLegalForm(lower)) continue;
@@ -208,7 +208,7 @@ class OcrService {
       }
     }
 
-    // â”€â”€ 2. Hersteller erkennen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ────────────────── 2. Hersteller erkennen ──────────────────â”€â”€â”€â”€
     for (final line in lines) {
       final lower = line.toLowerCase();
       for (final m in _manufacturers) {
@@ -222,7 +222,7 @@ class OcrService {
       if (result['hersteller']!.isNotEmpty) break;
     }
 
-    // â”€â”€ 3. Datum â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ────────────────── 3. Datum ──────────────────â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final dateRegex = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
     String? chosenDate;
     for (final line in lines) {
@@ -249,7 +249,7 @@ class OcrService {
       result['kaufDatum'] = chosenDate;
     }
 
-    // â”€â”€ 4. Preis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ────────────────── 4. Preis ──────────────────â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final priceRegex = RegExp(r'(\d{1,6}[.,]\d{2})');
     final prices = <String>[];
     for (final line in lines) {
@@ -270,7 +270,7 @@ class OcrService {
       result['preis'] = bestStr;
     }
 
-    // â”€â”€ 5. Produktname â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ────────────────── 5. Produktname ──────────────────â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     for (final line in lines) {
       if (_isNonProductLine(line)) continue;
       final m = priceRegex.firstMatch(line);
@@ -305,25 +305,25 @@ class OcrService {
         break;
       }
     }
-    // Kein aggressiver Fallback: wenn kein Produktname zuverlÃ¤ssig erkannt
-    // wurde, bleibt das Feld leer, um falsche EintrÃ¤ge zu vermeiden.
+    // Kein aggressiver Fallback: wenn kein Produktname zuverlässig erkannt
+    // wurde, bleibt das Feld leer, um falsche Einträge zu vermeiden.
 
     // â”€â”€ 6. Kategorie erkennen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final combined = ('${result['name']} $text').toLowerCase();
     const categoryMap = <String, List<String>>{
       'electronics': [
         'phone', 'smartphone', 'laptop', 'notebook', 'tv', 'fernseher',
-        'computer', 'tablet', 'kopfhÃ¶rer', 'headphone', 'kamera', 'camera',
+        'computer', 'tablet', 'kopfhörer', 'headphone', 'kamera', 'camera',
         'elektronik', 'electronic', 'monitor', 'drucker', 'printer'
       ],
       'furniture': [
         'stuhl', 'chair', 'tisch', 'table', 'schrank', 'cabinet', 'sofa',
-        'bett', 'bed', 'mÃ¶bel', 'furniture', 'regal', 'shelf'
+        'bett', 'bed', 'möbel', 'furniture', 'regal', 'shelf'
       ],
       'household': [
-        'staubsauger', 'vacuum', 'mixer', 'toaster', 'kÃ¼hlschrank', 'fridge',
-        'waschmaschine', 'washer', 'haushalt', 'household', 'kÃ¼che', 'kitchen',
-        'bÃ¼geleisen', 'iron'
+        'staubsauger', 'vacuum', 'mixer', 'toaster', 'kühlschrank', 'fridge',
+        'waschmaschine', 'washer', 'haushalt', 'household', 'küche', 'kitchen',
+        'bügeleisen', 'iron'
       ],
     };
     for (final entry in categoryMap.entries) {

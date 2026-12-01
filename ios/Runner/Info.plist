@@ -68,5 +68,38 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+
+		<!-- Camera permission for taking receipt photos -->
+		<key>NSCameraUsageDescription</key>
+		<string>Diese App benötigt Zugriff auf die Kamera, um Kassenbon-Fotos für Garantiebelege aufzunehmen.</string>
+
+		<!-- Photo Library permission for selecting existing photos and saving edited images -->
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Diese App benötigt Zugriff auf die Fotomediathek, um Kassenbon-Fotos auszuwählen und bearbeitete Bilder zu speichern.</string>
+
+		<!-- Photo Library Add-Only permission (iOS 14+) for saving images without full access -->
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>Diese App möchte bearbeitete Kassenbon-Bilder in Ihrer Fotomediathek speichern.</string>
+
+		<!-- Notifications permission for warranty expiration reminders -->
+		<key>NSUserNotificationsUsageDescription</key>
+		<string>Diese App sendet Benachrichtigungen, wenn Garantien bald ablaufen.</string>
+
+		<!-- Calendar permission for adding warranty events -->
+		<key>NSCalendarsUsageDescription</key>
+		<string>Diese App benötigt Zugriff auf den Kalender, um Garantie-Ablauftermine automatisch einzutragen.</string>
+
+		<!-- Background modes for notifications -->
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>remote-notification</string>
+		</array>
+
+		<!-- App Transport Security for local network if needed -->
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<key>NSAllowsArbitraryLoads</key>
+			<false/>
+		</dict>
 	</dict>
 </plist>

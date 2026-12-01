@@ -102,7 +102,7 @@ class _AddScreenState extends State<AddScreen> {
   bool _istEigeneGarantieSelected = false;
   String _kategorie = 'electronics';
 
-  // Version-Counter fÃ¼r Bilder, um Cache zu umgehen nach Bearbeitung
+  // Version-Counter für Bilder, um Cache zu umgehen nach Bearbeitung
   final Map<String, int> _imageVersions = {};
 
   void _incrementImageVersion(String path) {
@@ -513,7 +513,7 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _analysiereFoto(String bildPfad) async {
-    // Backward-compat: fragt den Nutzer, falls kein Modus Ã¼bergeben wurde.
+    // Backward-compat: fragt den Nutzer, falls kein Modus übergeben wurde.
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
     final modus = await showDialog<String>(
@@ -678,7 +678,7 @@ class _AddScreenState extends State<AddScreen> {
         builder: (ctx) => BildVollbildScreen(
           bildPfad: bildPfad,
           onImageEdited: () {
-            // Cache evictieren fÃ¼r alle Thumbnails dieses Bildes
+            // Cache evictieren für alle Thumbnails dieses Bildes
             _incrementImageVersion(bildPfad);
           },
         ),
@@ -1063,7 +1063,7 @@ class _AddScreenState extends State<AddScreen> {
         'woGekauft': woGekauft,
         'hersteller': hersteller,
         'preis': rawPreis,
-        'waehrung': _selectedWaehrung ?? 'â‚¬',
+        'waehrung': _selectedWaehrung ?? '€',
         'kaufDatum': _formatDateStr(_kaufDatum.day, _kaufDatum.month, _kaufDatum.year),
         'garantieDauer': garantieDauerText,
         'kategorie': _kategorie,
@@ -1159,7 +1159,7 @@ class _AddScreenState extends State<AddScreen> {
       'name': name,
       'woGekauft': woGekauft,
       'preis': rawPreis,
-      'waehrung': _selectedWaehrung ?? 'â‚¬',
+      'waehrung': _selectedWaehrung ?? '€',
       'kaufDatum': _formatDateStr(_kaufDatum.day, _kaufDatum.month, _kaufDatum.year),
       'garantieDauer': garantieDauerText,
       'kategorie': _kategorie,
@@ -1376,7 +1376,7 @@ class _AddScreenState extends State<AddScreen> {
                                     icon: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(_selectedWaehrung ?? 'â‚¬',
+                                        Text(_selectedWaehrung ?? '€',
                                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                                         const Icon(Icons.arrow_drop_down, size: 20),
                                       ],
@@ -1693,11 +1693,11 @@ class _AddScreenState extends State<AddScreen> {
                                   const SizedBox(height: 10),
                                   Text(
                                     lang == 'de'
-                                        ? 'Fotos nur in der App verfÃ¼gbar'
+                                        ? 'Fotos nur in der App verfügbar'
                                         : lang == 'fr'
                                             ? 'Photos disponibles uniquement dans l\'application'
                                             : lang == 'es'
-                                                ? 'Fotos disponibles solo en la aplicaciÃ³n'
+                                                ? 'Fotos disponibles solo en la aplicación'
                                                 : 'Photos only available in the app',
                                     style: const TextStyle(
                                         color: Colors.grey, fontSize: 13),
