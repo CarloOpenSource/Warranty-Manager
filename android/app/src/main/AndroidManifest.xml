@@ -43,9 +43,11 @@
         </activity>
 
         <!-- Receiver für Benachrichtigungen nach Geräte-Neustart -->
-        <receiver 
+        <!-- android:exported="true" nötig für BOOT_COMPLETED auf Android 12+ (API 31+) -->
+        <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
-            android:exported="false">
+            android:exported="true"
+            android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
@@ -54,9 +56,11 @@
             </intent-filter>
         </receiver>
 
-        <receiver 
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" 
-            android:exported="false" />
+        <!-- android:exported="true" für Alarm-Action -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="true"
+            android:enabled="true" />
 
         <meta-data
             android:name="flutterEmbedding"

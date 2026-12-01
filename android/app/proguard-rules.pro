@@ -16,8 +16,11 @@
 # path_provider
 -keep class io.flutter.plugins.pathprovider.** { *; }
 
-# flutter_local_notifications
+# flutter_local_notifications - alle Klassen inkl. Receiver
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
+-keep class com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver { *; }
+-keep class com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver { *; }
+-keep class com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver { *; }
 
 # timezone
 -keep class com.google.android.gms.** { *; }
@@ -90,8 +93,33 @@
 -dontwarn com.google.mlkit.vision.text.japanese.**
 -dontwarn com.google.mlkit.vision.text.korean.**
 
+# Google Play Core (SplitCompat, SplitInstall) - optional, not bundled
+-dontwarn com.google.android.play.core.splitcompat.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+
 # Keep Flutter's JNI bridge
 -keep class io.flutter.embedding.engine.dart.** { *; }
 
 # Keep MainActivity
 -keep class com.example.garantiemanager.MainActivity { *; }
+
+# Keep all classes with native methods (JNI bridge)
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# Keep callback/entry-point methods called via reflection
+-keepclassmembers class * {
+    public static void notificationTapBackground(...);
+}
+
+# Keep all classes accessed via reflection (serialization, etc.)
+-keepclassmembers class * implements java.io.Serializable {
+    static final long serialVersionUID;
+    private static final java.io.ObjectStreamField[] serialPersistentFields;
+    private void writeObject(java.io.ObjectOutputStream);
+    private void readObject(java.io.ObjectInputStream);
+    java.lang.Object writeReplace();
+    java.lang.Object readResolve();
+}
