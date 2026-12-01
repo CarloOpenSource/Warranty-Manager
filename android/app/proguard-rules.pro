@@ -123,3 +123,26 @@
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
 }
+
+# WorkManager (androidx.work) - wird via InitializationProvider gestartet
+-keep class androidx.work.** { *; }
+-keep class androidx.startup.** { *; }
+
+# Room Database (wird von WorkManager intern genutzt)
+-keep class androidx.room.** { *; }
+-keep class androidx.sqlite.** { *; }
+
+# InitializationProvider & App Startup
+-keep class androidx.startup.InitializationProvider { *; }
+
+# Room Entity/DAO/Database Annotations
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao class * { *; }
+-keep @androidx.room.Database class * { *; }
+-keep @androidx.room.TypeConverters class * { *; }
+
+# Kotlin Coroutines (nutzt WorkManager)
+-keep class kotlinx.coroutines.** { *; }
+
+# ListenableFuture (Guava/WorkManager)
+-keep class com.google.common.util.concurrent.** { *; }
