@@ -55,5 +55,47 @@ void main() {
       expect(result['preis'], '899.00');
       expect(result['name'], contains('Galaxy'));
     });
+
+    test('ohne erkennbares Produkt bleibt der Name leer', () async {
+      final result = await OcrService.parseFields(
+        'REWE Markt GmbH\nDatum: 01.12.2026\nSUMME 5,36\n',
+      );
+      expect(result['name'], '');
+      expect(result['woGekauft'], 'REWE');
+    });
+  });
+
+  group('OcrService.extractCandidates', () {
+    test('langer Kassenbon: Produkte ja, Summen/Kartenzeilen nein', () async {
+      final candidates = await OcrService.extractCandidates(
+        'REWE Markt GmbH\n'
+        'Hauptstrasse 1\n'
+        'Datum: 01.12.2026\n'
+        'Milch 1,29\n'
+        'Brot 2,49\n'
+        '2x Joghurt 0,79 1,58\n'
+        'SUMME 5,36\n'
+        'EC-Karte 5,36\n'
+        'Rückgeld 0,00\n',
+      );
+      final names = candidates
+          .map((c) => (c['name'] ?? '').toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toList();
+      expect(names.any((n) => n.contains('milch')), isTrue);
+      expect(names.any((n) => n.contains('brot')), isTrue);
+      expect(names.any((n) => n.contains('joghurt')), isTrue);
+      expect(names.any((n) => n.contains('summe')), isFalse);
+      expect(names.any((n) => n.contains('karte')), isFalse);
+      expect(names.any((n) => n.contains('rückgeld')), isFalse);
+    });
+
+    test('Name in eigener Zeile + Preiszeile wird kombiniert', () async {
+      final candidates = await OcrService.extractCandidates(
+        'Kopfzeile\nSamsung Galaxy S24\n899,00\n',
+      );
+      expect(candidates.first['name'], contains('Galaxy'));
+      expect(candidates.first['preis'], '899.00');
+    });
   });
 }

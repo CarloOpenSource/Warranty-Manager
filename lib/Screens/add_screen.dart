@@ -898,13 +898,25 @@ class _AddScreenState extends State<AddScreen> {
     return localizeTimeOfDay(time.hour, time.minute, lang, useAmPm);
   }
 
+  /// Dedupliziert Vorschläge ohne Beachtung der Groß-/Kleinschreibung
+  /// (behält die erste Schreibweise bei).
+  List<String> _dedupeSuggestions(Iterable<String> values) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final v in values) {
+      final trimmed = v.trim();
+      if (trimmed.isEmpty) continue;
+      final key = trimmed.toLowerCase();
+      if (seen.add(key)) out.add(trimmed);
+    }
+    return out;
+  }
+
   List<String> _getLadenVorschlaegeList() {
     if (widget.existingDevices == null) return [];
-    List<String> stores = widget.existingDevices!
-        .map((e) => (e['woGekauft'] ?? '').trim())
-        .where((s) => s.isNotEmpty && s.toUpperCase() != 'UNBEKANNT')
-        .toSet()
-        .toList();
+    List<String> stores = _dedupeSuggestions(widget.existingDevices!
+        .map((e) => (e['woGekauft'] ?? ''))
+        .where((s) => s.toUpperCase() != 'UNBEKANNT'));
     if (stores.length > 1) {
       stores.insert(0, '');
     }
@@ -913,11 +925,9 @@ class _AddScreenState extends State<AddScreen> {
 
   List<String> _getHerstellerVorschlaegeList() {
     if (widget.existingDevices == null) return [];
-    List<String> list = widget.existingDevices!
-        .map((e) => (e['hersteller'] ?? '').trim())
-        .where((s) => s.isNotEmpty && s.toUpperCase() != 'UNBEKANNT')
-        .toSet()
-        .toList();
+    List<String> list = _dedupeSuggestions(widget.existingDevices!
+        .map((e) => (e['hersteller'] ?? ''))
+        .where((s) => s.toUpperCase() != 'UNBEKANNT'));
     if (list.length > 1) {
       list.insert(0, '');
     }

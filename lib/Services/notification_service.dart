@@ -69,6 +69,7 @@ class NotificationService {
 
     if (androidPlugin != null) {
       await androidPlugin.requestNotificationsPermission();
+      await androidPlugin.requestExactAlarmsPermission();
 
       const AndroidNotificationChannel channel = AndroidNotificationChannel(
         'garantie_channel_v2',
@@ -187,11 +188,34 @@ class NotificationService {
           ),
           iOS: const DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: payload,
       );
     } catch (e) {
-      //
+      // Exakte Alarme nicht erlaubt (Berechtigung verweigert) → ungenauer Alarm.
+      try {
+        await _notificationsPlugin.zonedSchedule(
+          id: id,
+          title: titel,
+          body: text,
+          scheduledDate: scheduledDate,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              'garantie_channel_v2',
+              'Garantie Erinnerungen',
+              channelDescription:
+                  'Benachrichtigungen für ablaufende Garantien',
+              importance: Importance.max,
+              priority: Priority.high,
+              visibility: NotificationVisibility.public,
+              styleInformation: BigTextStyleInformation(text),
+            ),
+            iOS: const DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: payload,
+        );
+      } catch (_) {}
     }
   }
 
