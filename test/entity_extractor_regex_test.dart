@@ -33,21 +33,13 @@ void main() {
       expect(extractor.extractDate('O5.12.2026'), '05.12.2026');
     });
 
-    test(
-      'OCR-Fehler: O statt 0 mitten im Datum',
-      () {
-        expect(extractor.extractDate('05.12.2O26'), '05.12.2026');
-      },
-      skip: 'bekannt: O statt 0 mitten im Datum wird aktuell nicht korrigiert',
-    );
+    test('OCR-Fehler: O statt 0 mitten im Datum', () {
+      expect(extractor.extractDate('05.12.2O26'), '05.12.2026');
+    });
 
-    test(
-      'OCR-Fehler: l statt 1',
-      () {
-        expect(extractor.extractDate('O5.l2.2026'), '05.12.2026');
-      },
-      skip: 'bekannt: l statt 1 wird aktuell nicht korrigiert',
-    );
+    test('OCR-Fehler: l statt 1', () {
+      expect(extractor.extractDate('O5.l2.2026'), '05.12.2026');
+    });
   });
 
   group('extractAmount', () {
@@ -78,6 +70,11 @@ void main() {
       expect(extractor.extractMerchant('REWE Markt GmbH'), 'REWE');
     });
 
+    test('toleranter Treffer bei OCR-Tippfehler', () {
+      // "mediamark" (fehlendes t) wird per Fuzzy-Matching erkannt.
+      expect(extractor.extractMerchant('MEDIAMARK Filiale'), 'MediaMarkt');
+    });
+
     test('nur Kopfzeilen (erste 8 Zeilen) werden geprüft', () {
       final text = '${List.filled(9, 'Zeile').join('\n')}\nREWE';
       expect(extractor.extractMerchant(text), isNull);
@@ -92,6 +89,10 @@ void main() {
     test('Marke in Originalschreibweise', () {
       expect(extractor.extractManufacturer('Samsung Galaxy S24'), 'Samsung');
       expect(extractor.extractManufacturer('BOSCH Waschmaschine'), 'BOSCH');
+    });
+
+    test('OCR-Verwechslung: 4 statt A, S statt 5', () {
+      expect(extractor.extractManufacturer('S4MSUNG TV'), 'S4MSUNG');
     });
 
     test('kurze Marke nur in Großschreibung', () {

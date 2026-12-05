@@ -49,7 +49,8 @@ class OcrService {
   }
 
   /// Preprocesses an image to improve OCR accuracy:
-  /// grayscale, contrast boost, mild sharpen. Returns path to prepared file.
+  /// upscale, grayscale, auto-invert (dark packaging), Otsu binarization.
+  /// Returns path to prepared file.
   Future<String> prepareImage(String sourcePath) async {
     try {
       final bytes = await File(sourcePath).readAsBytes();
@@ -57,17 +58,33 @@ class OcrService {
       if (decoded == null) return sourcePath;
 
       img.Image work = decoded;
-      if (work.width < 1000) {
-        final scale = 1000 / work.width;
+      // Auf ~300 DPI bringen: zu klein = unlesbar, zu groß = langsam.
+      if (work.width < 1600) {
+        final scale = 1600 / work.width;
         work = img.copyResize(work,
             width: (work.width * scale).round(),
             height: (work.height * scale).round(),
             interpolation: img.Interpolation.cubic);
+      } else if (work.width > 3000) {
+        final scale = 3000 / work.width;
+        work = img.copyResize(work,
+            width: (work.width * scale).round(),
+            height: (work.height * scale).round(),
+            interpolation: img.Interpolation.average);
       }
 
       work = img.grayscale(work);
-      work = img.adjustColor(work, contrast: 1.4, brightness: 1.05);
-      work = img.convolution(work, filter: [0, -1, 0, -1, 5, -1, 0, -1, 0]);
+
+      // Dunkler Hintergrund (z. B. Produktverpackung): invertieren,
+      // damit Tesseract dunkle Schrift auf hellem Grund bekommt.
+      if (_meanLuminance(work) < 0.43) {
+        work = img.invert(work);
+      }
+
+      work = img.adjustColor(work, contrast: 1.2);
+      // Otsu-Binarisierung: trennt Schrift vom Hintergrund deutlich besser
+      // als eine feste Kontrastanhebung.
+      work = img.luminanceThreshold(work, threshold: _otsuThreshold(work));
 
       final tempDir = await getTemporaryDirectory();
       final outPath = path.join(tempDir.path,
@@ -80,25 +97,69 @@ class OcrService {
     }
   }
 
+  static double _meanLuminance(img.Image im) {
+    var sum = 0.0;
+    var count = 0;
+    for (final p in im) {
+      sum += p.luminanceNormalized;
+      count++;
+    }
+    return count == 0 ? 0 : sum / count;
+  }
+
+  /// Otsu-Schwellwert (0..1) aus dem Graustufen-Histogramm.
+  static double _otsuThreshold(img.Image gray) {
+    final hist = List<int>.filled(256, 0);
+    for (final p in gray) {
+      final v = (p.luminanceNormalized * 255).round().clamp(0, 255);
+      hist[v]++;
+    }
+    final total = hist.fold<int>(0, (a, b) => a + b);
+    if (total == 0) return 0.5;
+    double sumAll = 0;
+    for (var i = 0; i < 256; i++) {
+      sumAll += i * hist[i];
+    }
+    double sumB = 0;
+    var wB = 0;
+    double best = 0;
+    var bestT = 127;
+    for (var t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB == 0) continue;
+      final wF = total - wB;
+      if (wF == 0) break;
+      sumB += t * hist[t];
+      final mB = sumB / wB;
+      final mF = (sumAll - sumB) / wF;
+      final between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) {
+        best = between;
+        bestT = t;
+      }
+    }
+    return bestT / 255.0;
+  }
+
   /// Runs OCR on the given image path and returns the recognized text.
-  /// Tries both a preprocessed variant and the original image and keeps the
-  /// result with more recognized text.
+  /// Tries a preprocessed variant first (PSM 6 = Textblock, ideal für
+  /// Kassenbons) and falls back to sparse-text mode (PSM 11) for product
+  /// packaging when little text was found.
   Future<String> recognizeText(String imagePath,
       {String language = 'deu+eng'}) async {
     final prepared = await prepareImage(imagePath);
     String best = '';
     Object? lastError;
-    for (final candidate in <String>[prepared, imagePath]) {
-      if (candidate.isEmpty) continue;
+
+    Future<void> run(String path, String psm) async {
+      if (path.isEmpty) return;
       try {
         final result = await FlutterTesseractOcr.extractText(
-          candidate,
+          path,
           language: language,
           args: {
             'preserve_interword_spaces': '1',
-            // PSM 6: einheitlicher Textblock – optimal für Kassenbons und
-            // vermeidet OSD, für das keine osd.traineddata gebündelt ist.
-            'psm': '6',
+            'psm': psm,
           },
         );
         if (result.trim().length > best.trim().length) {
@@ -108,6 +169,15 @@ class OcrService {
         lastError = e;
       }
     }
+
+    await run(prepared, '6');
+    await run(imagePath, '6');
+    // Verpackungen: Text ist oft verstreut (wenig zusammenhängender Text).
+    if (best.trim().length < 20) {
+      await run(prepared, '11');
+      await run(imagePath, '11');
+    }
+
     // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),
     // den Fehler weitergeben, statt "kein Text erkannt" vorzutäuschen.
     if (best.trim().isEmpty && lastError != null) {
