@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.garantiemanager"
+    namespace = "com.warrantymanager.ch2026"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -32,6 +32,17 @@ android {
         versionName = flutter.versionName
     }
 
+    androidResources {
+        // Nur die tatsächlich unterstützten Sprachen in die APK aufnehmen.
+        localeFilters += listOf("de", "en", "fr", "es")
+    }
+
+    dependenciesInfo {
+        // Kein verschlüsselter Google-Dependency-Block in APK/AAB.
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -42,20 +53,20 @@ android {
     }
 
     buildTypes {
-    release {
-        signingConfig = signingConfigs.getByName("release")
+        release {
+            signingConfig = signingConfigs.getByName("release")
 
-        isMinifyEnabled = true
-        isShrinkResources = true
-        proguardFiles(
-            getDefaultProguardFile("proguard-android-optimize.txt"),
-            "proguard-rules.pro"
-        )
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
 }
-}
 
-// 🎯 Zwingt den Kotlin-Compiler in der App ebenfalls strikt auf JVM 17:
+// Zwingt den Kotlin-Compiler in der App ebenfalls strikt auf JVM 17:
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

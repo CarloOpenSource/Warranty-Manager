@@ -1,26 +1,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Berechtigungen für Benachrichtigungen & Exakte Wecker/Timer -->
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Benachrichtigungen (keine exakten Alarme mehr nötig) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+
+    <!-- Direkte Kalender-Integration (optional; ICS-Export funktioniert ohne) -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
-    <!-- Kamera-Berechtigung für Kassenbon-Fotos -->
-    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Kamera wird über den System-Intent (image_picker) gestartet,
+         daher ist keine CAMERA-Berechtigung nötig. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
-        
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:localeConfig="@xml/locales_config">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -30,8 +32,7 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
-            
-            <!-- KORREKTUR: NormalTheme statt ValueTheme -->
+
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:value="@style/NormalTheme"
@@ -42,11 +43,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Receiver für Benachrichtigungen nach Geräte-Neustart -->
-        <!-- android:exported="true" nötig für BOOT_COMPLETED auf Android 12+ (API 31+) -->
+        <!-- Receiver für Benachrichtigungen nach Geräte-Neustart.
+             BOOT_COMPLETED ist ein System-Broadcast und funktioniert
+             auch mit exported="false". -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
-            android:exported="true"
+            android:exported="false"
             android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -56,10 +58,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- android:exported="true" für Alarm-Action -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
-            android:exported="true"
+            android:exported="false"
             android:enabled="true" />
 
         <meta-data
