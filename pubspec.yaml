@@ -75,8 +75,7 @@ dependencies:
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7
   device_preview: ^1.2.0
-  google_mlkit_text_recognition: ^0.13.0
-  google_mlkit_entity_extraction: ^0.13.1
+  flutter_tesseract_ocr: ^0.4.32
   
 
 
@@ -106,6 +105,8 @@ flutter:
   assets:
     - assets/
     - assets/ocr/
+    - assets/tessdata/
+    - assets/fonts/
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

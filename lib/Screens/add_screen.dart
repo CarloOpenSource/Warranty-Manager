@@ -550,9 +550,13 @@ class _AddScreenState extends State<AddScreen> {
         if (region == null) {
           return;
         }
-        text = await OcrService.instance.recognizeRegion(bildPfad, region);
+        text = await OcrService.instance
+            .recognizeRegion(bildPfad, region,
+                language: OcrService.tessLanguageFor(lang));
       } else {
-        text = await OcrService.instance.recognizeText(bildPfad);
+        text = await OcrService.instance
+            .recognizeText(bildPfad,
+                language: OcrService.tessLanguageFor(lang));
       }
 
       if (text.trim().isEmpty) {
@@ -560,7 +564,7 @@ class _AddScreenState extends State<AddScreen> {
         return;
       }
 
-      final candidates = OcrService.extractCandidates(text);
+      final candidates = await OcrService.extractCandidates(text);
       Map<String, String>? gewaehlt;
       if (candidates.length > 1 &&
           candidates.any((c) => (c['name'] ?? '').isNotEmpty)) {

@@ -9,9 +9,15 @@ class OcrService {
   OcrService._();
   static final OcrService instance = OcrService._();
 
+  static String tessLanguageFor(String languageCode) => 'eng';
+
   Future<String> prepareImage(String sourcePath) async => sourcePath;
-  Future<String> recognizeText(String imagePath) async => '';
-  Future<String> recognizeRegion(String sourcePath, Rect region) async => '';
+  Future<String> recognizeText(String imagePath,
+          {String language = 'deu+eng'}) async =>
+      '';
+  Future<String> recognizeRegion(String sourcePath, Rect region,
+          {String language = 'deu+eng'}) async =>
+      '';
 
   static Future<Map<String, String>> parseFields(
     String text, {
@@ -26,9 +32,9 @@ class OcrService {
         'kategorie': '',
       };
 
-  static List<Map<String, String>> extractCandidates(String text) => [];
-
-  static Future<bool> isEntityModelReady(String languageCode) async => false;
+  static Future<List<Map<String, String>>> extractCandidates(
+          String text) async =>
+      [];
 
   void dispose() {}
 }
