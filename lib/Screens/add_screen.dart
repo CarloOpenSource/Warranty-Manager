@@ -1434,24 +1434,35 @@ class _AddScreenState extends State<AddScreen> {
                                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                                   ),
                                   const SizedBox(height: 4),
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(4),
-                                     splashColor: Colors.grey.withValues(alpha: 0.18),
-                                     highlightColor: Colors.grey.withValues(alpha: 0.10),
-                                     onTap: _kaufDatumAuswaehlen,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                          border: Border.all(color: Colors.grey),
-                                          borderRadius: BorderRadius.circular(4)),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                              '${_kaufDatum.day.toString().padLeft(2, '0')}.${_kaufDatum.month.toString().padLeft(2, '0')}.${_kaufDatum.year}',
-                                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                                          Icon(Icons.calendar_today, color: settings.appButtonColor),
-                                        ],
+                                  Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(8),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      splashColor: Colors.grey.withValues(alpha: 0.18),
+                                      highlightColor: Colors.grey.withValues(alpha: 0.10),
+                                      onTap: _kaufDatumAuswaehlen,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 14, horizontal: 12),
+                                        decoration: BoxDecoration(
+                                            border:
+                                                Border.all(color: Colors.grey.shade400),
+                                            borderRadius: BorderRadius.circular(8)),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                                '${_kaufDatum.day.toString().padLeft(2, '0')}.${_kaufDatum.month.toString().padLeft(2, '0')}.${_kaufDatum.year}',
+                                                style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w600)),
+                                            Icon(Icons.calendar_month,
+                                                color: settings.appButtonColor,
+                                                size: 20),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1986,21 +1997,31 @@ class _AddScreenState extends State<AddScreen> {
                     ),
 
 
+                    const SizedBox(height: 28),
+
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
+                      height: 54,
                       child: ElevatedButton.icon(
                         key: _saveKey,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: settings.appButtonColor,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          foregroundColor: settings.onAppButtonColor,
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
                         ),
-                        icon: Icon(Icons.save, color: settings.onAppButtonColor),
+                        icon: Icon(Icons.save_outlined,
+                            color: settings.onAppButtonColor),
                         onPressed: _speichern,
                         label: Text(getText(lang, 'save'),
-                            style: TextStyle(fontSize: 18, color: settings.onAppButtonColor)),
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: settings.onAppButtonColor)),
                       ),
                     ),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
@@ -2017,12 +2038,15 @@ class _AddScreenState extends State<AddScreen> {
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.15),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),

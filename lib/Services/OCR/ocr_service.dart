@@ -157,8 +157,14 @@ class OcrService {
     final named =
         candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
     if (named.isNotEmpty) {
-      result['name'] = named.first['name']!;
-      final fromLine = named.first['hersteller'] ?? '';
+      final candidate = named.first;
+      final candidateName = candidate['name']!;
+      final fromLine = candidate['hersteller'] ?? '';
+      // Reine Markenzeile (Name == Hersteller) ist kein Produktname.
+      if (!(fromLine.isNotEmpty &&
+          candidateName.toLowerCase() == fromLine.toLowerCase())) {
+        result['name'] = candidateName;
+      }
       if (fromLine.isNotEmpty) {
         // Hersteller aus der Produktzeile hat Vorrang.
         result['hersteller'] = fromLine;
@@ -223,10 +229,27 @@ class OcrService {
       namePart = namePart.replaceFirst(RegExp(r'^\d{4,}\s+'), '');
       if (namePart.length <= 1) return;
 
-      // Eindeutigkeit: mindestens 2 Buchstaben im Namen.
+      // Eindeutigkeit: mindestens 3 Buchstaben im Namen.
       final letterCount =
           namePart.replaceAll(RegExp(r'[^a-zA-ZäöüÄÖÜßéèàçñ]'), '').length;
-      if (letterCount < 2) return;
+      if (letterCount < 3) return;
+
+      // Keine Firmennamen, Adressen oder Händler als Produktname übernehmen.
+      final lowerName = namePart.toLowerCase();
+      const legalForms = [
+        'gmbh', ' ag', 'kg', 'ohg', 'gbr', 'ltd', 'llc', 'inc', 'plc',
+        'corp', 'sarl', 'sas', 's.a.', 's.l.', 'spa', 'srl',
+      ];
+      if (legalForms.any((f) => lowerName.contains(f))) return;
+      if (RegExp(r'(straße|strasse|str\.|weg|gasse|platz|allee)\s*\d',
+              caseSensitive: false)
+          .hasMatch(namePart)) {
+        return;
+      }
+      for (final store in _stores) {
+        final storeName = (store['name'] as String? ?? '').toLowerCase().trim();
+        if (storeName.length > 2 && lowerName.contains(storeName)) return;
+      }
 
       final price = rawPrice.replaceAll(',', '.');
       final name = _cleanName(_toTitleCase(namePart));
@@ -235,7 +258,6 @@ class OcrService {
       seen.add(key);
 
       String hersteller = '';
-      final lowerName = namePart.toLowerCase();
       for (final man in _manufacturers) {
         final ml = man.toLowerCase();
         final hit = ml.length <= 2
