@@ -87,6 +87,7 @@ class OcrService {
       {String language = 'deu+eng'}) async {
     final prepared = await prepareImage(imagePath);
     String best = '';
+    Object? lastError;
     for (final candidate in <String>[prepared, imagePath]) {
       if (candidate.isEmpty) continue;
       try {
@@ -100,7 +101,14 @@ class OcrService {
         if (result.trim().length > best.trim().length) {
           best = result;
         }
-      } catch (_) {}
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),
+    // den Fehler weitergeben, statt "kein Text erkannt" vorzutäuschen.
+    if (best.trim().isEmpty && lastError != null) {
+      throw Exception('OCR failed: $lastError');
     }
     return best;
   }

@@ -461,6 +461,7 @@ const Map<String, String> translationsEn = {
   'ocr_desc': 'Analyze text on photos locally (no internet)',
   'ocr_analyze': 'Analyze photo',
   'ocr_analyzing': 'Analyzing...',
+  'ocr_failed': 'Text recognition failed',
   'ocr_no_text': 'No text recognized.',
   'ocr_apply': 'Apply',
   'ocr_select_region': 'Select region',

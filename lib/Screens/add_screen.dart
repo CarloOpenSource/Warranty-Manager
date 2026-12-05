@@ -540,6 +540,55 @@ class _AddScreenState extends State<AddScreen> {
     return;
   }
 
+  bool _ladeOverlayOffen = false;
+
+  /// Abdunkelndes Lade-Overlay während der OCR-Analyse.
+  /// Hell: weißlich abgedunkelt, Dunkel: schwarz abgedunkelt.
+  void _zeigeLadeOverlay(String lang) {
+    if (_ladeOverlayOffen || !mounted) return;
+    _ladeOverlayOffen = true;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: isDark
+          ? Colors.black.withValues(alpha: 0.65)
+          : Colors.white.withValues(alpha: 0.65),
+      builder: (ctx) {
+        final contentDark = Theme.of(ctx).brightness == Brightness.dark;
+        return PopScope(
+          canPop: false,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(color: settings.appButtonColor),
+                const SizedBox(height: 16),
+                Text(
+                  getText(lang, 'ocr_analyzing'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: contentDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _schliesseLadeOverlay() {
+    if (!_ladeOverlayOffen) return;
+    _ladeOverlayOffen = false;
+    if (mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+
   Future<void> _analysiereFotoModus(String bildPfad, String modus) async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
@@ -552,13 +601,21 @@ class _AddScreenState extends State<AddScreen> {
         if (region == null) {
           return;
         }
-        text = await OcrService.instance
-            .recognizeRegion(bildPfad, region,
-                language: OcrService.tessLanguageFor(lang));
+        _zeigeLadeOverlay(lang);
+        try {
+          text = await OcrService.instance.recognizeRegion(bildPfad, region,
+              language: OcrService.tessLanguageFor(lang));
+        } finally {
+          _schliesseLadeOverlay();
+        }
       } else {
-        text = await OcrService.instance
-            .recognizeText(bildPfad,
-                language: OcrService.tessLanguageFor(lang));
+        _zeigeLadeOverlay(lang);
+        try {
+          text = await OcrService.instance.recognizeText(bildPfad,
+              language: OcrService.tessLanguageFor(lang));
+        } finally {
+          _schliesseLadeOverlay();
+        }
       }
 
       if (text.trim().isEmpty) {
@@ -617,7 +674,7 @@ class _AddScreenState extends State<AddScreen> {
         }
       });
     } catch (e) {
-      if (mounted) _zeigeFehler(getText(lang, 'error_loading_file'));
+      if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
     }
   }
 
