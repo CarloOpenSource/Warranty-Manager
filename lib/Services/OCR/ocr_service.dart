@@ -48,14 +48,22 @@ class OcrService {
     }
   }
 
-  /// Preprocesses an image to improve OCR accuracy:
-  /// upscale, grayscale, auto-invert (dark packaging), Otsu binarization.
-  /// Returns path to prepared file.
+  /// Preprocesses an image to improve OCR accuracy and returns the path of
+  /// the binarized variant (primary).
   Future<String> prepareImage(String sourcePath) async {
+    final variants = await _prepareVariants(sourcePath);
+    return variants.isNotEmpty ? variants.first : sourcePath;
+  }
+
+  /// Erzeugt zwei vorverarbeitete Varianten:
+  ///  1. binarisiert (Otsu) – gut für Scans und klare Belege
+  ///  2. Graustufen mit Kontrast – oft besser bei Fotos mit Schatten
+  /// In beiden Fällen: Upscale, Auto-Invertierung dunkler Bilder.
+  Future<List<String>> _prepareVariants(String sourcePath) async {
     try {
       final bytes = await File(sourcePath).readAsBytes();
       final decoded = img.decodeImage(bytes);
-      if (decoded == null) return sourcePath;
+      if (decoded == null) return [sourcePath];
 
       img.Image work = decoded;
       // Auf ~300 DPI bringen: zu klein = unlesbar, zu groß = langsam.
@@ -81,19 +89,28 @@ class OcrService {
         work = img.invert(work);
       }
 
-      work = img.adjustColor(work, contrast: 1.2);
-      // Otsu-Binarisierung: trennt Schrift vom Hintergrund deutlich besser
-      // als eine feste Kontrastanhebung.
-      work = img.luminanceThreshold(work, threshold: _otsuThreshold(work));
-
       final tempDir = await getTemporaryDirectory();
-      final outPath = path.join(tempDir.path,
-          'ocr_prep_${DateTime.now().millisecondsSinceEpoch}.png');
-      final png = img.encodePng(work);
-      await File(outPath).writeAsBytes(png);
-      return outPath;
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final out = <String>[];
+
+      // Variante 1: Otsu-Binarisierung.
+      final forThreshold = work.clone();
+      final threshold = _otsuThreshold(forThreshold);
+      img.luminanceThreshold(forThreshold, threshold: threshold);
+      final binPath = path.join(tempDir.path, 'ocr_bin_$ts.png');
+      await File(binPath).writeAsBytes(img.encodePng(forThreshold));
+      out.add(binPath);
+
+      // Variante 2: Graustufen + Kontrast (kein Threshold).
+      final gray = work.clone();
+      img.adjustColor(gray, contrast: 1.4, brightness: 1.05);
+      final grayPath = path.join(tempDir.path, 'ocr_gray_$ts.png');
+      await File(grayPath).writeAsBytes(img.encodePng(gray));
+      out.add(grayPath);
+
+      return out;
     } catch (_) {
-      return sourcePath;
+      return [sourcePath];
     }
   }
 
@@ -142,12 +159,11 @@ class OcrService {
   }
 
   /// Runs OCR on the given image path and returns the recognized text.
-  /// Tries a preprocessed variant first (PSM 6 = Textblock, ideal für
-  /// Kassenbons) and falls back to sparse-text mode (PSM 11) for product
-  /// packaging when little text was found.
+  /// Probiert mehrere Varianten (binarisiert, Graustufen, Original) und
+  /// PSM-Modi durch und nimmt das Ergebnis mit dem meisten Text.
   Future<String> recognizeText(String imagePath,
       {String language = 'deu+eng'}) async {
-    final prepared = await prepareImage(imagePath);
+    final variants = await _prepareVariants(imagePath);
     String best = '';
     Object? lastError;
 
@@ -170,12 +186,18 @@ class OcrService {
       }
     }
 
-    await run(prepared, '6');
-    await run(imagePath, '6');
-    // Verpackungen: Text ist oft verstreut (wenig zusammenhängender Text).
+    // Beleg-Modus: Textblock (PSM 6) auf allen Varianten.
+    for (final v in variants) {
+      await run(v, '6');
+      if (best.trim().length > 50) break; // gut genug – Zeit sparen
+    }
     if (best.trim().length < 20) {
-      await run(prepared, '11');
-      await run(imagePath, '11');
+      await run(imagePath, '6');
+    }
+    // Verpackungen / verstreuter Text: sparse text (PSM 11) und Auto (PSM 3).
+    if (best.trim().length < 20) {
+      await run(variants.isNotEmpty ? variants.last : imagePath, '11');
+      await run(imagePath, '3');
     }
 
     // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),

@@ -471,6 +471,7 @@ const Map<String, String> translationsDe = {
   'ocr_candidate': 'Erkanntes Produkt',
   'ocr_candidate_hint': 'Produkt auswählen…',
   'ocr_retry': 'Erneut analysieren',
+  'ocr_raw_text': 'Erkannter Text',
   'ocr_no_text': 'Kein Text erkannt.',
   'ocr_apply': 'Übernehmen',
   'ocr_select_region': 'Bereich auswählen',

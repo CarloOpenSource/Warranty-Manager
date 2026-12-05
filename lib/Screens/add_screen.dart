@@ -628,7 +628,8 @@ class _AddScreenState extends State<AddScreen> {
       final parsed = await OcrService.parseFields(text, languageCode: lang);
 
       if (!mounted) return;
-      final choice = await _zeigeOcrErgebnisDialog(lang, parsed, candidates);
+      final choice =
+          await _zeigeOcrErgebnisDialog(lang, parsed, candidates, text);
       if (choice == null) return; // abgelehnt
       if (choice == 'retry') {
         await _analysiereFotoModus(bildPfad, modus);
@@ -681,6 +682,7 @@ class _AddScreenState extends State<AddScreen> {
     String lang,
     Map<String, String> parsed,
     List<Map<String, String>> candidates,
+    String rawText,
   ) async {
     final named =
         candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
@@ -786,6 +788,28 @@ class _AddScreenState extends State<AddScreen> {
                               }
                             }),
                           ),
+                      // Rohtext zur Kontrolle anzeigen (hilfreich bei
+                      // schlechter Erkennung).
+                      if (rawText.trim().isNotEmpty)
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(getText(lang, 'ocr_raw_text'),
+                              style: const TextStyle(fontSize: 13)),
+                          childrenPadding: EdgeInsets.zero,
+                          children: [
+                            Container(
+                              width: double.infinity,
+                              constraints: const BoxConstraints(maxHeight: 160),
+                              child: SingleChildScrollView(
+                                child: Text(
+                                  rawText,
+                                  style: const TextStyle(
+                                      fontSize: 12, fontFamily: 'monospace'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
