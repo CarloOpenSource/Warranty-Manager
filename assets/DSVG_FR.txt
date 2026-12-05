@@ -1,4 +1,4 @@
- Politique de Confidentialité
+Politique de Confidentialité
 
 Responsable du traitement au sens du Règlement général sur la protection des données (RGPD) et de la loi fédérale suisse sur la protection des données (LPD) :
 
@@ -41,13 +41,13 @@ La présente politique de confidentialité s'applique à l'application mobile co
 
     Vous pouvez révoquer à tout moment les autorisations accordées via les paramètres système de votre appareil. Sans ces autorisations, seules les fonctions concernées (capture photo, rendez-vous de calendrier ou rappels) ne sont pas disponibles ; les autres fonctions de l'Application restent inchangées.
 
-4. Absence de cookies, de suivi et de SDK tiers (Application)   
-    L'Application elle-même n'utilise ni cookies, ni technologies de suivi, ni SDK d'analyse ou publicitaires tiers. L'Application ne procède à aucun profilage ni à aucune prise de décision automatisée au sens de l'art. 22 du RGPD. L'Application ne nécessite aucune autorisation Internet ; le seul accès réseau a lieu lorsque vous ouvrez la politique de confidentialité dans le navigateur (section 2).
+4. Absence de cookies, de suivi et de SDK d'analyse/publicitaires (Application)
+    L'Application elle-même n'utilise ni cookies, ni technologies de suivi, ni SDK d'analyse ou publicitaires tiers. L'Application ne procède à aucun profilage ni à aucune prise de décision automatisée au sens de l'art. 22 du RGPD. L'Application ne dispose d'aucune autorisation INTERNET. Elle lit uniquement l'état de la connexion (autorisation ACCESS_NETWORK_STATE ; aucune donnée n'est transmise) afin de décider s'il faut ouvrir la version en ligne de cette politique dans le navigateur ou afficher la version locale dans l'Application.
 
     Pour le site web hébergé via Google Sites (section 2), Google peut, selon ses propres informations, déposer des cookies techniquement nécessaires. Pour plus d'informations, veuillez consulter la politique de confidentialité de Google.
 
-5. Remarque concernant la collecte de données par les magasins d'applications
-    L'obtention de l'Application via GitHub est soumise aux politiques de confidentialité propres et indépendantes de ces exploitants de plateformes. Ceux-ci peuvent collecter des données — par exemple relatives à l'installation, l'utilisation, les achats ou les rapports d'incident (crash reports) — au niveau du système d'exploitation, indépendamment de l'Application elle-même. Le prestataire de services n'a aucune influence sur ce traitement. Pour plus d'informations, veuillez consulter les politiques de confidentialité de Google.
+5. Sources de distribution
+    L'obtention de l'Application via GitHub est soumise à la politique de confidentialité de GitHub (GitHub, Inc. ; déclaration de confidentialité : https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Indépendamment de l'Application, votre système d'exploitation ou le fabricant de votre appareil peut collecter des données, par ex. des rapports d'incident au niveau du système d'exploitation ; sous Android, il s'agit généralement de Google (politique de confidentialité : https://policies.google.com/privacy). Le prestataire de services n'a aucune influence sur ce traitement.
 
 6. Bases juridiques en un coup d'œil
     - Traitement local des données au sein de l'Application : dans la mesure où toutes les saisies restent exclusivement sur votre appareil et que le responsable du traitement n'y a aucun accès, aucun traitement de données à caractère personnel *par le responsable du traitement* n'a lieu à cet égard ; cette utilisation demeure entièrement sous votre propre contrôle.

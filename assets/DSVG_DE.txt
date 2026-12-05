@@ -39,10 +39,10 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
     Die App selbst verwendet keine Cookies, keine Tracking-Technologien und keine Analyse- oder Werbe-SDKs Dritter. Es findet durch die App keine Profilbildung und keine automatisierte Entscheidungsfindung im Sinne von Art. 22 DSGVO statt. Die App besitzt keine INTERNET-Berechtigung. Sie liest lediglich den Verbindungsstatus (Berechtigung ACCESS_NETWORK_STATE; dabei werden keine Daten übertragen), um zu entscheiden, ob die Online-Fassung dieser Erklärung im Browser geöffnet oder die lokale Fassung in der App angezeigt wird.
     Für die über Google Sites gehostete Webseite (Abschnitt 2) können nach den eigenen Angaben von Google technisch bedingte Cookies gesetzt werden. Nähere Informationen hierzu entnehmen Sie bitte der Datenschutzerklärung von Google.
 
-5. Hinweis zu Datenerhebungen durch App-Stores
-    Der Bezug der App über GitHub unterliegt zusätzlich den jeweils eigenen Datenschutzbestimmungen dieser Plattformbetreiber. Diese können unabhängig von der App selbst Daten erheben, z. B. zu Installation, Nutzung, Kaufvorgängen oder Absturzberichten auf Betriebssystemebene. Auf diese Verarbeitung hat der Dienstanbieter keinen Einfluss. Informationen hierzu finden Sie in den Datenschutzhinweisen von Google.
+5. Bezugsquellen
+    Der Bezug der App über GitHub unterliegt den eigenen Datenschutzbestimmungen von GitHub (GitHub, Inc.; Datenschutzerklärung: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Unabhängig von der App kann Ihr Betriebssystem bzw. Gerätehersteller Daten erheben, z. B. Absturzberichte auf Betriebssystemebene; bei Android ist dies in der Regel Google (Datenschutzerklärung: https://policies.google.com/privacy). Auf diese Verarbeitung hat der Dienstanbieter keinen Einfluss.
 
-6. Rechtsgrundlagen im Überblick    
+6. Rechtsgrundlagen im Überblick
     - Lokale Datenverarbeitung in der App: Da sämtliche Eingaben ausschließlich auf Ihrem Gerät verbleiben und der Verantwortliche keinen Zugriff darauf hat, findet insoweit keine Verarbeitung personenbezogener Daten *durch den Verantwortlichen* statt; die Nutzung unterliegt allein Ihrer eigenen Kontrolle.
     - Kamera-/Foto-, Kalender- und Benachrichtigungszugriff: technisch durch das Betriebssystem gesteuert, ausschließlich zur Bereitstellung der von Ihnen gewünschten App-Funktion (Art. 6 Abs. 1 lit. b DSGVO analog).
     - Website-Aufruf (Abschnitt 2): Art. 6 Abs. 1 lit. f DSGVO / Art. 31 nDSG; für die Verarbeitung durch Google gelten zusätzlich dessen eigene Rechtsgrundlagen gemäß Google-Datenschutzerklärung.
