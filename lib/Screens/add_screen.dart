@@ -767,6 +767,15 @@ class _AddScreenState extends State<AddScreen> {
                       ],
                       Text(getText(lang, 'ocr_select_fields'),
                           style: const TextStyle(fontWeight: FontWeight.bold)),
+                      if (rawText.trim().length < 20)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            getText(lang, 'ocr_low_quality_hint'),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.orange),
+                          ),
+                        ),
                       const SizedBox(height: 4),
                       if (entries.isEmpty)
                         Text(getText(lang, 'ocr_no_text'))

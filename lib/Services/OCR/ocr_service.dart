@@ -160,11 +160,38 @@ class OcrService {
     return bestT / 255.0;
   }
 
+  /// Stellt sicher, dass die auf dem Gerät kopierten Tesseract-Sprachmodelle
+  /// zum aktuell gebündelten Stand passen. Das Plugin kopiert nur, wenn die
+  /// Datei fehlt – veraltete (z. B. tessdata_fast) oder abgebrochen kopierte
+  /// Modelle würden sonst für immer verwendet. Bei Größenabweichung wird die
+  /// Datei gelöscht, damit das Plugin sie neu aus den Assets kopiert.
+  Future<void> _ensureTessdataCurrent() async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final tessDir = Directory(path.join(appDir.path, 'tessdata'));
+      final configRaw = await rootBundle.loadString('assets/tessdata_config.json');
+      final config = jsonDecode(configRaw) as Map<String, dynamic>;
+      final files = (config['files'] as List).cast<String>();
+      for (final f in files) {
+        final localFile = File(path.join(tessDir.path, f));
+        if (!await localFile.exists()) continue;
+        final data = await rootBundle.load('assets/tessdata/$f');
+        final localLen = await localFile.length();
+        if (localLen != data.lengthInBytes) {
+          await localFile.delete();
+        }
+      }
+    } catch (_) {
+      // Kein harter Fehler – das Plugin kopiert fehlende Dateien selbst.
+    }
+  }
+
   /// Runs OCR on the given image path and returns the recognized text.
   /// Probiert mehrere Varianten (binarisiert, Graustufen, Original) und
   /// PSM-Modi durch und nimmt das Ergebnis mit dem meisten Text.
   Future<String> recognizeText(String imagePath,
       {String language = 'deu'}) async {
+    await _ensureTessdataCurrent();
     final variants = await _prepareVariants(imagePath);
     String best = '';
     Object? lastError;
