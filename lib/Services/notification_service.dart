@@ -166,6 +166,24 @@ class NotificationService {
   }) async {
     final scheduledDate = tz.TZDateTime.from(datum, tz.local);
 
+    // Exakte Alarme nur, wenn Android sie erlaubt (Berechtigung erteilt);
+    // sonst ungenau planen, damit die Erinnerung nicht verloren geht.
+    bool exactAllowed = true;
+    try {
+      final androidPlugin = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (androidPlugin != null) {
+        exactAllowed = await androidPlugin.canScheduleExactNotifications() ?? false;
+      }
+    } catch (_) {
+      exactAllowed = false;
+    }
+
+    final scheduleMode = exactAllowed
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
     try {
       await _notificationsPlugin.zonedSchedule(
         id: id,
@@ -188,7 +206,7 @@ class NotificationService {
           ),
           iOS: const DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: scheduleMode,
         payload: payload,
       );
     } catch (e) {
