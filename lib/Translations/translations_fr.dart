@@ -451,6 +451,10 @@ const Map<String, String> translationsFr = {
   'redo': 'Rétablir',
   'load_error': 'Erreur de chargement',
   'save_error': "Erreur d'enregistrement",
+  'reset_sliders': 'Réinitialiser les curseurs',
+  'image_saved': 'Image enregistrée !',
+  'image_save_error': "Erreur d'enregistrement",
+  'image_load_error': 'Erreur de chargement',
 
   // ── Offline OCR ──
   'ocr_use': 'Utiliser l\'OCR hors ligne',

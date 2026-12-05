@@ -453,6 +453,8 @@ const Map<String, String> translationsEs = {
   'image_saved': '¡Imagen guardada!',
   'image_save_error': 'Error al guardar',
   'image_load_error': 'Error al cargar',
+  'load_error': 'Error al cargar',
+  'save_error': 'Error al guardar',
 
   // ── Offline OCR ──
   'ocr_use': 'Usar OCR sin conexión',

@@ -103,7 +103,7 @@ const Map<String, String> translationsEn = {
   'expiry_title': 'Expiry Calendar',
   'no_reminders': 'No reminders set.',
   'expired': 'Expired',
-  'days_left': '',
+  'days_left': 'In ',
   'days': ' days left',
   'deleted_success': ' was deleted.',
 
@@ -453,6 +453,8 @@ const Map<String, String> translationsEn = {
   'image_saved': 'Image saved!',
   'image_save_error': 'Save error',
   'image_load_error': 'Load error',
+  'load_error': 'Load error',
+  'save_error': 'Save error',
 
   // ── Offline OCR ──
   'ocr_use': 'Use offline OCR',
