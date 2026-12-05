@@ -5,7 +5,7 @@ import '../Services/settings_provider.dart';
 import 'Setting/calendar_settings_dialog.dart';
 import 'package:garantiemanager/Manual/tutorial.dart';
 import 'detail_screen.dart';
-import '../Services/calender_service.dart';   
+import '../Services/calendar_service.dart';   
 import 'dart:convert';
 import '../Services/Helpers/snackbar_helper.dart';
 

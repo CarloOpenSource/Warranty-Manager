@@ -10,7 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:archive/archive_io.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../Services/calender_service.dart';
+import '../Services/calendar_service.dart';
 import '../Services/Helpers/connectivity_helper.dart';
 import 'Setting/calendar_settings_dialog.dart';
 import 'Setting/gesture_settings_screen.dart';

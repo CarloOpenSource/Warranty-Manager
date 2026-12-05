@@ -11,7 +11,7 @@ import '../Services/settings_provider.dart';
 import '../Services/notification_service.dart';
 import 'package:garantiemanager/Manual/tutorial.dart';
 import 'dart:convert';
-import '../Services/calender_service.dart';
+import '../Services/calendar_service.dart';
 import 'package:garantiemanager/Screens/edit_screen.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';

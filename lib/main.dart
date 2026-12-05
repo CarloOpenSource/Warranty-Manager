@@ -19,7 +19,7 @@ import 'Services/startup_check.dart';
 import 'Services/Helpers/smooth_animations.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
-import 'Services/calender_service.dart';
+import 'Services/calendar_service.dart';
 
 import 'Manual/tutorial.dart';
 
@@ -63,7 +63,7 @@ void main() async {
 
   runApp(
     DevicePreview(
-      enabled: kIsWeb,
+      enabled: !kReleaseMode,
       builder: (context) => MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => SettingsProvider()),
