@@ -76,6 +76,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   device_preview: ^1.2.0
   flutter_tesseract_ocr: ^0.4.32
+  connectivity_plus: ^7.3.2
   
 
 
