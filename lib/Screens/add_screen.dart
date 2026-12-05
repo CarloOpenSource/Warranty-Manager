@@ -571,6 +571,7 @@ class _AddScreenState extends State<AddScreen> {
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: contentDark ? Colors.white : Colors.black87,
+                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
@@ -624,28 +625,16 @@ class _AddScreenState extends State<AddScreen> {
       }
 
       final candidates = await OcrService.extractCandidates(text);
-      Map<String, String>? gewaehlt;
-      if (candidates.length > 1 &&
-          candidates.any((c) => (c['name'] ?? '').isNotEmpty)) {
-        gewaehlt = await _waehleKandidat(lang, candidates);
-        // use parsed full if nothing selected
-        if (gewaehlt == null) {
-           gewaehlt = await OcrService.parseFields(text, languageCode: lang);
-         } else {
-           final parsedFields = await OcrService.parseFields(text, languageCode: lang);
-           if ((gewaehlt['name'] ?? '').isEmpty) gewaehlt['name'] = parsedFields['name'] ?? '';
-           if ((gewaehlt['preis'] ?? '').isEmpty) gewaehlt['preis'] = parsedFields['preis'] ?? '';
-           if ((gewaehlt['woGekauft'] ?? '').isEmpty) gewaehlt['woGekauft'] = parsedFields['woGekauft'] ?? '';
-           if ((gewaehlt['hersteller'] ?? '').isEmpty) gewaehlt['hersteller'] = parsedFields['hersteller'] ?? '';
-           if ((gewaehlt['kaufDatum'] ?? '').isEmpty) gewaehlt['kaufDatum'] = parsedFields['kaufDatum'] ?? '';
-           if ((gewaehlt['kategorie'] ?? '').isEmpty) gewaehlt['kategorie'] = parsedFields['kategorie'] ?? '';
-         }
-      } else {
-        gewaehlt = await OcrService.parseFields(text, languageCode: lang);
-      }
+      final parsed = await OcrService.parseFields(text, languageCode: lang);
 
       if (!mounted) return;
-      final g = gewaehlt;
+      final choice = await _zeigeOcrErgebnisDialog(lang, parsed, candidates);
+      if (choice == null) return; // abgelehnt
+      if (choice == 'retry') {
+        await _analysiereFotoModus(bildPfad, modus);
+        return;
+      }
+      final g = choice as Map<String, String>;
       setState(() {
         if ((g['name'] ?? '').isNotEmpty) {
           _nameController.text = g['name']!;
@@ -685,40 +674,151 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  Future<Map<String, String>?> _waehleKandidat(
-      String lang, List<Map<String, String>> candidates) async {
-    return showDialog<Map<String, String>>(
+  /// Zeigt die erkannten Daten zur Prüfung an.
+  /// Rückgabe: `null` = nicht übernehmen, `'retry'` = erneut analysieren,
+  /// `Map<String,String>` = ausgewählte Felder übernehmen.
+  Future<Object?> _zeigeOcrErgebnisDialog(
+    String lang,
+    Map<String, String> parsed,
+    List<Map<String, String>> candidates,
+  ) async {
+    final named =
+        candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
+    final baseFields = <String, String>{
+      'name': parsed['name'] ?? '',
+      'hersteller': parsed['hersteller'] ?? '',
+      'preis': parsed['preis'] ?? '',
+      'woGekauft': parsed['woGekauft'] ?? '',
+      'kaufDatum': parsed['kaufDatum'] ?? '',
+      'kategorie': parsed['kategorie'] ?? '',
+    };
+    final selected = baseFields.entries
+        .where((e) => e.value.isNotEmpty)
+        .map((e) => e.key)
+        .toSet();
+    var candidateIndex = -1;
+
+    String labelFor(String key) {
+      switch (key) {
+        case 'name':
+          return getText(lang, 'product_name');
+        case 'hersteller':
+          return getText(lang, 'manufacturer');
+        case 'preis':
+          return getText(lang, 'price');
+        case 'woGekauft':
+          return getText(lang, 'bought_at');
+        case 'kaufDatum':
+          return getText(lang, 'buy_date');
+        case 'kategorie':
+          return getText(lang, 'category');
+      }
+      return key;
+    }
+
+    return showDialog<Object?>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getText(lang, 'ocr_candidates_title')),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: candidates.length,
-            itemBuilder: (context, index) {
-              final c = candidates[index];
-              final name = (c['name'] ?? '').isEmpty ? getText(lang, 'unknown') : c['name']!;
-              final preis = c['preis'] ?? '';
-              return ListTile(
-                title: Text(name),
-                subtitle: preis.isNotEmpty ? Text(preis) : null,
-                onTap: () => Navigator.pop(ctx, c),
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, null),
-            child: Text(getText(lang, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, candidates.isNotEmpty ? candidates.first : null),
-            child: Text(getText(lang, 'ok')),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final fields = Map<String, String>.from(baseFields);
+            if (candidateIndex >= 0 && candidateIndex < named.length) {
+              final c = named[candidateIndex];
+              if ((c['name'] ?? '').isNotEmpty) fields['name'] = c['name']!;
+              if ((c['preis'] ?? '').isNotEmpty) fields['preis'] = c['preis']!;
+              if ((c['hersteller'] ?? '').isNotEmpty) {
+                fields['hersteller'] = c['hersteller']!;
+              }
+            }
+            final entries =
+                fields.entries.where((e) => e.value.isNotEmpty).toList();
+            return AlertDialog(
+              title: Text(getText(lang, 'ocr_result_title')),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (named.length > 1) ...[
+                        Text(getText(lang, 'ocr_candidate'),
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        DropdownButton<int>(
+                          isExpanded: true,
+                          value: candidateIndex >= 0 ? candidateIndex : null,
+                          hint: Text(getText(lang, 'ocr_candidate_hint')),
+                          items: [
+                            for (var i = 0; i < named.length; i++)
+                              DropdownMenuItem(
+                                value: i,
+                                child: Text(
+                                  '${named[i]['name']}${(named[i]['preis'] ?? '').isEmpty ? '' : ' – ${named[i]['preis']}'}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) =>
+                              setDialogState(() => candidateIndex = v ?? -1),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Text(getText(lang, 'ocr_select_fields'),
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      if (entries.isEmpty)
+                        Text(getText(lang, 'ocr_no_text'))
+                      else
+                        for (final e in entries)
+                          CheckboxListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: selected.contains(e.key),
+                            title: Text(labelFor(e.key)),
+                            subtitle: Text(e.value,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            onChanged: (v) => setDialogState(() {
+                              if (v == true) {
+                                selected.add(e.key);
+                              } else {
+                                selected.remove(e.key);
+                              }
+                            }),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 'retry'),
+                  child: Text(getText(lang, 'ocr_retry')),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, null),
+                  child: Text(getText(lang, 'cancel')),
+                ),
+                ElevatedButton(
+                  onPressed: entries.isEmpty
+                      ? null
+                      : () {
+                          final apply = <String, String>{};
+                          for (final e in fields.entries) {
+                            if (selected.contains(e.key) &&
+                                e.value.isNotEmpty) {
+                              apply[e.key] = e.value;
+                            }
+                          }
+                          Navigator.pop(ctx, apply);
+                        },
+                  child: Text(getText(lang, 'ocr_apply')),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

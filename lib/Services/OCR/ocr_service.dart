@@ -96,6 +96,9 @@ class OcrService {
           language: language,
           args: {
             'preserve_interword_spaces': '1',
+            // PSM 6: einheitlicher Textblock – optimal für Kassenbons und
+            // vermeidet OSD, für das keine osd.traineddata gebündelt ist.
+            'psm': '6',
           },
         );
         if (result.trim().length > best.trim().length) {
