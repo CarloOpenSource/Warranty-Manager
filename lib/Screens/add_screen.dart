@@ -1172,6 +1172,7 @@ class _AddScreenState extends State<AddScreen> {
     Navigator.pop(context, <String, String>{
       'name': name,
       'woGekauft': woGekauft,
+      'hersteller': hersteller,
       'preis': rawPreis,
       'waehrung': _selectedWaehrung ?? '€',
       'kaufDatum': _formatDateStr(_kaufDatum.day, _kaufDatum.month, _kaufDatum.year),
