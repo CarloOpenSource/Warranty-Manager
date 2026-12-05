@@ -15,6 +15,7 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
     Las funciones principales de la Aplicación funcionan completamente sin conexión (offline). Todos los contenidos que usted introduce —como información de garantías, datos de compra, datos del comercio, notas y fotos de comprobantes— así como su configuración (idioma, tema, notificaciones), se almacenan exclusivamente de forma local en su dispositivo móvil.
 
     Estos datos nunca se transmiten al responsable del tratamiento, a ningún servidor ni a terceros. El responsable del tratamiento no tiene acceso alguno a estos contenidos y no puede consultarlos técnicamente.
+    Para el reconocimiento de texto (OCR) de comprobantes y embalajes de productos, la Aplicación utiliza el motor de código abierto Tesseract. Tanto el procesamiento de imágenes como el reconocimiento de texto se realizan íntegramente en su dispositivo; las imágenes y los textos reconocidos no se transmiten. Todas las fuentes tipográficas están incluidas localmente en la Aplicación y no se descargan de Internet.
 
 2. Acceso a esta Política de Privacidad
     Para garantizar que usted tenga siempre acceso a esta política, la Aplicación ofrece una función específica:
@@ -31,22 +32,26 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
 
     Durante este proceso, la propia Aplicación no transmite datos de garantías, fotos ni otros datos de uso; únicamente se produce la simple visita al sitio web en el navegador.
 
-3. Permisos de cámara y almacenamiento
-    Para añadir comprobantes o fotos de certificados de garantía, la Aplicación solicita acceso a la cámara y al almacenamiento local de su dispositivo. Estos permisos se utilizan exclusivamente para el procesamiento y la visualización local dentro de la Aplicación; no se suben ni se comparten datos de imagen.
+3. Permisos de cámara, fotos, calendario y notificaciones
+    Para añadir comprobantes o fotos de certificados de garantía, la Aplicación accede a la cámara o a las fotos que usted seleccione mediante las funciones del sistema de su dispositivo. Estos datos se procesan exclusivamente de forma local y se muestran dentro de la Aplicación; no se suben ni se comparten datos de imagen.
 
-    Usted puede revocar en cualquier momento los permisos otorgados a través de la configuración del sistema de su dispositivo. Sin estos permisos, la función de captura de fotos no estará disponible; el resto de las funciones de la Aplicación no se verán afectadas.
+    Opcionalmente, la Aplicación puede registrar los plazos de garantía como citas en su calendario (permisos READ_CALENDAR/WRITE_CALENDAR). En ese caso, los datos del calendario se transfieren a la aplicación de calendario de su dispositivo, que los gestiona según sus propias políticas de privacidad. Alternativamente, puede exportar una cita de calendario como archivo ICS; para ello no se necesita acceso al calendario.
+
+    Para los recordatorios de vencimiento, la Aplicación solicita permiso para enviar notificaciones. Todas las notificaciones se generan localmente en su dispositivo.
+
+    Usted puede revocar en cualquier momento los permisos otorgados a través de la configuración del sistema de su dispositivo. Sin estos permisos, solo dejará de estar disponible la función correspondiente (captura de fotos, cita de calendario o recordatorios); el resto de las funciones de la Aplicación no se verán afectadas.
 
 4. Sin cookies, sin rastreo, sin SDK de terceros (Aplicación)
-    La Aplicación en sí no utiliza cookies, tecnologías de rastreo ni SDK de análisis o publicidad de terceros. La Aplicación no realiza elaboración de perfiles ni toma de decisiones automatizadas en el sentido del art. 22 del RGPD.
+    La Aplicación en sí no utiliza cookies, tecnologías de rastreo ni SDK de análisis o publicidad de terceros. La Aplicación no realiza elaboración de perfiles ni toma de decisiones automatizadas en el sentido del art. 22 del RGPD. La Aplicación no requiere permiso de Internet; el único acceso a la red tiene lugar cuando usted abre la política de privacidad en el navegador (sección 2).
 
     Para el sitio web alojado mediante Google Sites (sección 2), Google puede, según su propia información, instalar cookies técnicamente necesarias. Para más información, consulte la política de privacidad de Google.
 
 5. Aviso sobre la recopilación de datos por las tiendas de aplicaciones
-    La obtención de la Aplicación a través de GitHub está sujeta a las políticas de privacidad propias e independientes de estos operadores de plataformas. Estos pueden recopilar datos —por ejemplo, relativos a la instalación, el uso, las compras o los informes de errores (crash reports)— a nivel del sistema operativo, con independencia de la propia Aplicación. El proveedor del servicio no tiene ninguna influencia sobre este tratamiento. Para más información, consulte los avisos de privacidad de Google y de Apple.
+    La obtención de la Aplicación a través de GitHub está sujeta a las políticas de privacidad propias e independientes de estos operadores de plataformas. Estos pueden recopilar datos —por ejemplo, relativos a la instalación, el uso, las compras o los informes de errores (crash reports)— a nivel del sistema operativo, con independencia de la propia Aplicación. El proveedor del servicio no tiene ninguna influencia sobre este tratamiento. Para más información, consulte los avisos de privacidad de Google.
 
 6. Bases jurídicas de un vistazo    
     - Tratamiento local de datos dentro de la Aplicación: dado que toda la información introducida permanece exclusivamente en su dispositivo y el responsable del tratamiento no tiene acceso a ella, no se produce, a este respecto, tratamiento alguno de datos personales *por parte del responsable del tratamiento*; este uso permanece enteramente bajo su propio control.
-    - Acceso a cámara/almacenamiento: controlado técnicamente por el sistema operativo, utilizado únicamente para proporcionar la función de la Aplicación que usted ha solicitado (art. 6, apartado 1, letra b) del RGPD, por analogía).
+    - Acceso a cámara/fotos, calendario y notificaciones: controlado técnicamente por el sistema operativo, utilizado únicamente para proporcionar la función de la Aplicación que usted ha solicitado (art. 6, apartado 1, letra b) del RGPD, por analogía).
     - Acceso al sitio web (sección 2): art. 6, apartado 1, letra f) del RGPD / art. 31 LPD; para el tratamiento realizado por Google, se aplican además sus propias bases jurídicas conforme a su política de privacidad.
 
 7. Plazo de conservación

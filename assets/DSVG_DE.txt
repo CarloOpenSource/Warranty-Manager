@@ -12,6 +12,7 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
 1. Kernfunktionen der App: Lokale Datenspeicherung
     Die Kernfunktionen der App arbeiten vollständig offline. Alle von Ihnen eingegebenen Inhalte – etwa Garantieinformationen, Kaufdaten, Händlerangaben, Notizen und Belegfotos – sowie Ihre Einstellungen (Sprache, Design, Benachrichtigungen) werden ausschließlich lokal auf Ihrem Mobilgerät gespeichert.
     Diese Daten werden zu keinem Zeitpunkt an den Verantwortlichen, an Server oder an Dritte übertragen. Der Verantwortliche hat keinerlei Zugriff auf diese Inhalte und kann sie technisch nicht einsehen.
+    Zur Texterkennung (OCR) von Belegen und Produktverpackungen nutzt die App die Open-Source-Engine Tesseract. Sowohl die Bildverarbeitung als auch die Texterkennung erfolgen vollständig auf Ihrem Gerät; Bilder und erkannte Texte werden nicht übertragen. Alle Schriftarten sind lokal in der App enthalten und werden nicht aus dem Internet geladen.
 
 2. Aufruf dieser Datenschutzerklärung
     Damit Sie jederzeit Zugang zu dieser Erklärung haben, bietet die App eine entsprechende Funktion an:
@@ -28,20 +29,22 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
 
     Aus der App selbst werden bei diesem Vorgang keine Garantiedaten, Fotos oder sonstigen Nutzungsdaten übermittelt – es findet lediglich der reine Website-Aufruf im Browser statt.
 
-3. Kamera- und Speicherberechtigungen
-    Um Belege oder Fotos von Garantiescheinen hinzuzufügen, fragt die App den Zugriff auf Kamera und lokalen Speicher Ihres Geräts an. Diese Berechtigungen werden ausschließlich zur lokalen Verarbeitung und Anzeige innerhalb der App genutzt; es erfolgt kein Hochladen und keine Weitergabe der Bilddaten.
-    Sie können erteilte Berechtigungen jederzeit über die Systemeinstellungen Ihres Geräts widerrufen. Ohne diese Berechtigungen steht die Foto-Erfassung nicht zur Verfügung; die übrigen Funktionen der App bleiben davon unberührt.
+3. Kamera, Fotos, Kalender und Benachrichtigungen
+    Um Belege oder Fotos von Garantiescheinen hinzuzufügen, greift die App über die Systemfunktionen Ihres Geräts auf die Kamera bzw. auf von Ihnen ausgewählte Fotos zu. Diese Daten werden ausschließlich lokal verarbeitet und innerhalb der App angezeigt; es erfolgt kein Hochladen und keine Weitergabe der Bilddaten.
+    Optional kann die App Garantiefristen als Termine in Ihren Kalender eintragen (Berechtigungen READ_CALENDAR/WRITE_CALENDAR). Die Kalenderdaten werden dabei an die Kalender-App Ihres Geräts übergeben und von dieser gemäß ihren eigenen Datenschutzhinweisen verwaltet. Alternativ können Sie einen Kalender-Termin als ICS-Datei exportieren; dafür ist kein Kalenderzugriff nötig.
+    Für Ablauf-Erinnerungen fragt die App die Berechtigung für Benachrichtigungen an. Alle Benachrichtigungen werden lokal auf Ihrem Gerät erzeugt.
+    Sie können erteilte Berechtigungen jederzeit über die Systemeinstellungen Ihres Geräts widerrufen. Ohne diese Berechtigungen steht jeweils nur die betreffende Funktion (Foto-Erfassung, Kalender-Eintrag oder Erinnerungen) nicht zur Verfügung; die übrigen Funktionen der App bleiben davon unberührt.
 
 4. Keine Cookies, kein Tracking, keine Dritt-SDKs (App)
-    Die App selbst verwendet keine Cookies, keine Tracking-Technologien und keine Analyse- oder Werbe-SDKs Dritter. Es findet durch die App keine Profilbildung und keine automatisierte Entscheidungsfindung im Sinne von Art. 22 DSGVO statt.
+    Die App selbst verwendet keine Cookies, keine Tracking-Technologien und keine Analyse- oder Werbe-SDKs Dritter. Es findet durch die App keine Profilbildung und keine automatisierte Entscheidungsfindung im Sinne von Art. 22 DSGVO statt. Die App benötigt keine Internetberechtigung; der einzige Netzwerkzugriff findet statt, wenn Sie die Datenschutzerklärung im Browser öffnen (Abschnitt 2).
     Für die über Google Sites gehostete Webseite (Abschnitt 2) können nach den eigenen Angaben von Google technisch bedingte Cookies gesetzt werden. Nähere Informationen hierzu entnehmen Sie bitte der Datenschutzerklärung von Google.
 
 5. Hinweis zu Datenerhebungen durch App-Stores
-    Der Bezug der App über GitHub unterliegt zusätzlich den jeweils eigenen Datenschutzbestimmungen dieser Plattformbetreiber. Diese können unabhängig von der App selbst Daten erheben, z. B. zu Installation, Nutzung, Kaufvorgängen oder Absturzberichten auf Betriebssystemebene. Auf diese Verarbeitung hat der Dienstanbieter keinen Einfluss. Informationen hierzu finden Sie in den Datenschutzhinweisen von Google bzw. Apple.
+    Der Bezug der App über GitHub unterliegt zusätzlich den jeweils eigenen Datenschutzbestimmungen dieser Plattformbetreiber. Diese können unabhängig von der App selbst Daten erheben, z. B. zu Installation, Nutzung, Kaufvorgängen oder Absturzberichten auf Betriebssystemebene. Auf diese Verarbeitung hat der Dienstanbieter keinen Einfluss. Informationen hierzu finden Sie in den Datenschutzhinweisen von Google.
 
 6. Rechtsgrundlagen im Überblick    
     - Lokale Datenverarbeitung in der App: Da sämtliche Eingaben ausschließlich auf Ihrem Gerät verbleiben und der Verantwortliche keinen Zugriff darauf hat, findet insoweit keine Verarbeitung personenbezogener Daten *durch den Verantwortlichen* statt; die Nutzung unterliegt allein Ihrer eigenen Kontrolle.
-    - Kamera-/Speicherzugriff: technisch durch das Betriebssystem gesteuert, ausschließlich zur Bereitstellung der von Ihnen gewünschten App-Funktion (Art. 6 Abs. 1 lit. b DSGVO analog).
+    - Kamera-/Foto-, Kalender- und Benachrichtigungszugriff: technisch durch das Betriebssystem gesteuert, ausschließlich zur Bereitstellung der von Ihnen gewünschten App-Funktion (Art. 6 Abs. 1 lit. b DSGVO analog).
     - Website-Aufruf (Abschnitt 2): Art. 6 Abs. 1 lit. f DSGVO / Art. 31 nDSG; für die Verarbeitung durch Google gelten zusätzlich dessen eigene Rechtsgrundlagen gemäß Google-Datenschutzerklärung.
 
 7. Speicherdauer
@@ -71,7 +74,7 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
     - Schweiz: Eidgenössischer Datenschutz- und Öffentlichkeitsbeauftragter (EDÖB), https://www.edoeb.admin.ch
     - EU: die zuständige Aufsichtsbehörde Ihres Wohnsitzlandes
 
- 10. Internationale Datenübermittlung
+10. Internationale Datenübermittlung
 
     App-Daten verlassen Ihr Gerät nicht und werden daher nicht ins Ausland übermittelt. Beim Aufruf der Webseite (Abschnitt 2) erfolgt die Verarbeitung der Server-Log-Daten über Google Sites; dabei kann eine Verarbeitung auch außerhalb der EU/des EWR bzw. der Schweiz, insbesondere in den USA, stattfinden. Google stützt sich hierfür nach eigenen Angaben auf das EU-U.S. Data Privacy Framework bzw. auf EU-Standardvertragsklauseln gemäß Art. 46 DSGVO als Garantie für ein angemessenes Datenschutzniveau. Weitere Informationen hierzu finden Sie in der Datenschutzerklärung von Google unter https://policies.google.com/privacy.
 

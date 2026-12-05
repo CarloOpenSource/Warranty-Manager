@@ -14,6 +14,7 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
 1. Core App Functions: Local Data Storage
     The App's core functions operate entirely offline. All content you enter — such as warranty information, purchase data, retailer details, notes and receipt photos — as well as your settings (language, theme, notifications) are stored exclusively locally on your mobile device.
     This data is never transmitted to the Controller, to any server, or to any third party. The Controller has no access to this content and is technically unable to view it.
+    For text recognition (OCR) of receipts and product packaging, the App uses the open-source engine Tesseract. Both image processing and text recognition run entirely on your device; images and recognized text are not transmitted. All fonts are bundled locally within the App and are not downloaded from the internet.
 
 2. Accessing this Privacy Policy
     To ensure you always have access to this Privacy Policy, the App provides a dedicated function:
@@ -30,21 +31,25 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
 
     No warranty data, photos, or other usage data from the App itself are transmitted during this process — only the plain website visit occurs in the browser.
 
-3. Camera and Storage Permissions
-    To add receipts or photos of warranty certificates, the App requests access to your device's camera and local storage. These permissions are used exclusively for local processing and display within the App; no image data is uploaded or shared.
+3. Camera, Photos, Calendar and Notifications
+    To add receipts or photos of warranty certificates, the App accesses the camera or the photos you select through your device's system functions. This data is processed exclusively locally and displayed within the App; no image data is uploaded or shared.
 
-    You may revoke granted permissions at any time via your device's system settings. Without these permissions, the photo-capture feature will not be available; all other App functions remain unaffected.
+    Optionally, the App can add warranty deadlines as events to your calendar (READ_CALENDAR/WRITE_CALENDAR permissions). The calendar data is then handed over to your device's calendar app, which manages it according to its own privacy policy. Alternatively, you can export a calendar event as an ICS file; this requires no calendar access at all.
+
+    For expiry reminders, the App requests permission to send notifications. All notifications are generated locally on your device.
+
+    You may revoke granted permissions at any time via your device's system settings. Without these permissions, only the respective feature (photo capture, calendar event or reminders) is unavailable; all other App functions remain unaffected.
 
 4. No Cookies, No Tracking, No Third-Party SDKs (App)
-    The App itself does not use cookies, tracking technologies, or third-party analytics or advertising SDKs. The App does not perform any profiling or automated decision-making within the meaning of Art. 22 GDPR.
+    The App itself does not use cookies, tracking technologies, or third-party analytics or advertising SDKs. The App does not perform any profiling or automated decision-making within the meaning of Art. 22 GDPR. The App does not require the INTERNET permission; the only network access occurs when you open this Privacy Policy in the browser (Section 2).
     For the website hosted via Google Sites (Section 2), Google may, according to its own information, set technically necessary cookies. Please refer to Google's privacy policy for further details.
 
 5. Notice Regarding Data Collection by App Stores
-    Obtaining the App via GitHub is subject to the respective independent privacy policies of these platform operators. These may collect data — e.g., relating to installation, usage, purchases, or crash reports — at the operating-system level, independently of the App itself. The Service Provider has no influence over this processing. For further information, please refer to the privacy notices of Google and Apple.
+    Obtaining the App via GitHub is subject to the respective independent privacy policies of these platform operators. These may collect data — e.g., relating to installation, usage, purchases, or crash reports — at the operating-system level, independently of the App itself. The Service Provider has no influence over this processing. For further information, please refer to the privacy notices of Google.
 
 6. Legal Bases at a Glance
     - Local data processing within the App: As all input remains exclusively on your device and the Controller has no access to it, no processing of personal data *by the Controller* takes place in this respect; this use remains entirely within your own control.
-    - Camera/storage access: technically controlled by the operating system, used solely to provide the App function you requested (Art. 6(1)(b) GDPR, by analogy).
+    - Camera/photo, calendar and notification access: technically controlled by the operating system, used solely to provide the App function you requested (Art. 6(1)(b) GDPR, by analogy).
     - Website access (Section 2): Art. 6(1)(f) GDPR / Art. 31 FADP; for processing carried out by Google, Google's own legal bases as set out in its privacy policy additionally apply.
 
 7. Retention Period

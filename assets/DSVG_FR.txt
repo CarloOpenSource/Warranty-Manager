@@ -15,6 +15,7 @@ La présente politique de confidentialité s'applique à l'application mobile co
     Les fonctions principales de l'Application fonctionnent entièrement hors ligne. Tous les contenus que vous saisissez — telles que les informations de garantie, les données d'achat, les coordonnées du revendeur, les notes et les photos de justificatifs — ainsi que vos réglages (langue, thème, notifications) sont stockés exclusivement en local sur votre appareil mobile.
 
     Ces données ne sont à aucun moment transmises au responsable du traitement, à un serveur ou à un tiers. Le responsable du traitement n'a aucun accès à ces contenus et ne peut techniquement pas les consulter.
+    Pour la reconnaissance de texte (OCR) des justificatifs et des emballages de produits, l'Application utilise le moteur open source Tesseract. Le traitement d'image et la reconnaissance de texte s'effectuent entièrement sur votre appareil ; les images et les textes reconnus ne sont pas transmis. Toutes les polices de caractères sont intégrées localement dans l'Application et ne sont pas téléchargées depuis Internet.
 
 2. Consultation de la présente politique de confidentialité
     Afin que vous ayez toujours accès à cette politique, l'Application propose une fonction dédiée :
@@ -31,22 +32,26 @@ La présente politique de confidentialité s'applique à l'application mobile co
 
     Aucune donnée de garantie, photo ou autre donnée d'utilisation de l'Application n'est transmise lors de cette opération — seule la simple consultation du site web dans le navigateur a lieu.
 
-3. Autorisations relatives à l'appareil photo et au stockage
-    Pour ajouter des justificatifs ou des photos de bons de garantie, l'Application demande l'accès à l'appareil photo et au stockage local de votre appareil. Ces autorisations sont utilisées exclusivement pour un traitement et un affichage locaux au sein de l'Application ; aucune donnée image n'est téléversée ni transmise.
+3. Autorisations relatives à l'appareil photo, aux photos, au calendrier et aux notifications
+    Pour ajouter des justificatifs ou des photos de bons de garantie, l'Application accède à l'appareil photo ou aux photos que vous avez sélectionnées via les fonctions système de votre appareil. Ces données sont traitées exclusivement en local et affichées au sein de l'Application ; aucune donnée image n'est téléversée ni transmise.
 
-    Vous pouvez révoquer à tout moment les autorisations accordées via les paramètres système de votre appareil. Sans ces autorisations, la fonction de capture photo ne sera pas disponible ; les autres fonctions de l'Application restent inchangées.
+    L'Application peut en outre, si vous le souhaitez, inscrire des échéances de garantie comme rendez-vous dans votre calendrier (autorisations READ_CALENDAR/WRITE_CALENDAR). Les données de calendrier sont alors transmises à l'application de calendrier de votre appareil, qui les gère selon ses propres règles de confidentialité. Vous pouvez aussi exporter un rendez-vous de calendrier sous forme de fichier ICS ; aucun accès au calendrier n'est nécessaire pour cela.
+
+    Pour les rappels d'échéance, l'Application demande l'autorisation d'envoyer des notifications. Toutes les notifications sont générées localement sur votre appareil.
+
+    Vous pouvez révoquer à tout moment les autorisations accordées via les paramètres système de votre appareil. Sans ces autorisations, seules les fonctions concernées (capture photo, rendez-vous de calendrier ou rappels) ne sont pas disponibles ; les autres fonctions de l'Application restent inchangées.
 
 4. Absence de cookies, de suivi et de SDK tiers (Application)   
-    L'Application elle-même n'utilise ni cookies, ni technologies de suivi, ni SDK d'analyse ou publicitaires tiers. L'Application ne procède à aucun profilage ni à aucune prise de décision automatisée au sens de l'art. 22 du RGPD.
+    L'Application elle-même n'utilise ni cookies, ni technologies de suivi, ni SDK d'analyse ou publicitaires tiers. L'Application ne procède à aucun profilage ni à aucune prise de décision automatisée au sens de l'art. 22 du RGPD. L'Application ne nécessite aucune autorisation Internet ; le seul accès réseau a lieu lorsque vous ouvrez la politique de confidentialité dans le navigateur (section 2).
 
     Pour le site web hébergé via Google Sites (section 2), Google peut, selon ses propres informations, déposer des cookies techniquement nécessaires. Pour plus d'informations, veuillez consulter la politique de confidentialité de Google.
 
 5. Remarque concernant la collecte de données par les magasins d'applications
-    L'obtention de l'Application via GitHub est soumise aux politiques de confidentialité propres et indépendantes de ces exploitants de plateformes. Ceux-ci peuvent collecter des données — par exemple relatives à l'installation, l'utilisation, les achats ou les rapports d'incident (crash reports) — au niveau du système d'exploitation, indépendamment de l'Application elle-même. Le prestataire de services n'a aucune influence sur ce traitement. Pour plus d'informations, veuillez consulter les politiques de confidentialité de Google et d'Apple.
+    L'obtention de l'Application via GitHub est soumise aux politiques de confidentialité propres et indépendantes de ces exploitants de plateformes. Ceux-ci peuvent collecter des données — par exemple relatives à l'installation, l'utilisation, les achats ou les rapports d'incident (crash reports) — au niveau du système d'exploitation, indépendamment de l'Application elle-même. Le prestataire de services n'a aucune influence sur ce traitement. Pour plus d'informations, veuillez consulter les politiques de confidentialité de Google.
 
 6. Bases juridiques en un coup d'œil
     - Traitement local des données au sein de l'Application : dans la mesure où toutes les saisies restent exclusivement sur votre appareil et que le responsable du traitement n'y a aucun accès, aucun traitement de données à caractère personnel *par le responsable du traitement* n'a lieu à cet égard ; cette utilisation demeure entièrement sous votre propre contrôle.
-    - Accès à l'appareil photo/au stockage : contrôlé techniquement par le système d'exploitation, utilisé uniquement pour fournir la fonction de l'Application que vous avez sollicitée (art. 6, § 1, let. b du RGPD, par analogie).
+    - Accès à l'appareil photo/aux photos, au calendrier et aux notifications : contrôlé techniquement par le système d'exploitation, utilisé uniquement pour fournir la fonction de l'Application que vous avez sollicitée (art. 6, § 1, let. b du RGPD, par analogie).
     - Consultation du site web (section 2) : art. 6, § 1, let. f du RGPD / art. 31 LPD ; pour le traitement effectué par Google, les propres bases juridiques de Google, telles qu'énoncées dans sa politique de confidentialité, s'appliquent en outre.
 
 7. Durée de conservation
