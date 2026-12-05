@@ -723,9 +723,9 @@ class _NotificationSettingsScreenState
                       // ── Baustein-Liste ──
                       if (_parts.isEmpty)
                         Card(
-                          elevation: 1,
+                          elevation: 2,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(14)),
                           child: Padding(
                             padding: const EdgeInsets.all(20),
                             child: Center(
@@ -1121,7 +1121,7 @@ class _NotificationSettingsScreenState
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: settings.appButtonColor.withValues(alpha: 0.25),
           width: 1.5,

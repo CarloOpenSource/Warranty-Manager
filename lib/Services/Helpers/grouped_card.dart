@@ -42,6 +42,7 @@ class GroupedCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(_kCardRadius)),
+        side: BorderSide(color: Color(0x26888888)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

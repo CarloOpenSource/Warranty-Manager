@@ -84,7 +84,7 @@ class SettingsProvider with ChangeNotifier {
   Map<String, Map<String, int>> _screenColorOverrides = {};
 
   double _fontSizeScale = 1.0;
-  double _tileBorderRadius = 12.0;
+  double _tileBorderRadius = 14.0;
   double _buttonHeight = 48.0;
   double _shadowBlur = 4.0;
   String _buttonAlignment = 'center';
@@ -306,7 +306,7 @@ class SettingsProvider with ChangeNotifier {
     if (prefs.containsKey('design_shadow_color')) _shadowColor = Color(prefs.getInt('design_shadow_color')!);
 
     _fontSizeScale = prefs.getDouble('design_font_scale') ?? 1.0;
-    _tileBorderRadius = prefs.getDouble('design_tile_radius') ?? 12.0;
+    _tileBorderRadius = prefs.getDouble('design_tile_radius') ?? 14.0;
     _buttonHeight = prefs.getDouble('design_button_height') ?? 48.0;
     _shadowBlur = prefs.getDouble('design_shadow_blur') ?? 4.0;
     _buttonAlignment = prefs.getString('design_button_align') ?? 'center';
@@ -706,7 +706,7 @@ class SettingsProvider with ChangeNotifier {
     _backgroundColor = null;
     _shadowColor = null;
     _fontSizeScale = 1.0;
-    _tileBorderRadius = 12.0;
+    _tileBorderRadius = 14.0;
     _buttonHeight = 48.0;
     _shadowBlur = 4.0;
     _buttonAlignment = 'center';
@@ -787,6 +787,9 @@ class SettingsProvider with ChangeNotifier {
     return BoxDecoration(
       color: customTileColor ?? screenTileOverride ?? _tileColor ?? defaultTile,
       borderRadius: BorderRadius.circular(_tileBorderRadius),
+      border: Border.all(
+        color: Theme.of(context).dividerColor.withValues(alpha: 0.15),
+      ),
       boxShadow: [
         if (!isDark) BoxShadow(color: (screenShadowOverride ?? _shadowColor ?? Colors.black).withValues(alpha: 0.05), blurRadius: _shadowBlur, offset: const Offset(0, 2)),
       ],

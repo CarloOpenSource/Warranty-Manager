@@ -203,10 +203,13 @@ class MyApp extends StatelessWidget {
           // clipBehavior der umgebenden Card/Container anpasst.
           // Fallback auf InkRipple für ältere Android-Versionen.
           splashFactory: InkSparkle.splashFactory,
-          cardTheme: const CardThemeData(
+          cardTheme: CardThemeData(
             clipBehavior: Clip.antiAlias,
+            elevation: 2,
+            shadowColor: Colors.black.withValues(alpha: 0.2),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
             ),
           ),
           // ListTile-Ripple ebenfalls weich und abgerundet
@@ -237,10 +240,13 @@ class MyApp extends StatelessWidget {
           splashColor: Colors.grey.withValues(alpha: 0.18),
           highlightColor: Colors.grey.withValues(alpha: 0.10),
           splashFactory: InkSparkle.splashFactory,
-          cardTheme: const CardThemeData(
+          cardTheme: CardThemeData(
             clipBehavior: Clip.antiAlias,
+            elevation: 2,
+            shadowColor: Colors.black.withValues(alpha: 0.35),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
             ),
           ),
           listTileTheme: const ListTileThemeData(
@@ -968,13 +974,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Card(
       key: (index == 0 && _isTutorialActive) ? _demoDeviceKey : null,
-      elevation: 3,
+      elevation: 2,
       margin: forSwipe
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.15),
+        ),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: _isTutorialActive
             ? () {}
             : () async {
