@@ -79,7 +79,7 @@ void main() {
     });
 
     test('nur Kopfzeilen (erste 8 Zeilen) werden geprüft', () {
-      final text = List.filled(9, 'Zeile').join('\n') + '\nREWE';
+      final text = '${List.filled(9, 'Zeile').join('\n')}\nREWE';
       expect(extractor.extractMerchant(text), isNull);
     });
 
