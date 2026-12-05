@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:garantiemanager/Translations/translations_de.dart';
 import 'package:garantiemanager/Translations/translations_en.dart';
@@ -247,6 +248,22 @@ class SettingsProvider with ChangeNotifier {
         [getText(_languageCode, 'app_title')],
         '${getText(_languageCode, 'license_summary')}\n\n${getText(_languageCode, 'license_legalese')}',
       );
+      // Gebündelte Open-Source-Lizenzen (offline in der App enthalten).
+      try {
+        final tesseract = await rootBundle
+            .loadString('assets/licenses/TESSERACT_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(['Tesseract OCR'], tesseract);
+      } catch (_) {}
+      try {
+        final leptonica = await rootBundle
+            .loadString('assets/licenses/LEPTONICA_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(['Leptonica'], leptonica);
+      } catch (_) {}
+      try {
+        final noto =
+            await rootBundle.loadString('assets/licenses/NOTO_OFL.txt');
+        yield LicenseEntryWithLineBreaks(['Noto Sans'], noto);
+      } catch (_) {}
     });
   }
 

@@ -15,5 +15,11 @@
   "outdoorchef", "campingaz", "coleman", "tp-link", "netgear", "linksys",
   "avm", "devolo", "d-link", "belkin", "razer", "steelseries", "corsair",
   "hyperx", "kingston", "sandisk", "western digital", "seagate", "crucial",
-  "noctua", "be quiet", "seasonic"
+  "noctua", "be quiet", "seasonic",
+  "sanyo", "harman", "klipsch", "facom", "wiha", "wera", "knipex", "silit",
+  "rösle", "napoleon", "broil king", "char-broil", "signify", "fritz",
+  "g.skill", "evga", "gigabyte", "zotac", "palit", "pny", "sapphire",
+  "powercolor", "xfx", "asrock", "biostar",
+  "bauknecht", "v-zug", "liebherr", "jura", "nespresso", "gorenje", "hisense",
+  "tcl", "epson", "brother", "medion", "vorwerk"
 ]
