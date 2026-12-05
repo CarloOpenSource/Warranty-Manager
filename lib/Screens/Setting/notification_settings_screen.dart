@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../Services/Helpers/notification_template_helper.dart';
 import '../../Services/settings_provider.dart';
+import '../../Services/Helpers/snackbar_helper.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -165,7 +166,7 @@ class _NotificationSettingsScreenState
     final lang = settings.languageCode;
 
     if (_parts[index]['type'] == NotificationTemplateHelper.typeName) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text(getText(lang, 'notif_part_mandatory_hint')),
           duration: const Duration(seconds: 3),
@@ -548,7 +549,7 @@ class _NotificationSettingsScreenState
       await _saveTemplate();
       await _saveSeparator();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showOnlySnackBar(context, 
           SnackBar(content: Text(getText(lang, 'notif_saved'))),
         );
       }

@@ -18,6 +18,7 @@ import 'Setting/notification_settings_screen.dart';
 import '../Services/settings_provider.dart';
 import 'Setting/color_settings_screen.dart';
 import '../Services/Helpers/grouped_card.dart';
+import '../Services/Helpers/snackbar_helper.dart';
 
 class SettingsScreen extends StatefulWidget {
   final VoidCallback onRestartTutorial;
@@ -54,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!settings.colorPickerUnlocked) {
         settings.unlockColorPicker();
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
+        showOnlySnackBar(context, 
           SnackBar(content: Text(getText(lang, 'color_unlocked'))),
         );
       }
@@ -538,7 +539,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
 
         if (saveResult != null && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          showOnlySnackBar(context, 
             SnackBar(content: Text(getText(lang, 'export_success'))),
           );
         }
@@ -551,7 +552,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
 
         if (result.status == ShareResultStatus.success && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          showOnlySnackBar(context, 
             SnackBar(content: Text(getText(lang, 'export_success'))),
           );
         }
@@ -559,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+        showOnlySnackBar(context, 
           SnackBar(
               content: Text(getText(lang, 'export_error')),
               backgroundColor: Colors.red),
@@ -694,7 +695,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           } catch (_) {}
           if (context.mounted) {
             Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
+            showOnlySnackBar(context, 
               SnackBar(
                 content: Text(getText(lang, 'import_error_incompatible')),
                 backgroundColor: Colors.red,
@@ -921,7 +922,7 @@ gueltige.add(entry);
               meldung.write(
                   '\n• ${getText(lang, 'import_partial_files')}$fileProblems');
             }
-            ScaffoldMessenger.of(context).showSnackBar(
+            showOnlySnackBar(context, 
               SnackBar(
                 content: Text(meldung.toString()),
                 backgroundColor: Colors.orange.shade800,
@@ -929,7 +930,7 @@ gueltige.add(entry);
               ),
             );
           } else {
-            ScaffoldMessenger.of(context).showSnackBar(
+            showOnlySnackBar(context, 
               SnackBar(content: Text(getText(lang, 'import_success'))),
             );
           }
@@ -938,7 +939,7 @@ gueltige.add(entry);
       } catch (e) {
         if (context.mounted) {
           Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
+          showOnlySnackBar(context, 
             SnackBar(
                 content: Text(getText(lang, 'import_error')),
                 backgroundColor: Colors.red),

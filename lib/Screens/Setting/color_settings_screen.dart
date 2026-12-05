@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../Services/settings_provider.dart';
+import '../../Services/Helpers/snackbar_helper.dart';
 
 enum _ColorTarget { accent, button }
 
@@ -25,7 +26,7 @@ class ColorSettingsScreen extends StatelessWidget {
               await settings.setAccentButtonColor(null);
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(
+              showOnlySnackBar(context, 
                 SnackBar(content: Text(_getResetMessage(lang))),
               );
             },
@@ -213,7 +214,7 @@ class ColorSettingsScreen extends StatelessWidget {
                   final ok = await settings.removeSavedColor(i);
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  showOnlySnackBar(context, 
                     SnackBar(
                       content: Text(getText(lang, ok ? 'color_deleted' : 'color_in_use')),
                     ),
@@ -455,7 +456,7 @@ class ColorSettingsScreen extends StatelessWidget {
                           }
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            showOnlySnackBar(context, 
                               SnackBar(content: Text(getText(lang, 'color_saved'))),
                             );
                           }

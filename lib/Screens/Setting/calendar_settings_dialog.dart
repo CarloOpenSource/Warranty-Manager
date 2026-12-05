@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../Services/calender_service.dart';
 import '../../Services/settings_provider.dart';
+import '../../Services/Helpers/snackbar_helper.dart';
 
 Future<void> showCalendarSettingsDialog(BuildContext context) async {
   await showDialog<void>(
@@ -652,7 +653,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: result.details));
               if (c.mounted) {
-                ScaffoldMessenger.of(c).showSnackBar(
+                showOnlySnackBar(c, 
                   SnackBar(content: Text(getText(lang, 'copied_to_clipboard'))),
                 );
               }
@@ -678,7 +679,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
 
     if (raw == null || raw.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text(getText(lang, 'no_devices')),
           backgroundColor: Colors.orange,
@@ -694,7 +695,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
           liste.map((e) => Map<String, String>.from(e as Map)).toList();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text(getText(lang, 'import_error')),
           backgroundColor: Colors.red,
@@ -705,7 +706,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
 
     if (entries.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text(getText(lang, 'no_devices')),
           backgroundColor: Colors.orange,
@@ -749,7 +750,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
           bytes: bytes,
         );
         if (saveResult != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          showOnlySnackBar(context, 
             SnackBar(content: Text(getText(lang, 'export_success'))),
           );
         }
@@ -762,7 +763,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text('${getText(lang, 'ics_export_failed')}: $e'),
           backgroundColor: Colors.red,
@@ -862,7 +863,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
       if (!mounted) return;
       setState(() => _busy = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text(
             failed > 0
@@ -878,7 +879,7 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
           content: Text('${getText(lang, 'sync_failed')}: $e'),
           backgroundColor: Colors.red,

@@ -7,6 +7,7 @@ import 'package:garantiemanager/Manual/tutorial.dart';
 import 'detail_screen.dart';
 import '../Services/calender_service.dart';   
 import 'dart:convert';
+import '../Services/Helpers/snackbar_helper.dart';
 
 class ExpiryScreen extends StatefulWidget {
   final List<Map<String, String>> gerateListe;
@@ -182,7 +183,7 @@ class _ExpiryScreenState extends State<ExpiryScreen>
         _sortierUndTrennListen();
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showOnlySnackBar(context, 
         SnackBar(
             content: Text(
                 '${gerat['name']}${getText(lang, 'deleted_success')}')),

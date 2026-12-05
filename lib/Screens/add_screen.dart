@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -17,6 +17,7 @@ import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
+import '../Services/Helpers/snackbar_helper.dart';
 
 class _SettingsTimeLocalizations extends DefaultMaterialLocalizations {
   final String lang;
@@ -368,7 +369,7 @@ class _AddScreenState extends State<AddScreen> {
     final bool istDunkel = Theme.of(context).brightness == Brightness.dark;
     final Color hintergrund = istDunkel ? Colors.white : Colors.black;
     final Color schrift = istDunkel ? Colors.black : Colors.white;
-    ScaffoldMessenger.of(context).showSnackBar(
+    showOnlySnackBar(context, 
       SnackBar(
         content: Text(text, style: TextStyle(color: schrift)),
         backgroundColor: hintergrund,

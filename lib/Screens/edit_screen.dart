@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Services/settings_provider.dart';
+import '../Services/Helpers/snackbar_helper.dart';
 
 class EditScreen extends StatefulWidget {
   final String imageDataPath;
@@ -404,7 +405,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
       _rebuildDisplayHighResSync();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showOnlySnackBar(context, 
           SnackBar(content: Text('${_t('load_error')}: $e')),
         );
         Navigator.pop(context);
@@ -939,7 +940,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
           if (!mounted) return;
           Navigator.pop(context, widget.originalPath);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
+          showOnlySnackBar(context, 
             SnackBar(
               content: Text('${_t('save_error')}: ${result.error}'),
             ),
@@ -949,7 +950,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showOnlySnackBar(context, 
           SnackBar(content: Text('${_t('save_error')}: $e')),
         );
         setState(() => _isSaving = false);
