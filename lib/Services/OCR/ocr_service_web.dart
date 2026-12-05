@@ -13,10 +13,10 @@ class OcrService {
 
   Future<String> prepareImage(String sourcePath) async => sourcePath;
   Future<String> recognizeText(String imagePath,
-          {String language = 'deu+eng'}) async =>
+          {String language = 'deu'}) async =>
       '';
   Future<String> recognizeRegion(String sourcePath, Rect region,
-          {String language = 'deu+eng'}) async =>
+          {String language = 'deu'}) async =>
       '';
 
   static Future<Map<String, String>> parseFields(

@@ -34,15 +34,17 @@ class OcrService {
   static List<Map<String, dynamic>> get _stores => _storesCache ?? <Map<String, dynamic>>[];
   static List<String> get _manufacturers => _manufacturersCache ?? <String>[];
 
-  /// Mappt den App-Sprachcode auf die gebündelten Tesseract-Sprachmodelle.
+  /// Mappt den App-Sprachcode auf das primäre Tesseract-Sprachmodell.
+  /// Bewusst nur eine Sprache: Tesseract ist mit mehreren Sprachen
+  /// gleichzeitig deutlich ungenauer (offizielle Empfehlung).
   static String tessLanguageFor(String languageCode) {
     switch (languageCode.toLowerCase()) {
       case 'de':
-        return 'deu+eng';
+        return 'deu';
       case 'fr':
-        return 'fra+eng';
+        return 'fra';
       case 'es':
-        return 'spa+eng';
+        return 'spa';
       default:
         return 'eng';
     }
@@ -162,20 +164,22 @@ class OcrService {
   /// Probiert mehrere Varianten (binarisiert, Graustufen, Original) und
   /// PSM-Modi durch und nimmt das Ergebnis mit dem meisten Text.
   Future<String> recognizeText(String imagePath,
-      {String language = 'deu+eng'}) async {
+      {String language = 'deu'}) async {
     final variants = await _prepareVariants(imagePath);
     String best = '';
     Object? lastError;
 
-    Future<void> run(String path, String psm) async {
+    Future<void> run(String path, String psm, String lang) async {
       if (path.isEmpty) return;
       try {
         final result = await FlutterTesseractOcr.extractText(
           path,
-          language: language,
+          language: lang,
           args: {
             'preserve_interword_spaces': '1',
             'psm': psm,
+            // Verhindert eine falsche DPI-Schätzung durch Tesseract.
+            'user_defined_dpi': '300',
           },
         );
         if (result.trim().length > best.trim().length) {
@@ -188,16 +192,20 @@ class OcrService {
 
     // Beleg-Modus: Textblock (PSM 6) auf allen Varianten.
     for (final v in variants) {
-      await run(v, '6');
+      await run(v, '6', language);
       if (best.trim().length > 50) break; // gut genug – Zeit sparen
     }
     if (best.trim().length < 20) {
-      await run(imagePath, '6');
+      await run(imagePath, '6', language);
     }
     // Verpackungen / verstreuter Text: sparse text (PSM 11) und Auto (PSM 3).
     if (best.trim().length < 20) {
-      await run(variants.isNotEmpty ? variants.last : imagePath, '11');
-      await run(imagePath, '3');
+      await run(variants.isNotEmpty ? variants.last : imagePath, '11', language);
+      await run(imagePath, '3', language);
+    }
+    // Letzter Versuch mit englischem Modell (Zahlen/Latein oft besser).
+    if (best.trim().length < 20 && language != 'eng') {
+      await run(variants.isNotEmpty ? variants.first : imagePath, '6', 'eng');
     }
 
     // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),
