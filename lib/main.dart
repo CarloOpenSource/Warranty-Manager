@@ -63,7 +63,7 @@ void main() async {
 
   runApp(
     DevicePreview(
-      enabled: !kReleaseMode,
+      enabled: kIsWeb,
       builder: (context) => MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => SettingsProvider()),
