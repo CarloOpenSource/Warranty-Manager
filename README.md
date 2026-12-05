@@ -62,6 +62,19 @@ You don't need to build the app from source!
    ```bash
    flutter run
    ```
+   
+## Release bauen
+
+Getrennte Release-APKs pro ABI (ohne x86_64/Emulator):
+
+```bash
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+```
+
+Die Ergebnisse liegen unter `build/app/outputs/flutter-apk/`:
+
+- `app-arm64-v8a-release.apk` (moderne Geräte)
+- `app-armeabi-v7a-release.apk` (ältere 32-bit-Geräte)
 
 
 ## Roadmap
