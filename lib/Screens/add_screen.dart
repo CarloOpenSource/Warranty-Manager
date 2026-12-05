@@ -15,6 +15,7 @@ import '../Services/calender_service.dart';
 import 'package:garantiemanager/Screens/edit_screen.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
+import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
 
 class _SettingsTimeLocalizations extends DefaultMaterialLocalizations {
@@ -2036,20 +2037,7 @@ class _AddScreenState extends State<AddScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.15),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: AppDesign.tileDecoration(context),
       child: child,
     );
   }

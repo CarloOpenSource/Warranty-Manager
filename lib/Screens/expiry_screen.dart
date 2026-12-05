@@ -312,7 +312,7 @@ class _ExpiryScreenState extends State<ExpiryScreen>
           elevation: 2,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             side: BorderSide(
               color: statusFarbe.withValues(alpha: 0.5),
               width: 1.5,
@@ -321,7 +321,7 @@ class _ExpiryScreenState extends State<ExpiryScreen>
           color: Theme.of(context).cardColor,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             onTap: () {
               Navigator.push(
                 context,

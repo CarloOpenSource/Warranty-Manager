@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Radius der Card-Ecken – muss mit dem CardTheme in main.dart übereinstimmen.
-const double _kCardRadius = 12.0;
+const double _kCardRadius = 14.0;
 
 const _kTopRadius = BorderRadius.only(
   topLeft: Radius.circular(_kCardRadius),
