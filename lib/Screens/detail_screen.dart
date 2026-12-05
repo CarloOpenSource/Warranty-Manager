@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -72,8 +73,10 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<pw.Document> _erstellePdf(List<String> pfade, String wWaehrung, String lang, bool useAmPm) async {
-    final fontRegular = await PdfGoogleFonts.notoSansRegular();
-    final fontBold = await PdfGoogleFonts.notoSansBold();
+    final fontRegular =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
+    final fontBold =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'));
 
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
