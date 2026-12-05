@@ -17,7 +17,7 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
     Damit Sie jederzeit Zugang zu dieser Erklärung haben, bietet die App eine entsprechende Funktion an:
 
     - Ohne Internetverbindung: Es wird eine lokal in der App hinterlegte Textversion angezeigt. Dabei werden keine Daten übertragen.
-    - Mit Internetverbindung: Die App öffnet den Standardbrowser Ihres Geräts und ruft die jeweils aktuelle Version dieser Erklärung auf unserer über Google Sites gehosteten Webseite [URL einfügen] auf.
+    - Mit Internetverbindung: Die App öffnet den Standardbrowser Ihres Geräts und ruft die jeweils aktuelle Version dieser Erklärung auf unserer über Google Sites gehosteten Webseite https://sites.google.com/view/privacy-policy-warrantymanager/home auf.
 
     Beim Aufruf dieser Webseite verarbeitet der Hosting-Anbieter technisch zwingend Server-Log-Daten (u. a. IP-Adresse, Datum/Uhrzeit des Zugriffs, aufgerufene Seite, verwendeter Browser). Diese Verarbeitung dient der Auslieferung der Webseite an Ihren Browser und findet außerhalb der App statt.
 
@@ -84,7 +84,7 @@ Diese Datenschutzerklärung gilt für die Mobilanwendung com.warrantymanager.ch2
 13. Änderungen dieser Datenschutzerklärung
     Wir behalten uns vor, diese Datenschutzerklärung bei Bedarf anzupassen, etwa aufgrund rechtlicher oder technischer Änderungen. Die jeweils aktuelle Version finden Sie mit Datum in der App bzw. auf unserer Webseite.
 
-Gültig ab: 14.11.2026
+Gültig ab: 5.12.2026
 
 14. Kontakt
     Bei Fragen zum Datenschutz wenden Sie sich bitte an:

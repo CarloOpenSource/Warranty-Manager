@@ -19,7 +19,7 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
     To ensure you always have access to this Privacy Policy, the App provides a dedicated function:
 
     - Without an internet connection: A locally stored text version is displayed within the App. No data is transmitted in this process.
-    - With an internet connection: The App opens your device's default browser and loads the current version of this Privacy Policy on our website [insert URL], hosted via Google Sites.
+    - With an internet connection: The App opens your device's default browser and loads the current version of this Privacy Policy on our website https://sites.google.com/view/privacy-policy-warrantymanager/home , hosted via Google Sites.
 
     When this website is accessed, the hosting provider technically and necessarily processes server log data (including IP address, date/time of access, page requested, and browser used). This processing is required to deliver the website to your browser and takes place outside the App.
 
@@ -86,7 +86,7 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
 13. Changes to this Privacy Policy
     We reserve the right to update this Privacy Policy where necessary, for example due to legal or technical changes. The currently applicable version, together with its effective date, is available within the App and on our website.
 
-Effective as of: 14.11.2026
+Effective as of: 5.12.2026
 
 14. Contact
 

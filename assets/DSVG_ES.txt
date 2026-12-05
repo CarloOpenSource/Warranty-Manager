@@ -20,7 +20,7 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
     Para garantizar que usted tenga siempre acceso a esta política, la Aplicación ofrece una función específica:
 
     - Sin conexión a Internet: se muestra una versión de texto almacenada localmente dentro de la Aplicación. En este proceso no se transmite ningún dato.
-    - Con conexión a Internet: la Aplicación abre el navegador predeterminado de su dispositivo y carga la versión actual de esta política en nuestro sitio web [insertar URL], alojado a través de Google Sites.
+    - Con conexión a Internet: la Aplicación abre el navegador predeterminado de su dispositivo y carga la versión actual de esta política en nuestro sitio web https://sites.google.com/view/privacy-policy-warrantymanager/home, alojado a través de Google Sites.
 
     Al acceder a este sitio web, el proveedor de alojamiento procesa técnica y necesariamente datos de registro del servidor (entre ellos, dirección IP, fecha/hora de acceso, página consultada y navegador utilizado). Este tratamiento es necesario para la entrega del sitio web a su navegador y tiene lugar fuera de la Aplicación.
 
@@ -88,7 +88,7 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
 13. Modificaciones de esta Política de Privacidad
     Nos reservamos el derecho de actualizar esta Política de Privacidad cuando sea necesario, por ejemplo, debido a cambios legales o técnicos. La versión actualmente vigente, junto con su fecha de entrada en vigor, está disponible en la Aplicación y en nuestro sitio web.
 
-Vigente desde: 14.11.2026
+Vigente desde: 5.12.2026
 
 14. Contacto
 
