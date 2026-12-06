@@ -7,6 +7,7 @@ import 'package:path/path.dart' as path;
 import 'package:image/image.dart' as img;
 import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'entity_extractor_regex.dart';
+import 'image_preprocessor.dart';
 import 'ocr_debug.dart';
 
 /// Offline OCR Service (on-device, via Tesseract).
@@ -51,116 +52,6 @@ class OcrService {
     }
   }
 
-  /// Preprocesses an image to improve OCR accuracy and returns the path of
-  /// the binarized variant (primary).
-  Future<String> prepareImage(String sourcePath) async {
-    final variants = await _prepareVariants(sourcePath);
-    return variants.isNotEmpty ? variants.first : sourcePath;
-  }
-
-  /// Erzeugt zwei vorverarbeitete Varianten:
-  ///  1. binarisiert (Otsu) – gut für Scans und klare Belege
-  ///  2. Graustufen mit Kontrast – oft besser bei Fotos mit Schatten
-  /// In beiden Fällen: Upscale, Auto-Invertierung dunkler Bilder.
-  Future<List<String>> _prepareVariants(String sourcePath) async {
-    try {
-      final bytes = await File(sourcePath).readAsBytes();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) return [sourcePath];
-
-      img.Image work = decoded;
-      // Auf ~300 DPI bringen: zu klein = unlesbar, zu groß = langsam.
-      if (work.width < 1600) {
-        final scale = 1600 / work.width;
-        work = img.copyResize(work,
-            width: (work.width * scale).round(),
-            height: (work.height * scale).round(),
-            interpolation: img.Interpolation.cubic);
-      } else if (work.width > 3000) {
-        final scale = 3000 / work.width;
-        work = img.copyResize(work,
-            width: (work.width * scale).round(),
-            height: (work.height * scale).round(),
-            interpolation: img.Interpolation.average);
-      }
-
-      work = img.grayscale(work);
-
-      // Dunkler Hintergrund (z. B. Produktverpackung): invertieren,
-      // damit Tesseract dunkle Schrift auf hellem Grund bekommt.
-      if (_meanLuminance(work) < 0.43) {
-        work = img.invert(work);
-      }
-
-      final tempDir = await getTemporaryDirectory();
-      final ts = DateTime.now().millisecondsSinceEpoch;
-      final out = <String>[];
-
-      // Variante 1: Otsu-Binarisierung.
-      final forThreshold = work.clone();
-      final threshold = _otsuThreshold(forThreshold);
-      img.luminanceThreshold(forThreshold, threshold: threshold);
-      final binPath = path.join(tempDir.path, 'ocr_bin_$ts.png');
-      await File(binPath).writeAsBytes(img.encodePng(forThreshold));
-      out.add(binPath);
-
-      // Variante 2: Graustufen + Kontrast (kein Threshold).
-      final gray = work.clone();
-      img.adjustColor(gray, contrast: 1.4, brightness: 1.05);
-      final grayPath = path.join(tempDir.path, 'ocr_gray_$ts.png');
-      await File(grayPath).writeAsBytes(img.encodePng(gray));
-      out.add(grayPath);
-
-      return out;
-    } catch (_) {
-      return [sourcePath];
-    }
-  }
-
-  static double _meanLuminance(img.Image im) {
-    var sum = 0.0;
-    var count = 0;
-    for (final p in im) {
-      sum += p.luminanceNormalized;
-      count++;
-    }
-    return count == 0 ? 0 : sum / count;
-  }
-
-  /// Otsu-Schwellwert (0..1) aus dem Graustufen-Histogramm.
-  static double _otsuThreshold(img.Image gray) {
-    final hist = List<int>.filled(256, 0);
-    for (final p in gray) {
-      final v = (p.luminanceNormalized * 255).round().clamp(0, 255);
-      hist[v]++;
-    }
-    final total = hist.fold<int>(0, (a, b) => a + b);
-    if (total == 0) return 0.5;
-    double sumAll = 0;
-    for (var i = 0; i < 256; i++) {
-      sumAll += i * hist[i];
-    }
-    double sumB = 0;
-    var wB = 0;
-    double best = 0;
-    var bestT = 127;
-    for (var t = 0; t < 256; t++) {
-      wB += hist[t];
-      if (wB == 0) continue;
-      final wF = total - wB;
-      if (wF == 0) break;
-      sumB += t * hist[t];
-      final mB = sumB / wB;
-      final mF = (sumAll - sumB) / wF;
-      final between = wB * wF * (mB - mF) * (mB - mF);
-      if (between > best) {
-        best = between;
-        bestT = t;
-      }
-    }
-    return bestT / 255.0;
-  }
-
   /// Stellt sicher, dass die auf dem Gerät kopierten Tesseract-Sprachmodelle
   /// zum aktuell gebündelten Stand passen. Das Plugin kopiert nur, wenn die
   /// Datei fehlt – veraltete (z. B. tessdata_fast) oder abgebrochen kopierte
@@ -187,35 +78,57 @@ class OcrService {
     }
   }
 
-  /// Runs OCR on the given image path and returns the recognized text.
-  /// Probiert mehrere Varianten (binarisiert, Graustufen, Original) und
-  /// PSM-Modi durch und nimmt das Ergebnis mit dem meisten Text.
+  /// Preprocesses an image and returns the path of the primary variant
+  /// (normalized grayscale). Kept for API compatibility.
+  Future<String> prepareImage(String sourcePath) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final variants = await ImagePreprocessor.prepare(sourcePath, tempDir.path);
+      if (variants.isNotEmpty) return variants.first.filePath;
+    } catch (_) {}
+    return sourcePath;
+  }
+
   /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
   static String? lastDebugDir;
 
+  /// Einfacher Text-Score für die Varianten-Auswahl (0..1).
+  static double scoreText(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return 0;
+    final tokens = trimmed.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    if (tokens.isEmpty) return 0;
+    final plausible = tokens.where((t) {
+      final hasLetter = RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(t);
+      final hasAlnum = RegExp(r'[A-Za-zÀ-ÿ0-9]').hasMatch(t);
+      return hasAlnum && (hasLetter || RegExp(r'^\d+[.,]?\d*$').hasMatch(t));
+    }).length;
+    final ratio = plausible / tokens.length;
+    final lengthScore = (trimmed.length / 200).clamp(0.0, 1.0);
+    return 0.6 * ratio + 0.4 * lengthScore;
+  }
+
+  /// Runs OCR on the given image path and returns the recognized text.
+  /// Probiert mehrere Varianten und PSM-Modi, bei schlechtem Ergebnis auch
+  /// gedrehte Varianten (90°/180°/270°). Gesamt-Timeout 20 s – es wird immer
+  /// das bisher beste Ergebnis zurückgegeben.
   Future<String> recognizeText(String imagePath,
       {String language = 'deu'}) async {
     await _ensureTessdataCurrent();
     final debug = await OcrDebugSession.create();
     if (debug != null) lastDebugDir = debug.directory.path;
-    final totalStopwatch = Stopwatch()..start();
-    final variants = await _prepareVariants(imagePath);
-    if (debug != null) {
-      await debug.log('source=$imagePath language=$language '
-          'variants=${variants.length}');
-      for (final v in variants) {
-        try {
-          await debug.saveBytes(
-              'variant_${path.basenameWithoutExtension(v)}',
-              await File(v).readAsBytes());
-        } catch (_) {}
-      }
-    }
+    final started = DateTime.now();
+    final deadline = started.add(const Duration(seconds: 20));
+    final tempDir = await getTemporaryDirectory();
+
     String best = '';
+    var bestScore = 0.0;
     Object? lastError;
 
+    bool timeLeft() => DateTime.now().isBefore(deadline);
+
     Future<void> run(String filePath, String psm, String lang) async {
-      if (filePath.isEmpty) return;
+      if (filePath.isEmpty || !timeLeft()) return;
       final sw = Stopwatch()..start();
       try {
         final result = await FlutterTesseractOcr.extractText(
@@ -227,16 +140,19 @@ class OcrService {
             // Verhindert eine falsche DPI-Schätzung durch Tesseract.
             'user_defined_dpi': '300',
           },
-        );
-        if (result.trim().length > best.trim().length) {
+        ).timeout(const Duration(seconds: 20));
+        final score = scoreText(result);
+        if (score > bestScore ||
+            (score == bestScore && result.trim().length > best.trim().length)) {
           best = result;
+          bestScore = score;
         }
         await debug?.logVariant(
           variant: filePath == imagePath ? 'original' : path.basename(filePath),
           psm: psm,
           language: lang,
           durationMs: sw.elapsedMilliseconds,
-          score: result.trim().length.toDouble(),
+          score: score,
           text: result,
         );
       } catch (e) {
@@ -246,45 +162,79 @@ class OcrService {
       }
     }
 
-    // Beleg-Modus: Textblock (PSM 6) auf allen Varianten.
-    for (final v in variants) {
-      await run(v, '6', language);
-      if (best.trim().length > 50) break; // gut genug – Zeit sparen
-    }
-    if (best.trim().length < 20) {
-      await run(imagePath, '6', language);
-    }
-    // Verpackungen / verstreuter Text: sparse text (PSM 11) und Auto (PSM 3).
-    if (best.trim().length < 20) {
-      await run(variants.isNotEmpty ? variants.last : imagePath, '11', language);
-      await run(imagePath, '3', language);
-    }
-    // Letzter Versuch mit englischem Modell (Zahlen/Latein oft besser).
-    if (best.trim().length < 20 && language != 'eng') {
-      await run(variants.isNotEmpty ? variants.first : imagePath, '6', 'eng');
+    // Block 1: Bildvarianten (bereits orientierungskorrigiert, normalisiert).
+    List<PreparedVariant> variants = const [];
+    try {
+      variants = await ImagePreprocessor.prepare(imagePath, tempDir.path);
+      for (final v in variants) {
+        await debug?.saveBytes(
+            'variant_${v.label}', await File(v.filePath).readAsBytes());
+      }
+    } catch (e) {
+      await debug?.log('preprocess error: $e');
     }
 
-    // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),
-    // den Fehler weitergeben, statt "kein Text erkannt" vorzutäuschen.
+    // Beleg-Modus: Textblock (PSM 6) auf allen Varianten.
+    for (final v in variants) {
+      await run(v.filePath, '6', language);
+      if (bestScore > 0.65) break; // gut genug – Zeit sparen
+    }
+    // Original als Fallback.
+    if (bestScore < 0.4) {
+      await run(imagePath, '6', language);
+    }
+    // PSM 4 (einzelne Spalte) und 11 (verstreuter Text), z. B. für Verpackungen.
+    if (bestScore < 0.4 && variants.isNotEmpty) {
+      await run(variants.first.filePath, '4', language);
+      await run(variants.last.filePath, '11', language);
+    }
+    // Andere Sprache probieren (eng für Zahlen/Latein oft besser).
+    if (bestScore < 0.25 && language != 'eng') {
+      await run(variants.isNotEmpty ? variants.first.filePath : imagePath,
+          '6', 'eng');
+    }
+    // Sehr schlecht: alle Sprachen kombinieren.
+    if (bestScore < 0.25 && language != 'deu+eng+fra+spa') {
+      await run(variants.isNotEmpty ? variants.first.filePath : imagePath,
+          '6', 'deu+eng+fra+spa');
+    }
+
+    // Orientierung: bei schlechtem Ergebnis gedrehte Varianten testen.
+    if (bestScore < 0.35 && variants.isNotEmpty && timeLeft()) {
+      try {
+        final rotations = await ImagePreprocessor.rotate(
+            variants.first.filePath, tempDir.path, [90, 180, 270]);
+        for (final r in rotations) {
+          await run(r.filePath, '6', language);
+          if (bestScore > 0.5) break;
+        }
+      } catch (e) {
+        await debug?.log('rotation error: $e');
+      }
+    }
+
+    final durationMs = DateTime.now().difference(started).inMilliseconds;
     if (best.trim().isEmpty && lastError != null) {
-      await debug?.log('total=${totalStopwatch.elapsedMilliseconds}ms '
-          'RESULT=error error=$lastError');
+      await debug?.log('total=${durationMs}ms RESULT=error error=$lastError');
       throw Exception('OCR failed: $lastError');
     }
-    await debug?.log('total=${totalStopwatch.elapsedMilliseconds}ms '
-        'RESULT=ok chars=${best.length}');
+    await debug?.log(
+        'total=${durationMs}ms RESULT=ok chars=${best.length} score=${bestScore.toStringAsFixed(3)}');
     return best;
   }
 
   /// Crops a region from [sourcePath] given normalized rect (0..1) and runs OCR.
+  /// Die Koordinaten beziehen sich auf das angezeigte (EXIF-korrigierte) Bild.
   Future<String> recognizeRegion(String sourcePath, Rect region,
-      {String language = 'deu+eng'}) async {
+      {String language = 'deu'}) async {
     try {
       final bytes = await File(sourcePath).readAsBytes();
-      final decoded = img.decodeImage(bytes);
+      var decoded = img.decodeImage(bytes);
       if (decoded == null) {
         return await recognizeText(sourcePath, language: language);
       }
+      // Gleiche Orientierung wie die Anzeige im Auswahl-Dialog.
+      decoded = img.bakeOrientation(decoded);
 
       final x = (region.left * decoded.width).round().clamp(0, decoded.width - 1);
       final y = (region.top * decoded.height).round().clamp(0, decoded.height - 1);
@@ -302,8 +252,9 @@ class OcrService {
     }
   }
 
-  /// Parses recognized text into warranty-relevant fields.
-  /// Returns a map with keys: name, woGekauft, preis, hersteller, kaufDatum, kategorie.
+  /// Parst OCR-Text in die relevanten Felder (siehe EntityExtractorRegex).
+  /// Rückgabe: name, woGekauft, preis, hersteller, kaufDatum, kategorie
+  /// (leer, wenn nicht zuverlässig erkannt).
   static Future<Map<String, String>> parseFields(String text,
       {String languageCode = 'de'}) async {
     await _ensureDataLoaded();
@@ -321,9 +272,7 @@ class OcrService {
       'kategorie': '',
     };
 
-    // ── Produktname ────────────────────────────────────────────────────
-    // Nur eindeutig erkannte Produktzeilen (Name + Preis) übernehmen.
-    // Wird kein Name erkannt, bleibt das Feld leer (kein Raten).
+    // Produktname nur aus eindeutig erkannten Produktzeilen.
     final candidates = await extractCandidates(text);
     final named =
         candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
@@ -331,18 +280,16 @@ class OcrService {
       final candidate = named.first;
       final candidateName = candidate['name']!;
       final fromLine = candidate['hersteller'] ?? '';
-      // Reine Markenzeile (Name == Hersteller) ist kein Produktname.
       if (!(fromLine.isNotEmpty &&
           candidateName.toLowerCase() == fromLine.toLowerCase())) {
         result['name'] = candidateName;
       }
       if (fromLine.isNotEmpty) {
-        // Hersteller aus der Produktzeile hat Vorrang.
         result['hersteller'] = fromLine;
       }
     }
 
-    // ── Kategorie erkennen ─────────────────────────────────────────────
+    // Kategorie erkennen
     final combined = ('${result['name']} $text').toLowerCase();
     const categoryMap = <String, List<String>>{
       'electronics': [
