@@ -1,0 +1,7 @@
+# Vom Plugin-Build generierte Artefakte (werden bei jedem Build neu geladen)
+android/.cxx/
+android/cache/
+android/OnnxRuntime/
+android/OpenCV/
+build/
+.dart_tool/
