@@ -7,14 +7,14 @@ Email: support.warrantymanager@gmail.com
 
 (hereinafter the "Service Provider" or "Controller")
 
-This Privacy Policy applies to the mobile application com.warrantymanager.ch2026 (the "App") and the associated website on which this Privacy Policy is available online.
+This Privacy Policy applies to the mobile application com.warrantymanager.ch2026 (the "App") and the associated website on which this Privacy Policy is available online. It covers the requirements of the GDPR (EU/EEA, including Liechtenstein and Austria), the UK GDPR (Data Protection Act 2018) and the Swiss FADP. As the UK GDPR adopted the GDPR's article structure, references to the "GDPR" in this policy apply equally to the corresponding articles of the UK GDPR.
 
 > Language note: This Privacy Policy is provided in German, English, French and Spanish for your convenience. In the event of any discrepancy or conflict between the language versions, the German version (Datenschutzerklärung) shall prevail and is the sole legally binding version.
 
 1. Core App Functions: Local Data Storage
     The App's core functions operate entirely offline. All content you enter — such as warranty information, purchase data, retailer details, notes and receipt photos — as well as your settings (language, theme, notifications) are stored exclusively locally on your mobile device.
     This data is never transmitted to the Controller, to any server, or to any third party. The Controller has no access to this content and is technically unable to view it.
-    For text recognition (OCR) of receipts and product packaging, the App uses the open-source engine Tesseract. Both image processing and text recognition run entirely on your device; images and recognized text are not transmitted. All fonts are bundled locally within the App and are not downloaded from the internet.
+    For text recognition (OCR) of receipts and product packaging, the App uses the open-source PaddleOCR model. Both image processing and text recognition run entirely on your device; images and recognized text are not transmitted. All fonts are bundled locally within the App and are not downloaded from the internet.
 
 2. Accessing this Privacy Policy
     To ensure you always have access to this Privacy Policy, the App provides a dedicated function:
@@ -77,10 +77,13 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
     You have the right to lodge a complaint with a data protection supervisory authority:
 
     - Switzerland: Federal Data Protection and Information Commissioner (FDPIC), https://www.edoeb.admin.ch
+    - Liechtenstein: Data Protection Office (Datenschutzstelle), https://www.datenschutzstelle.li
+    - Austria: Data Protection Authority (Datenschutzbehörde), https://www.dsb.gv.at
+    - United Kingdom: ICO, https://ico.org.uk
     - EU: the competent supervisory authority in your country of residence
 
 10. International Data Transfers
-    App data never leaves your device and is therefore not transferred abroad. When the website is accessed (Section 2), server log data is processed via Google Sites, which may involve processing outside the EU/EEA or Switzerland — in particular in the United States. Google states that it relies on the EU-U.S. Data Privacy Framework and/or EU Standard Contractual Clauses under Art. 46 GDPR as a safeguard to ensure an adequate level of data protection. Further information is available in Google's privacy policy at https://policies.google.com/privacy.
+    App data never leaves your device and is therefore not transferred abroad. When the website is accessed (Section 2), server log data is processed via Google Sites, which may involve processing outside the EU/EEA or Switzerland — in particular in the United States. Google states that it relies on the EU-U.S. Data Privacy Framework (for users in the United Kingdom: its UK Extension/"UK-US Data Bridge") and/or EU Standard Contractual Clauses under Art. 46 GDPR as a safeguard to ensure an adequate level of data protection. Further information is available in Google's privacy policy at https://policies.google.com/privacy.
 
 11. Data Security
     As all data you enter remains exclusively on your device, we recommend protecting your mobile device with appropriate measures (PIN, password, biometrics, up-to-date operating system updates) against unauthorized access.
@@ -91,7 +94,7 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
 13. Changes to this Privacy Policy
     We reserve the right to update this Privacy Policy where necessary, for example due to legal or technical changes. The currently applicable version, together with its effective date, is available within the App and on our website.
 
-Effective as of: 5.12.2026
+Effective as of: 6.12.2026
 
 14. Contact
 

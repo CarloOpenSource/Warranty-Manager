@@ -7,7 +7,7 @@ E-mail : support.warrantymanager@gmail.com
 
 (ci-après le « prestataire de services » ou le « responsable du traitement »)
 
-La présente politique de confidentialité s'applique à l'application mobile com.warrantymanager.ch2026 (l'« Application ») ainsi qu'au site web associé sur lequel cette politique est consultable en ligne.
+La présente politique de confidentialité s'applique à l'application mobile com.warrantymanager.ch2026 (l'« Application ») ainsi qu'au site web associé sur lequel cette politique est consultable en ligne. Elle couvre les exigences du RGPD (UE/EEE, y compris le Liechtenstein et l'Autriche), du UK GDPR britannique (Data Protection Act 2018) ainsi que de la LPD suisse. Étant donné que le UK GDPR a repris la structure des articles du RGPD, les références au « RGPD » dans cette politique s'appliquent de manière identique aux articles correspondants du UK GDPR.
 
 > Remarque linguistique : Cette politique de confidentialité est proposée en allemand, anglais, français et espagnol à titre informatif. En cas de divergence ou de contradiction entre les versions linguistiques, la version allemande (Datenschutzerklärung) fait foi et constitue la seule version juridiquement contraignante.
 
@@ -15,7 +15,7 @@ La présente politique de confidentialité s'applique à l'application mobile co
     Les fonctions principales de l'Application fonctionnent entièrement hors ligne. Tous les contenus que vous saisissez — telles que les informations de garantie, les données d'achat, les coordonnées du revendeur, les notes et les photos de justificatifs — ainsi que vos réglages (langue, thème, notifications) sont stockés exclusivement en local sur votre appareil mobile.
 
     Ces données ne sont à aucun moment transmises au responsable du traitement, à un serveur ou à un tiers. Le responsable du traitement n'a aucun accès à ces contenus et ne peut techniquement pas les consulter.
-    Pour la reconnaissance de texte (OCR) des justificatifs et des emballages de produits, l'Application utilise le moteur open source Tesseract. Le traitement d'image et la reconnaissance de texte s'effectuent entièrement sur votre appareil ; les images et les textes reconnus ne sont pas transmis. Toutes les polices de caractères sont intégrées localement dans l'Application et ne sont pas téléchargées depuis Internet.
+    Pour la reconnaissance de texte (OCR) des justificatifs et des emballages de produits, l'Application utilise le modèle open source PaddleOCR. Le traitement d'image et la reconnaissance de texte s'effectuent entièrement sur votre appareil ; les images et les textes reconnus ne sont pas transmis. Toutes les polices de caractères sont intégrées localement dans l'Application et ne sont pas téléchargées depuis Internet.
 
 2. Consultation de la présente politique de confidentialité
     Afin que vous ayez toujours accès à cette politique, l'Application propose une fonction dédiée :
@@ -79,10 +79,13 @@ La présente politique de confidentialité s'applique à l'application mobile co
     Vous avez le droit d'introduire une réclamation auprès d'une autorité de contrôle en matière de protection des données :
 
     - Suisse : Préposé fédéral à la protection des données et à la transparence (PFPDT), https://www.edoeb.admin.ch
+    - Liechtenstein : Bureau de la protection des données (Datenschutzstelle), https://www.datenschutzstelle.li
+    - Autriche : Autorité de protection des données (Datenschutzbehörde), https://www.dsb.gv.at
+    - Royaume-Uni : ICO, https://ico.org.uk
     - UE : l'autorité de contrôle compétente de votre pays de résidence
 
 10. Transferts internationaux de données    
-    Les données de l'Application ne quittent jamais votre appareil et ne sont donc pas transférées à l'étranger. Lors de la consultation du site web (section 2), les données de journal serveur sont traitées via Google Sites, ce qui peut impliquer un traitement en dehors de l'UE/EEE ou de la Suisse — notamment aux États-Unis. Selon ses propres indications, Google s'appuie sur le cadre de protection des données UE-États-Unis (EU-U.S. Data Privacy Framework) et/ou sur les clauses contractuelles types de l'UE conformément à l'art. 46 du RGPD, en tant que garantie d'un niveau de protection adéquat. Pour plus d'informations, veuillez consulter la politique de confidentialité de Google à l'adresse https://policies.google.com/privacy.
+    Les données de l'Application ne quittent jamais votre appareil et ne sont donc pas transférées à l'étranger. Lors de la consultation du site web (section 2), les données de journal serveur sont traitées via Google Sites, ce qui peut impliquer un traitement en dehors de l'UE/EEE ou de la Suisse — notamment aux États-Unis. Selon ses propres indications, Google s'appuie sur le cadre de protection des données UE-États-Unis (EU-U.S. Data Privacy Framework) (pour les utilisateurs au Royaume-Uni : son extension britannique/« UK-US Data Bridge ») et/ou sur les clauses contractuelles types de l'UE conformément à l'art. 46 du RGPD, en tant que garantie d'un niveau de protection adéquat. Pour plus d'informations, veuillez consulter la politique de confidentialité de Google à l'adresse https://policies.google.com/privacy.
 
 11. Sécurité des données
     Étant donné que toutes les données que vous saisissez restent exclusivement sur votre appareil, nous vous recommandons de protéger votre appareil mobile par des mesures appropriées (code PIN, mot de passe, biométrie, mises à jour du système d'exploitation) contre tout accès non autorisé.
@@ -93,7 +96,7 @@ La présente politique de confidentialité s'applique à l'application mobile co
 13. Modifications de la présente politique de confidentialité
     Nous nous réservons le droit d'actualiser cette politique de confidentialité si nécessaire, par exemple en raison de modifications légales ou techniques. La version actuellement applicable, avec sa date d'entrée en vigueur, est disponible dans l'Application ainsi que sur notre site web.
 
-En vigueur à compter du : 5.12.2026
+En vigueur à compter du : 6.12.2026
 
 14. Contact
 

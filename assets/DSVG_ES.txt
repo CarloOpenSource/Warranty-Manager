@@ -7,7 +7,7 @@ Correo electrónico: support.warrantymanager@gmail.com
 
 (en adelante, el «proveedor del servicio» o el «responsable del tratamiento»)
 
-La presente Política de Privacidad se aplica a la aplicación móvil com.warrantymanager.ch2026 (la «Aplicación»), así como al sitio web asociado en el que esta política está disponible en línea.
+La presente Política de Privacidad se aplica a la aplicación móvil com.warrantymanager.ch2026 (la «Aplicación»), así como al sitio web asociado en el que esta política está disponible en línea. Cubre los requisitos del RGPD (UE/EEE, incluidos Liechtenstein y Austria), del UK GDPR británico (Data Protection Act 2018) y de la LPD suiza. Dado que el UK GDPR ha adoptado la estructura de artículos del RGPD sin cambios, las referencias al «RGPD» en esta política se aplican igualmente a los artículos correspondientes del UK GDPR.
 
 > Nota lingüística: Esta Política de Privacidad se ofrece en alemán, inglés, francés y español a título informativo. En caso de discrepancia o contradicción entre las versiones lingüísticas, prevalecerá la versión alemana (Datenschutzerklärung), que constituye la única versión jurídicamente vinculante.
 
@@ -15,7 +15,7 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
     Las funciones principales de la Aplicación funcionan completamente sin conexión (offline). Todos los contenidos que usted introduce —como información de garantías, datos de compra, datos del comercio, notas y fotos de comprobantes— así como su configuración (idioma, tema, notificaciones), se almacenan exclusivamente de forma local en su dispositivo móvil.
 
     Estos datos nunca se transmiten al responsable del tratamiento, a ningún servidor ni a terceros. El responsable del tratamiento no tiene acceso alguno a estos contenidos y no puede consultarlos técnicamente.
-    Para el reconocimiento de texto (OCR) de comprobantes y embalajes de productos, la Aplicación utiliza el motor de código abierto Tesseract. Tanto el procesamiento de imágenes como el reconocimiento de texto se realizan íntegramente en su dispositivo; las imágenes y los textos reconocidos no se transmiten. Todas las fuentes tipográficas están incluidas localmente en la Aplicación y no se descargan de Internet.
+    Para el reconocimiento de texto (OCR) de comprobantes y embalajes de productos, la Aplicación utiliza el modelo de código abierto PaddleOCR. Tanto el procesamiento de imágenes como el reconocimiento de texto se realizan íntegramente en su dispositivo; las imágenes y los textos reconocidos no se transmiten. Todas las fuentes tipográficas están incluidas localmente en la Aplicación y no se descargan de Internet.
 
 2. Acceso a esta Política de Privacidad
     Para garantizar que usted tenga siempre acceso a esta política, la Aplicación ofrece una función específica:
@@ -79,10 +79,13 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
     Usted tiene derecho a presentar una reclamación ante una autoridad de control en materia de protección de datos:
 
     - Suiza: Encargado Federal de Protección de Datos y Transparencia (EDÖB), https://www.edoeb.admin.ch
+    - Liechtenstein: Oficina de Protección de Datos (Datenschutzstelle), https://www.datenschutzstelle.li
+    - Austria: Autoridad de Protección de Datos (Datenschutzbehörde), https://www.dsb.gv.at
+    - Reino Unido: ICO, https://ico.org.uk
     - UE: la autoridad de control competente de su país de residencia
 
 10. Transferencias internacionales de datos
-    Los datos de la Aplicación nunca salen de su dispositivo, por lo que no se transfieren al extranjero. Al acceder al sitio web (sección 2), los datos de registro del servidor se procesan a través de Google Sites, lo que puede implicar un tratamiento fuera de la UE/EEE o de Suiza, en particular en Estados Unidos. Según sus propias indicaciones, Google se basa en el Marco de Privacidad de Datos UE-EE. UU. (EU-U.S. Data Privacy Framework) y/o en las cláusulas contractuales tipo de la UE conforme al art. 46 del RGPD, como garantía de un nivel de protección adecuado. Para más información, consulte la política de privacidad de Google en https://policies.google.com/privacy.
+    Los datos de la Aplicación nunca salen de su dispositivo, por lo que no se transfieren al extranjero. Al acceder al sitio web (sección 2), los datos de registro del servidor se procesan a través de Google Sites, lo que puede implicar un tratamiento fuera de la UE/EEE o de Suiza, en particular en Estados Unidos. Según sus propias indicaciones, Google se basa en el Marco de Privacidad de Datos UE-EE. UU. (EU-U.S. Data Privacy Framework) (para los usuarios del Reino Unido: su Extensión Británica/«UK-US Data Bridge») y/o en las cláusulas contractuales tipo de la UE conforme al art. 46 del RGPD, como garantía de un nivel de protección adecuado. Para más información, consulte la política de privacidad de Google en https://policies.google.com/privacy.
 
 11. Seguridad de los datos
     Dado que todos los datos que usted introduce permanecen exclusivamente en su dispositivo, le recomendamos proteger su dispositivo móvil mediante medidas adecuadas (PIN, contraseña, biometría, actualizaciones del sistema operativo) frente a accesos no autorizados.
@@ -93,7 +96,7 @@ La presente Política de Privacidad se aplica a la aplicación móvil com.warran
 13. Modificaciones de esta Política de Privacidad
     Nos reservamos el derecho de actualizar esta Política de Privacidad cuando sea necesario, por ejemplo, debido a cambios legales o técnicos. La versión actualmente vigente, junto con su fecha de entrada en vigor, está disponible en la Aplicación y en nuestro sitio web.
 
-Vigente desde: 5.12.2026
+Vigente desde: 6.12.2026
 
 14. Contacto
 
