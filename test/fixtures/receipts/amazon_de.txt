@@ -1,0 +1,5 @@
+Amazon.de
+Bestellung 302-123456
+Datum: 05.12.2026
+Echo Dot 129,99
+Gesamtsumme 129,99

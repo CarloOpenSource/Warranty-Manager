@@ -1,0 +1,5 @@
+MediaMarkt.de Bestellbestaetigung
+Bestellnummer 999
+Datum: 30.11.2026
+Apple MacBook Air 1299,00
+Gesamtsumme 1.299,00

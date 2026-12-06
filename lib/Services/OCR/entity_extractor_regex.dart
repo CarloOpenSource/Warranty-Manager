@@ -249,26 +249,43 @@ class EntityExtractorRegex {
     final headLines = lines.take(10).toList();
     final head = headLines.join(' ').toLowerCase();
 
-    // 1) Whitelist in den Kopfzeilen (längste Variante zuerst).
+    // 1) Whitelist in den Kopfzeilen (längste Variante zuerst, bei
+    //    Gleichstand die früheste im Text).
     final exact = <MapEntry<String, String>>[];
+    final merged = <MapEntry<String, String>>[];
     final fuzzy = <MapEntry<String, String>>[];
+    final foldedHead = fold(head);
+    final normalizedHead = _normalizeOcr(head);
+    final compactHead = normalizedHead.replaceAll(' ', '');
     for (final store in stores) {
       final name = store['name'] as String? ?? '';
       final variants = (store['variants'] as List?)?.cast<String>() ?? const [];
       for (final v in variants) {
         final variant = fold(v);
         if (variant.isEmpty) continue;
-        if (_containsWord(fold(head), variant)) {
+        final compactVariant = _normalizeOcr(variant).replaceAll(' ', '');
+        if (_containsWord(foldedHead, variant) ||
+            _containsWord(normalizedHead, _normalizeOcr(variant))) {
           exact.add(MapEntry(name, variant));
-        } else if (variant.length >= 5 &&
-            _fuzzyContains(fold(head), variant, 1)) {
+        } else if (compactVariant.length >= 4 &&
+            compactHead.contains(compactVariant)) {
+          // OCR hat ein Leerzeichen verschluckt ("ALDI SUISSE" -> "ALDISUISSE").
+          merged.add(MapEntry(name, variant));
+        } else if (compactVariant.length >= 5 &&
+            _fuzzyContainsCompact(compactHead, compactVariant,
+                variant.length >= 8 ? 2 : 1)) {
           fuzzy.add(MapEntry(name, variant));
         }
       }
     }
-    final matches = exact.isNotEmpty ? exact : fuzzy;
+    final matches =
+        exact.isNotEmpty ? exact : (merged.isNotEmpty ? merged : fuzzy);
     if (matches.isNotEmpty) {
-      matches.sort((a, b) => b.value.length.compareTo(a.value.length));
+      matches.sort((a, b) {
+        final byLength = b.value.length.compareTo(a.value.length);
+        if (byLength != 0) return byLength;
+        return foldedHead.indexOf(a.value).compareTo(foldedHead.indexOf(b.value));
+      });
       return matches.first.key;
     }
 
@@ -457,15 +474,12 @@ class EntityExtractorRegex {
   String? extractAmount(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
 
-    // 1) Summenzeilen über Schlüsselwörter.
+    // 1) Summenzeilen über Schlüsselwörter (OCR-tolerant).
     final totalValues = <String>[];
     for (final line in lines) {
-      final lower = fold(line);
+      final lower = _normalizeOcr(line);
       if (!_totalKeywords.any((k) => lower.contains(fold(k)))) continue;
-      for (final m in _amount.allMatches(line)) {
-        final v = normalizeAmount(m.group(0)!);
-        if (v.isNotEmpty) totalValues.add(v);
-      }
+      totalValues.addAll(_amountsInLine(line));
     }
     if (totalValues.isNotEmpty) {
       return _largest(totalValues);
@@ -473,30 +487,53 @@ class EntityExtractorRegex {
 
     // 2) Beträge mit Währungssymbol.
     final withCurrency = <String>[];
-    for (final m in _amount.allMatches(text)) {
-      final raw = m.group(0)!;
-      final start = m.start;
-      final end = m.end;
-      final around = text
-          .substring((start - 3).clamp(0, text.length),
-              (end + 3).clamp(0, text.length))
-          .toLowerCase();
-      if (around.contains('€') ||
-          around.contains('chf') ||
-          around.contains('eur') ||
-          around.contains(r'$') ||
-          around.contains('£')) {
-        withCurrency.add(normalizeAmount(raw));
-      }
+    for (final line in lines) {
+      final lower = line.toLowerCase();
+      final hasCurrency = lower.contains('€') ||
+          lower.contains('chf') ||
+          lower.contains('eur') ||
+          lower.contains(r'$') ||
+          lower.contains('£');
+      if (!hasCurrency) continue;
+      withCurrency.addAll(_amountsInLine(line));
     }
     if (withCurrency.isNotEmpty) return _largest(withCurrency);
 
     // 3) Größter Dezimalwert.
     final all = <String>[];
-    for (final m in _amount.allMatches(text)) {
-      all.add(normalizeAmount(m.group(0)!));
+    for (final line in lines) {
+      all.addAll(_amountsInLine(line));
     }
     return all.isEmpty ? null : _largest(all);
+  }
+
+  static final RegExp _amountLoose =
+      RegExp(r'[0-9OolISBZG]{1,6}[.,][0-9OolISBZG]{2}');
+
+  /// Alle Beträge einer Zeile – auch mit OCR-Verwechslungen
+  /// (z. B. "23,4S" → 23.45).
+  static List<String> _amountsInLine(String line) {
+    final out = <String>[];
+    for (final m in _amount.allMatches(line)) {
+      final v = normalizeAmount(m.group(0)!);
+      if (v.isNotEmpty) out.add(v);
+    }
+    if (out.isEmpty) {
+      for (final m in _amountLoose.allMatches(line)) {
+        final fixed = m
+            .group(0)!
+            .replaceAll(RegExp('[Oo]'), '0')
+            .replaceAll(RegExp('[lI]'), '1')
+            .replaceAll('S', '5')
+            .replaceAll('B', '8')
+            .replaceAll('Z', '2')
+            .replaceAll('G', '6');
+        if (RegExp(r'^\d{1,6}[.,]\d{2}$').hasMatch(fixed)) {
+          out.add(normalizeAmount(fixed));
+        }
+      }
+    }
+    return out;
   }
 
   static String _largest(List<String> values) {
@@ -584,7 +621,15 @@ class EntityExtractorRegex {
       if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(lower)) {
         return;
       }
-      if (_productExcludes.any((w) => lower.contains(w))) return;
+      // Ausschlusswörter als ganze Wörter prüfen ("bar" darf "Soundbar"
+      // nicht ausschließen, "phone" nicht "iPhone").
+      for (final w in _productExcludes) {
+        final fw = fold(w);
+        final hit = RegExp(r'^[a-z0-9]+$').hasMatch(fw)
+            ? _containsWord(lower, fw)
+            : lower.contains(fw);
+        if (hit) return;
+      }
 
       final price = normalizeAmount(rawPrice);
       final key = '$lower|$price';
@@ -830,13 +875,21 @@ class EntityExtractorRegex {
     return pattern.hasMatch(haystack);
   }
 
-  static bool _fuzzyContains(String haystack, String needle, int maxDistance) {
-    final words = haystack.split(RegExp(r'\s+'));
-    for (final w in words) {
-      if ((w.length - needle.length).abs() > maxDistance) continue;
-      if (_boundedLevenshtein(w, needle, maxDistance) <= maxDistance) {
+  /// Fuzzy-Suche im zusammengezogenen Text (ohne Leerzeichen), robust gegen
+  /// verschluckte Leerzeichen und abgeschnittene Zeilen.
+  static bool _fuzzyContainsCompact(
+      String compactHaystack, String compactNeedle, int maxDistance) {
+    if (compactNeedle.length < 5) return false;
+    final prefix = compactNeedle.substring(0, 4);
+    var idx = compactHaystack.indexOf(prefix);
+    while (idx >= 0) {
+      final end = (idx + compactNeedle.length).clamp(0, compactHaystack.length);
+      final window = compactHaystack.substring(idx, end);
+      if (_boundedLevenshtein(window, compactNeedle, maxDistance) <=
+          maxDistance) {
         return true;
       }
+      idx = compactHaystack.indexOf(prefix, idx + 1);
     }
     return false;
   }

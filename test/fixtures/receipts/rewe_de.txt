@@ -1,0 +1,6 @@
+REWE Markt GmbH
+Markt 42
+Datum: 02.12.2026
+Apfel 2,00
+Birne 3,55
+Gesamt 5,55

@@ -1,0 +1,7 @@
+CARREFOUR
+Paris
+Datum: 05.12.2026
+Pommes 2,50
+Pain 4,00
+Fromage 28,00
+TOTAL TTC 34,50

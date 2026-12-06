@@ -1,0 +1,8 @@
+ALDI SUED
+Filiale 1234
+Hauptstrasse 5, Muenchen
+Datum: 05.12.2026
+Milch 1,29
+Brot 2,49
+Kaffee 19,69
+SUMME 23,47

@@ -99,5 +99,7 @@
   {"name":"JB Hi-Fi","variants":["jb hi-fi","jb hifi","jbhi-fi"]},
   {"name":"Harvey Norman","variants":["harvey norman"]},
   {"name":"Officeworks","variants":["officeworks"]},
-  {"name":"Bunnings","variants":["bunnings"]}
+  {"name":"Bunnings","variants":["bunnings"]},
+  {"name":"Leroy Merlin","variants":["leroy merlin"]},
+  {"name":"PcComponentes","variants":["pccomponentes","pc componentes"]}
 ]

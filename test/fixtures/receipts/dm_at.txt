@@ -1,0 +1,6 @@
+dm drogerie markt
+Wien
+Datum: 24.11.2026
+Shampoo 3,45
+Zahnpasta 4,00
+SUMME 7,45

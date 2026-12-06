@@ -1,0 +1,6 @@
+MIGROS
+Supermarkt Bern
+Datum: 05.12.2026
+Yogurt 2,10
+Poulet 40,00
+TOTAL CHF 42,10

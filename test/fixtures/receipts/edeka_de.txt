@@ -1,0 +1,6 @@
+EDEKA Markt
+Filiale 88
+Datum: 05.12.2026
+Kaese 4,90
+Wurst 13,00
+ENDSUMME 17,90
