@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart' show Rect;
 import 'package:flutter/services.dart' show rootBundle;
@@ -233,9 +233,9 @@ class OcrService {
     }
   }
 
-  /// Parst OCR-Text in die relevanten Felder (siehe EntityExtractorRegex).
-  /// Rückgabe: name, woGekauft, preis, hersteller, kaufDatum, kategorie
-  /// (leer, wenn nicht zuverlässig erkannt).
+  /// Parses recognized text into the warranty-relevant fields.
+  /// Returns a map with keys: name, woGekauft, preis, hersteller, kaufDatum,
+  /// kategorie, garantieMonate, seriennummer, qualitaet.
   static Future<Map<String, String>> parseFields(String text,
       {String languageCode = 'de'}) async {
     await _ensureDataLoaded();
@@ -243,34 +243,32 @@ class OcrService {
       stores: _stores,
       manufacturers: _manufacturers,
     );
+    final extraction = extractor.extract(text);
 
-    final result = <String, String>{
-      'name': '',
-      'woGekauft': extractor.extractMerchant(text) ?? '',
-      'preis': extractor.extractAmount(text) ?? '',
-      'hersteller': extractor.extractManufacturer(text) ?? '',
-      'kaufDatum': extractor.extractDate(text) ?? '',
-      'kategorie': '',
-    };
-
-    // Produktname nur aus eindeutig erkannten Produktzeilen.
-    final candidates = await extractCandidates(text);
-    final named =
-        candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
-    if (named.isNotEmpty) {
-      final candidate = named.first;
-      final candidateName = candidate['name']!;
-      final fromLine = candidate['hersteller'] ?? '';
-      if (!(fromLine.isNotEmpty &&
-          candidateName.toLowerCase() == fromLine.toLowerCase())) {
-        result['name'] = candidateName;
+    // Produktname: ersten Kandidaten nehmen, der nicht nur die Marke ist.
+    String name = '';
+    for (final p in extraction.products) {
+      if (extraction.manufacturer.isNotEmpty &&
+          p.name.toLowerCase() == extraction.manufacturer.toLowerCase()) {
+        continue;
       }
-      if (fromLine.isNotEmpty) {
-        result['hersteller'] = fromLine;
-      }
+      name = p.name;
+      break;
     }
 
-    // Kategorie erkennen
+    final result = <String, String>{
+      'name': name,
+      'woGekauft': extraction.merchant,
+      'preis': extraction.total,
+      'hersteller': extraction.manufacturer,
+      'kaufDatum': extraction.date,
+      'kategorie': '',
+      'garantieMonate': extraction.warrantyMonths?.toString() ?? '',
+      'seriennummer': extraction.serial,
+      'qualitaet': extraction.quality,
+    };
+
+    // Category detection
     final combined = ('${result['name']} $text').toLowerCase();
     const categoryMap = <String, List<String>>{
       'electronics': [
@@ -298,237 +296,28 @@ class OcrService {
     return result;
   }
 
-  /// Extracts product candidates (name + price) from receipt text.
-  /// Optimized for long receipts: lines with only a price are combined with
-  /// the name from the previous line, summary/payment lines are skipped and
-  /// duplicates are removed.
-  static Future<List<Map<String, String>>> extractCandidates(String text) async {
+  /// Extracts product candidates (name + price + manufacturer) from text,
+  /// best candidate first.
+  static Future<List<Map<String, String>>> extractCandidates(
+      String text) async {
     await _ensureDataLoaded();
-    final lines = text
-        .split(RegExp(r'\r?\n'))
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
-
-    final candidates = <Map<String, String>>[];
-    final seen = <String>{};
-    String? pendingName;
-
-    void addCandidate(String rawName, String rawPrice) {
-      var namePart = rawName
-          .replaceFirst(
-              RegExp(r'^(name|produkt|product|artikel|item|bezeichnung)\s*[:：]?\s*',
-                  caseSensitive: false),
-              '')
-          .replaceAll(RegExp(r'\b\d+\s*[xX*]\b'), '')
-          .replaceAll(RegExp(r'\b\d+\s*stk\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b\d+\s*pcs\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'^[\d.\-•\s]+'), '')
-          .trim();
-      namePart = namePart.replaceFirst(RegExp(r'^\d{4,}\s+'), '');
-      if (namePart.length <= 1) return;
-
-      // Eindeutigkeit: mindestens 3 Buchstaben im Namen.
-      final letterCount =
-          namePart.replaceAll(RegExp(r'[^a-zA-ZäöüÄÖÜßéèàçñ]'), '').length;
-      if (letterCount < 3) return;
-
-      // Keine Firmennamen, Adressen oder Händler als Produktname übernehmen.
-      final lowerName = namePart.toLowerCase();
-      const legalForms = [
-        'gmbh', ' ag', 'kg', 'ohg', 'gbr', 'ltd', 'llc', 'inc', 'plc',
-        'corp', 'sarl', 'sas', 's.a.', 's.l.', 'spa', 'srl',
+    final extractor = EntityExtractorRegex(
+      stores: _stores,
+      manufacturers: _manufacturers,
+    );
+    final products = extractor.extractProducts(text);
+    if (products.isEmpty) {
+      return [
+        {'name': '', 'preis': '', 'hersteller': ''}
       ];
-      if (legalForms.any((f) => lowerName.contains(f))) return;
-      if (RegExp(r'(straße|strasse|str\.|weg|gasse|platz|allee)\s*\d',
-              caseSensitive: false)
-          .hasMatch(namePart)) {
-        return;
-      }
-      for (final store in _stores) {
-        final storeName = (store['name'] as String? ?? '').toLowerCase().trim();
-        if (storeName.length > 2 && lowerName.contains(storeName)) return;
-      }
-
-      final price = rawPrice.replaceAll(',', '.');
-      final name = _cleanName(_toTitleCase(namePart));
-      final key = '$name|$price';
-      if (seen.contains(key)) return;
-      seen.add(key);
-
-      String hersteller = '';
-      for (final man in _manufacturers) {
-        final ml = man.toLowerCase();
-        final hit = ml.length <= 2
-            ? namePart.contains(man.toUpperCase())
-            : lowerName.contains(ml);
-        if (hit) {
-          hersteller = ml.length <= 3
-              ? man.toUpperCase()
-              : man[0].toUpperCase() + man.substring(1);
-          break;
-        }
-      }
-      candidates.add({'name': name, 'preis': price, 'hersteller': hersteller});
     }
-
-    for (final line in lines) {
-      final lower = line.toLowerCase();
-      final matches = _priceRegex.allMatches(line).toList();
-
-      // Datumszeilen nie als Produkt interpretieren (12.03.2025 sieht
-      // für den Preis-Regex sonst wie "12.03" aus).
-      if (_dateRegex.hasMatch(line)) {
-        pendingName = null;
-        continue;
-      }
-
-      // Reine Preiszeile (z. B. "899,00", "19,99 A"): Name aus Vorzeile.
-      if (matches.length == 1 && _isPurePriceLine(line)) {
-        if (pendingName != null) {
-          addCandidate(pendingName, matches.first.group(1)!);
-          pendingName = null;
-        }
-        continue;
-      }
-
-      if (_isNonProductLine(line) || _isSummaryLine(lower)) {
-        pendingName = null;
-        continue;
-      }
-
-      if (matches.isEmpty) {
-        // Mögliche Produktzeile ohne Preis (Name steht in eigener Zeile).
-        if (_looksLikeProductText(line)) pendingName = line;
-        continue;
-      }
-
-      // Preis am Zeilenende ist der Zeilensumme am nächsten.
-      final price = matches.last.group(1)!;
-      final before = line.substring(0, matches.first.start).trim();
-      if (before.isEmpty) {
-        if (pendingName != null) {
-          addCandidate(pendingName, price);
-          pendingName = null;
-        }
-      } else {
-        addCandidate(before, price);
-        pendingName = null;
-      }
-    }
-
-    if (candidates.isEmpty) {
-      candidates.add({'name': '', 'preis': '', 'hersteller': ''});
-    }
-    return candidates;
-  }
-
-  static final RegExp _priceRegex = RegExp(r'(\d{1,6}[.,]\d{2})');
-  static final RegExp _dateRegex = RegExp(r'\d{1,2}[./-]\d{1,2}[./-]\d{2,4}');
-
-  /// Zeile besteht (nahezu) nur aus einem Preis.
-  static bool _isPurePriceLine(String line) {
-    return RegExp(r'^[^\w]{0,3}\d{1,6}[.,]\d{2}\s*[€$]?\s*[A-Za-z*%]{0,3}$')
-        .hasMatch(line.trim());
-  }
-
-  /// Typische Summen-/Zahlungszeilen, die nie ein Produkt sind.
-  static bool _isSummaryLine(String lower) {
-    const words = [
-      'total', 'summe', 'zwischensumme', 'subtotal', 'mwst', 'ust', 'tax',
-      'tva', 'iva', 'gegeben', 'zahlung', 'payment', 'bezahlt', 'paid',
-      'rückgeld', 'wechselgeld', 'change', 'monnaie', 'cambio',
-      'bar', 'karte', 'card', 'visa', 'mastercard', 'maestro', 'ec-karte',
-      'rabatt', 'discount', 'remise', 'descuento', 'gutschein', 'coupon',
-      'pfand', 'deposit', 'netto', 'brutto', 'gratis', 'free',
-      'kassenbon', 'beleg', 'rechnung', 'receipt', 'invoice', 'quittung',
-      'datum', 'date', 'uhrzeit', 'time', 'kasse', 'kassen', 'uid',
-      'tse', 'signatur', 'seriennummer', 'terminal', 'transaktion',
-      'transaction', 'authorization', 'genehmigung', 'kartenzahlung',
-      'trinkgeld', 'tip',
-    ];
-    return words.any((w) =>
-        lower == w ||
-        lower.startsWith('$w ') ||
-        lower.startsWith('$w:') ||
-        lower.startsWith('$w.') ||
-        lower.contains(' $w ') ||
-        lower.contains(' $w:'));
-  }
-
-  /// Sieht wie eine Produktbezeichnung aus (kein Müll, kein Datum, kein Preis).
-  static bool _looksLikeProductText(String line) {
-    final l = line.trim();
-    if (l.length < 3 || l.length > 60) return false;
-    if (_priceRegex.hasMatch(l)) return false;
-    if (isLabelLine(l)) return false;
-    if (RegExp(r'^[\d\s\-\.*#/:]+$').hasMatch(l)) return false;
-    if (RegExp(r'\d{1,2}[./-]\d{1,2}[./-]\d{2,4}').hasMatch(l)) return false;
-    final letters = l.replaceAll(RegExp(r'[^a-zA-ZäöüÄÖÜßéèàçñ]'), '').length;
-    return letters >= 3;
-  }
-
-  // ── Nicht-Produkt-Zeilen ──────────────────────────────────────────────
-  static bool _isNonProductLine(String line) {
-    final l = line.toLowerCase();
-    const junk = [
-      'total', 'summe', 'zwischensumme', 'subtotal', 'mwst', 'ust', 'ust-id', 'tax',
-      'bar', 'karte', 'card', 'cash', 'rückgeld', 'change', 'rabatt',
-      'discount', 'pfand', 'deposit', 'datum', 'date', 'uhrzeit', 'time',
-      'kassen', 'kasse', 'bon', 'beleg', 'nr.', 'nr ', 'id:', 'uid',
-      'tel', 'telefon', 'phone', 'fax',
-      'iban', 'bic', 'swift',
-      'kreditkarte', 'credit-card', 'mastercard', 'visa',
-      'rest', 'wechselgeld', 'difference', 'difference due',
-      'geld-zurück', 'cashback', 'coupon', 'gutschein',
-    ];
-    for (final j in junk) {
-      if (l == j || l.startsWith('$j ') || l.startsWith('$j:') ||
-          l.startsWith('$j.') || l.contains(' $j ') || l.contains(' $j:')) {
-        return true;
-      }
-    }
-    if (RegExp(r'^[\d\s\-\.]+$').hasMatch(line.trim())) return true;
-    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*€?\$?$').hasMatch(line.trim())) return true;
-    return false;
-  }
-
-  static bool isLabelLine(String s) {
-    final l = s.toLowerCase();
-    return l.contains('date') || l.contains('datum') || l.contains('price') ||
-        l.contains('preis') || l.contains('bought') || l.contains('gekauft') ||
-        l.contains('store') || l.contains('kauf') || l.contains('hersteller') ||
-        l.contains('manufacturer') || l.contains('fabricant') || l.contains('fabricante') ||
-        l.contains('total') || l.contains('summe') || l.contains('mwst') ||
-        l.contains('tax') || l.contains('receipt') || l.contains('kassenbon') ||
-        l.contains('subtotal') || l.contains('tva') || l.contains('iva') ||
-        l.contains('recibo') || l.contains('factura');
-  }
-
-  // ── Helpers ────────────────────────────────────────────────────────────
-
-  static String _cleanName(String s) {
-    s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
-    s = s.replaceFirst(RegExp(r'^[\d.\-•\s]+'), '');
-    if (s.length > 40) s = s.substring(0, 40);
-    return s;
-  }
-
-  /// Formatiert reine GROSSBUCHSTABEN-Wörter in Title Case, Abkürzungen bleiben groß.
-  static String _toTitleCase(String s) {
-    const abbrevs = {
-      'usb', 'led', 'tv', 'gb', 'ssd', 'hd', '4k', 'wifi', 'hdmi', 'ram',
-      'cpu', 'gpu', 'tb', 'stk', 'pcs', 'xl', 'xxl', 's', 'm', 'l'
-    };
-    return s.split(RegExp(r'\s+')).map((w) {
-      if (w.isEmpty) return w;
-      final lower = w.toLowerCase();
-      if (abbrevs.contains(lower)) return w.toUpperCase();
-      if (w == w.toUpperCase() && w.length > 1 && RegExp(r'[A-Z]').hasMatch(w)) {
-        return w[0].toUpperCase() + w.substring(1).toLowerCase();
-      }
-      return w;
-    }).join(' ');
+    return products
+        .map((p) => {
+              'name': p.name,
+              'preis': p.price,
+              'hersteller': p.manufacturer,
+            })
+        .toList();
   }
 
   void dispose() {}

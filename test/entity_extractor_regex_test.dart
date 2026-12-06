@@ -75,13 +75,17 @@ void main() {
       expect(extractor.extractMerchant('MEDIAMARK Filiale'), 'MediaMarkt');
     });
 
-    test('nur Kopfzeilen (erste 8 Zeilen) werden geprüft', () {
-      final text = '${List.filled(9, 'Zeile').join('\n')}\nREWE';
-      expect(extractor.extractMerchant(text), isNull);
+    test('nur Kopfzeilen (erste 10 Zeilen) werden geprüft', () {
+      final within = '${List.filled(2, 'Zeile').join('\n')}\nREWE';
+      expect(extractor.extractMerchant(within), 'REWE');
+      final beyond = '${List.filled(10, 'Zeile').join('\n')}\nREWE';
+      // REWE außerhalb der Kopfzeilen wird nicht mehr als Händler erkannt.
+      expect(extractor.extractMerchant(beyond), isNot('REWE'));
     });
 
-    test('unbekannter Händler', () {
-      expect(extractor.extractMerchant('Kleine Bäckerei Meier'), isNull);
+    test('unbekannter Händler: erste saubere Kopfzeile als Fallback', () {
+      expect(extractor.extractMerchant('Kleine Bäckerei Meier'),
+          'Kleine Bäckerei Meier');
     });
   });
 
@@ -92,7 +96,8 @@ void main() {
     });
 
     test('OCR-Verwechslung: 4 statt A, S statt 5', () {
-      expect(extractor.extractManufacturer('S4MSUNG TV'), 'S4MSUNG');
+      // Fuzzy-Treffer liefert die kanonische Marke aus der Liste.
+      expect(extractor.extractManufacturer('S4MSUNG TV'), 'Samsung');
     });
 
     test('kurze Marke nur in Großschreibung', () {

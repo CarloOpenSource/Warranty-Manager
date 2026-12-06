@@ -1,9 +1,49 @@
 /// Regelbasierte Entitätserkennung für OCR-Texte – vollständig offline,
 /// ohne ML-Modelle oder Telemetrie.
 ///
-/// Erkennt Datum, Betrag, Händler (gegen die lokale Händlerliste) und
-/// Hersteller (gegen die lokale Markenliste). Typische OCR-Verwechslungen
-/// (O statt 0, l statt 1 …) werden beim Vergleich toleriert.
+/// Erkennt Händler, Datum, Summe/Preis, Produktkandidaten, Hersteller,
+/// Garantiedauer und Seriennummern. Typische OCR-Verwechslungen
+/// (O statt 0, l statt 1 …) und Trennzeichen-Varianten (1.234,56 / 1,234.56 /
+/// 1'234.56) werden toleriert.
+library;
+
+class ProductCandidate {
+  final String name;
+  final String price;
+  final String manufacturer;
+  final double score;
+
+  const ProductCandidate({
+    required this.name,
+    required this.price,
+    this.manufacturer = '',
+    this.score = 0,
+  });
+}
+
+/// Gesamtergebnis einer Beleg-/Verpackungsanalyse.
+class ReceiptExtraction {
+  final String merchant;
+  final String date;
+  final String total;
+  final List<ProductCandidate> products;
+  final String manufacturer;
+  final int? warrantyMonths;
+  final String serial;
+  final String quality; // good | medium | poor
+
+  const ReceiptExtraction({
+    this.merchant = '',
+    this.date = '',
+    this.total = '',
+    this.products = const [],
+    this.manufacturer = '',
+    this.warrantyMonths,
+    this.serial = '',
+    this.quality = 'poor',
+  });
+}
+
 class EntityExtractorRegex {
   final List<Map<String, dynamic>> stores;
   final List<String> manufacturers;
@@ -13,14 +53,17 @@ class EntityExtractorRegex {
     this.manufacturers = const [],
   });
 
+  // ── Muster ────────────────────────────────────────────────────────────
+
   static final RegExp _dateDmy = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
-  static final RegExp _dateIso = RegExp(r'(\d{4})-(\d{2})-(\d{2})');
+  static final RegExp _dateIso = RegExp(r'(\d{4})-(\d{1,2})-(\d{1,2})');
+  static final RegExp _dateCompact = RegExp(r'\b(\d{2})(\d{2})(\d{4})\b');
   static final RegExp _dateLoose =
       RegExp(r'[0-9OolISBZG]{1,2}[./-][0-9OolISBZG]{1,2}[./-][0-9OolISBZG]{2,4}');
-  static final RegExp _amount = RegExp(r'(\d{1,6}[.,]\d{2})');
-  static final RegExp _amountWithCurrency =
-      RegExp(r'(?:€|CHF|\$|EUR|USD)\s*(\d{1,6}[.,]\d{2})|(\d{1,6}[.,]\d{2})\s*(?:€|CHF|EUR|\$|USD)',
-          caseSensitive: false);
+  static final RegExp _amount = RegExp(
+      r"\d{1,3}(?:[.,'\u2019\s]\d{3})*[.,]\d{2}|\d{1,6}[.,]\d{2}");
+  static final RegExp _priceRegex =
+      RegExp(r'(\d{1,6}[.,]\d{2})');
 
   /// Zeichen, die OCR typischerweise verwechselt (Ziffer → Buchstabe).
   static const Map<String, String> _ocrConfusions = {
@@ -36,36 +79,278 @@ class EntityExtractorRegex {
     '9': 'g',
   };
 
-  /// Normalisiert OCR-Verwechslungen nur für den Vergleich (nie für Anzeige).
-  static String _normalizeOcr(String s) {
+  /// Monatsnamen/-kürzel (de/en/fr/es) über die ersten 3 Buchstaben.
+  static const Map<String, int> _monthPrefixes = {
+    'jan': 1, 'fev': 2, 'feb': 2, 'mar': 3, 'apr': 4, 'abr': 4, 'avr': 4,
+    'mai': 5, 'may': 5, 'jun': 6, 'jul': 7, 'jui': 7, 'aug': 8, 'ago': 8,
+    'sep': 9, 'okt': 10, 'oct': 10, 'nov': 11, 'dez': 12, 'dec': 12,
+    'dic': 12,
+  };
+
+  static const List<String> _dateKeywords = [
+    'datum', 'date', 'kaufdatum', 'kauf', 'bought', 'purchase', 'fecha',
+    'achat', 'bestelldatum', 'order date', 'rechnungsdatum', 'invoice date',
+    'fecha de compra', 'lieferdatum',
+  ];
+
+  static const List<String> _totalKeywords = [
+    'summe', 'gesamt', 'zu zahlen', 'endbetrag', 'total', 'total ttc',
+    'net à payer', 'a payer', 'à payer', 'importe', 'total a pagar',
+    'a pagar', 'amount due', 'grand total', 'balance', 'endtotal',
+    'zwischensumme', 'subtotal', 'sous-total', 'endpreis', 'betrag',
+  ];
+
+  // ── Normalisierung ────────────────────────────────────────────────────
+
+  /// Kleinschreibung, Akzente/Umlaute gefaltet, Whitespace vereinheitlicht.
+  /// Nur für Vergleiche gedacht, nie für die Anzeige.
+  static String fold(String s) {
     final lower = s.toLowerCase();
     final sb = StringBuffer();
     for (final ch in lower.split('')) {
+      switch (ch) {
+        case 'ä':
+          sb.write('a');
+          break;
+        case 'ö':
+          sb.write('o');
+          break;
+        case 'ü':
+          sb.write('u');
+          break;
+        case 'é':
+        case 'è':
+        case 'ê':
+        case 'ë':
+          sb.write('e');
+          break;
+        case 'à':
+        case 'â':
+        case 'á':
+          sb.write('a');
+          break;
+        case 'ç':
+          sb.write('c');
+          break;
+        case 'ñ':
+          sb.write('n');
+          break;
+        case 'í':
+        case 'ì':
+        case 'î':
+          sb.write('i');
+          break;
+        case 'ó':
+        case 'ò':
+        case 'ô':
+          sb.write('o');
+          break;
+        case 'ú':
+        case 'ù':
+        case 'û':
+          sb.write('u');
+          break;
+        case 'ß':
+          sb.write('ss');
+          break;
+        default:
+          sb.write(ch);
+      }
+    }
+    return sb.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  /// Normalisiert OCR-Verwechslungen nur für den Vergleich (nie für Anzeige).
+  static String _normalizeOcr(String s) {
+    final folded = fold(s);
+    final sb = StringBuffer();
+    for (final ch in folded.split('')) {
       sb.write(_ocrConfusions[ch] ?? ch);
     }
     return sb.toString();
   }
 
-  /// Sucht ein Datum. Bevorzugt Zeilen mit explizitem Datums-/Kauf-Hinweis,
-  /// sonst das erste gültige Datum (TT.MM.JJJJ oder JJJJ-MM-TT). OCR-Fehler
-  /// wie „O5.l2.2026" werden korrigiert.
+  /// Normalisiert einen Betrag: 1.234,56 / 1,234.56 / 1'234.56 / 1 234,56
+  /// → 1234.56 (Punkt als Dezimaltrenner).
+  static String normalizeAmount(String raw) {
+    var s = raw
+        .replaceAll(RegExp(r"[\s'\u00A0\u2019]"), '')
+        .replaceAll(RegExp(r'[^\d.,]'), '');
+    if (s.isEmpty) return s;
+    final lastDot = s.lastIndexOf('.');
+    final lastComma = s.lastIndexOf(',');
+    if (lastDot >= 0 && lastComma >= 0) {
+      if (lastDot > lastComma) {
+        s = s.replaceAll(',', ''); // 1,234.56
+      } else {
+        s = s.replaceAll('.', '').replaceAll(',', '.'); // 1.234,56
+      }
+    } else if (lastComma >= 0) {
+      final frac = s.length - lastComma - 1;
+      s = frac == 3 ? s.replaceAll(',', '') : s.replaceAll(',', '.');
+    } else if (lastDot >= 0) {
+      final frac = s.length - lastDot - 1;
+      if (frac == 3) s = s.replaceAll('.', '');
+    }
+    return s;
+  }
+
+  // ── Gesamtanalyse ────────────────────────────────────────────────────
+
+  ReceiptExtraction extract(String text) {
+    if (text.trim().isEmpty) return const ReceiptExtraction();
+
+    final products = extractProducts(text);
+    final merchant = extractMerchant(text) ?? '';
+    final date = extractDate(text) ?? '';
+    final total = extractAmount(text) ?? '';
+    var manufacturer = extractManufacturer(text) ?? '';
+    if (manufacturer.isEmpty && products.isNotEmpty) {
+      final first = products.first.name.split(RegExp(r'\s+')).first;
+      if (first.length >= 3 && RegExp(r'^[A-ZÄÖÜ]').hasMatch(first)) {
+        manufacturer = first;
+      }
+    }
+    final warranty = extractWarrantyMonths(text);
+    final serial = extractSerial(text) ?? '';
+
+    var found = 0;
+    if (merchant.isNotEmpty) found++;
+    if (date.isNotEmpty) found++;
+    if (total.isNotEmpty) found++;
+    if (products.isNotEmpty) found++;
+    final quality = found >= 4
+        ? 'good'
+        : found >= 2
+            ? 'medium'
+            : 'poor';
+
+    return ReceiptExtraction(
+      merchant: merchant,
+      date: date,
+      total: total,
+      products: products,
+      manufacturer: manufacturer,
+      warrantyMonths: warranty,
+      serial: serial,
+      quality: quality,
+    );
+  }
+
+  // ── Händler ──────────────────────────────────────────────────────────
+
+  String? extractMerchant(String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return null;
+    final headLines = lines.take(10).toList();
+    final head = headLines.join(' ').toLowerCase();
+
+    // 1) Whitelist in den Kopfzeilen (längste Variante zuerst).
+    final exact = <MapEntry<String, String>>[];
+    final fuzzy = <MapEntry<String, String>>[];
+    for (final store in stores) {
+      final name = store['name'] as String? ?? '';
+      final variants = (store['variants'] as List?)?.cast<String>() ?? const [];
+      for (final v in variants) {
+        final variant = fold(v);
+        if (variant.isEmpty) continue;
+        if (_containsWord(fold(head), variant)) {
+          exact.add(MapEntry(name, variant));
+        } else if (variant.length >= 5 &&
+            _fuzzyContains(fold(head), variant, 1)) {
+          fuzzy.add(MapEntry(name, variant));
+        }
+      }
+    }
+    final matches = exact.isNotEmpty ? exact : fuzzy;
+    if (matches.isNotEmpty) {
+      matches.sort((a, b) => b.value.length.compareTo(a.value.length));
+      return matches.first.key;
+    }
+
+    // 2) Domain/URL-Zeilen (z. B. amazon.de, mediamarkt.ch).
+    final domainPattern = RegExp(
+        r'(?:www\.)?([a-z0-9\-]{3,})\.(?:de|ch|at|com|net|fr|es|co\.uk|it|nl|be)',
+        caseSensitive: false);
+    for (final line in headLines) {
+      final dm = domainPattern.firstMatch(fold(line));
+      if (dm == null) continue;
+      final domain = dm.group(1)!;
+      for (final store in stores) {
+        final name = fold(store['name'] as String? ?? '');
+        if (name.isEmpty) continue;
+        if (domain.contains(name) || name.contains(domain)) return store['name'] as String;
+      }
+    }
+
+    // 3) Rechtsform in den Kopfzeilen.
+    for (final line in headLines) {
+      if (_hasLegalForm(fold(line))) {
+        return _cleanMerchant(line);
+      }
+    }
+
+    // 4) Erste sinnvolle Kopfzeile.
+    for (final line in headLines) {
+      final l = fold(line);
+      if (l.length < 3) continue;
+      if (RegExp(r'^\d').hasMatch(l)) continue;
+      if (RegExp(r'\d{4,}').hasMatch(l) && !_hasLegalForm(l)) continue;
+      if (RegExp(r'\d+[.,]\d{2}').hasMatch(l)) continue; // Preise/Summen
+      if (_isSummaryLine(line)) continue;
+      if (_headerJunk.any((j) => l.contains(j))) continue;
+      if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(l)) continue;
+      if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) continue;
+      if (!RegExp(r'[a-z]{3,}').hasMatch(l)) continue;
+      return _cleanMerchant(line);
+    }
+    return null;
+  }
+
+  static const Set<String> _headerJunk = {
+    'kassenbon', 'quittung', 'rechnung', 'beleg', 'filiale', 'willkommen',
+    'welcome', 'bienvenue', 'bienvenido', 'receipt', 'invoice', 'ticket',
+    'kunde', 'customer', 'client', 'cliente', 'tel', 'telefon', 'phone',
+    'fax', 'adresse', 'address', 'direccion', 'ust-id', 'uid', 'mwst',
+    'postfach', 'service', 'hotline',
+  };
+
+  static bool _hasLegalForm(String lower) {
+    // Rechtsformen nur als eigenständige Wörter, nicht als Teilstring
+    // (sonst würde z. B. "Samsung" als "SA" erkannt).
+    return RegExp(
+            r'(^|[\s.,(])(gmbh|ag|kg|ohg|gbr|ltd|llc|inc|plc|corp|sa|sarl|sas|sl|s\.l\.|bv|nv|spa|srl|s\.a\.|ltda|e\.k\.|ek)([\s.,)]|$)')
+        .hasMatch(lower);
+  }
+
+  static String _cleanMerchant(String s) {
+    var v = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final ci = v.indexOf(RegExp(r'[:：]'));
+    if (ci != -1 && ci < v.length - 1) v = v.substring(ci + 1).trim();
+    if (v.length > 30) v = v.substring(0, 30).trim();
+    return v;
+  }
+
+  // ── Datum ────────────────────────────────────────────────────────────
+
   String? extractDate(String text) {
+    final lines = text.split(RegExp(r'\r?\n'));
     String? fallback;
-    for (final rawLine in text.split(RegExp(r'\r?\n'))) {
+    for (final rawLine in lines) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
-      final lower = line.toLowerCase();
-      final isDateLine = lower.contains('datum') ||
-          lower.contains('date') ||
-          lower.contains('kauf') ||
-          lower.contains('bought') ||
-          lower.contains('purchase') ||
-          lower.contains('fecha') ||
-          lower.contains('achat');
+      final lower = fold(line);
+      final hasKeyword =
+          _dateKeywords.any((k) => lower.contains(fold(k)));
 
       final candidate = _findDateInLine(line);
-      if (candidate != null) {
-        if (isDateLine) return candidate;
+      if (candidate == null) continue;
+      if (_isPlausibleDate(candidate)) {
+        if (hasKeyword) return candidate;
         fallback ??= candidate;
       }
     }
@@ -73,15 +358,34 @@ class EntityExtractorRegex {
   }
 
   static String? _findDateInLine(String line) {
+    // ISO: 2026-12-05 / 2026.12.05
     final iso = _dateIso.firstMatch(line);
     if (iso != null) {
-      return '${iso.group(3)}.${iso.group(2)}.${iso.group(1)}';
+      return _formatDate(iso.group(3)!, iso.group(2)!, iso.group(1)!);
     }
+
+    // Monatsnamen: "5 de diciembre de 2026", "5 déc. 2026", "Dec 5, 2026"
+    final named = _findNamedDate(line);
+    if (named != null) return named;
+
+    // TT.MM.JJJJ
     final m = _dateDmy.firstMatch(line);
     if (m != null) {
       return _formatDate(m.group(1)!, m.group(2)!, m.group(3)!);
     }
-    // Zweiter Versuch mit OCR-Korrektur (O→0, l→1 …).
+
+    // Kompakt: 05122026 (nur bei 8 Ziffern mit plausiblen Werten)
+    final compact = _dateCompact.firstMatch(line);
+    if (compact != null) {
+      final d = int.tryParse(compact.group(1)!) ?? 0;
+      final mo = int.tryParse(compact.group(2)!) ?? 0;
+      final y = int.tryParse(compact.group(3)!) ?? 0;
+      if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= 2000) {
+        return _formatDate(compact.group(1)!, compact.group(2)!, compact.group(3)!);
+      }
+    }
+
+    // OCR-korrigierter Versuch (O→0, l→1 …)
     final loose = _dateLoose.firstMatch(line);
     if (loose != null) {
       final fixed = loose
@@ -104,28 +408,93 @@ class EntityExtractorRegex {
     return null;
   }
 
+  static String? _findNamedDate(String line) {
+    final folded = fold(line);
+    // Tag Monat Jahr
+    final dmy = RegExp(
+            r'(\d{1,2})[.\s]*(?:de|del|of|er|\.)?\s*([a-z]{3,12})\.?,?\s*(?:de\s+|del\s+|of\s+)?(\d{2,4})')
+        .allMatches(folded);
+    for (final m in dmy) {
+      final month = _monthPrefixes[m.group(2)!.substring(0, 3)];
+      if (month != null) {
+        return _formatDate(m.group(1)!, '$month', m.group(3)!);
+      }
+    }
+    // Monat Tag Jahr (US)
+    final mdy = RegExp(r'([a-z]{3,12})\.?\s+(\d{1,2}),?\s+(\d{4})')
+        .allMatches(folded);
+    for (final m in mdy) {
+      final month = _monthPrefixes[m.group(1)!.substring(0, 3)];
+      if (month != null) {
+        return _formatDate(m.group(2)!, '$month', m.group(3)!);
+      }
+    }
+    return null;
+  }
+
+  static bool _isPlausibleDate(String ddMMyyyy) {
+    final parts = ddMMyyyy.split('.');
+    if (parts.length != 3) return false;
+    final d = int.tryParse(parts[0]) ?? 0;
+    final m = int.tryParse(parts[1]) ?? 0;
+    final y = int.tryParse(parts[2]) ?? 0;
+    if (d < 1 || d > 31 || m < 1 || m > 12) return false;
+    final now = DateTime.now();
+    if (y > now.year) return false;
+    if (y < now.year - 15) return false;
+    return true;
+  }
+
   static String _formatDate(String d, String mo, String y) {
     final dd = d.padLeft(2, '0');
     final mm = mo.padLeft(2, '0');
-    final yy = y.length == 2 ? '20$y' : y;
+    final yy = y.length == 2 ? '20$y' : y.padLeft(4, '0');
     return '$dd.$mm.$yy';
   }
 
-  /// Sucht den Betrag. Bevorzugt Beträge mit Währungssymbol, sonst den
-  /// größten Dezimalwert (üblicherweise die Endsumme auf Belegen).
+  // ── Betrag / Summe ───────────────────────────────────────────────────
+
   String? extractAmount(String text) {
-    final withCurrency = <String>[];
-    for (final m in _amountWithCurrency.allMatches(text)) {
-      final v = (m.group(1) ?? m.group(2))!;
-      withCurrency.add(v.replaceAll(',', '.'));
+    final lines = text.split(RegExp(r'\r?\n'));
+
+    // 1) Summenzeilen über Schlüsselwörter.
+    final totalValues = <String>[];
+    for (final line in lines) {
+      final lower = fold(line);
+      if (!_totalKeywords.any((k) => lower.contains(fold(k)))) continue;
+      for (final m in _amount.allMatches(line)) {
+        final v = normalizeAmount(m.group(0)!);
+        if (v.isNotEmpty) totalValues.add(v);
+      }
     }
-    if (withCurrency.isNotEmpty) {
-      return _largest(withCurrency);
+    if (totalValues.isNotEmpty) {
+      return _largest(totalValues);
     }
 
+    // 2) Beträge mit Währungssymbol.
+    final withCurrency = <String>[];
+    for (final m in _amount.allMatches(text)) {
+      final raw = m.group(0)!;
+      final start = m.start;
+      final end = m.end;
+      final around = text
+          .substring((start - 3).clamp(0, text.length),
+              (end + 3).clamp(0, text.length))
+          .toLowerCase();
+      if (around.contains('€') ||
+          around.contains('chf') ||
+          around.contains('eur') ||
+          around.contains(r'$') ||
+          around.contains('£')) {
+        withCurrency.add(normalizeAmount(raw));
+      }
+    }
+    if (withCurrency.isNotEmpty) return _largest(withCurrency);
+
+    // 3) Größter Dezimalwert.
     final all = <String>[];
     for (final m in _amount.allMatches(text)) {
-      all.add(m.group(1)!.replaceAll(',', '.'));
+      all.add(normalizeAmount(m.group(0)!));
     }
     return all.isEmpty ? null : _largest(all);
   }
@@ -143,85 +512,324 @@ class EntityExtractorRegex {
     return bestStr;
   }
 
-  /// Erkennt den Händler. Nur die obersten Zeilen werden geprüft, da der
-  /// Händlername auf Belegen immer im Kopf steht (verhindert Treffer aus
-  /// dem Fließtext, z. B. „Total" in der Summenzeile).
-  String? extractMerchant(String text) {
-    final head = text
-        .split(RegExp(r'\r?\n'))
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .take(8)
-        .join(' ')
-        .toLowerCase();
-    if (head.isEmpty) return null;
+  // ── Hersteller ──────────────────────────────────────────────────────
 
-    // 1) Exakter/Wortgrenzen-Treffer, längste Variante zuerst.
-    final exact = <MapEntry<String, String>>[];
-    final fuzzy = <MapEntry<String, String>>[];
-    for (final store in stores) {
-      final name = store['name'] as String? ?? '';
-      final variants = (store['variants'] as List?)?.cast<String>() ?? const [];
-      for (final v in variants) {
-        final variant = v.toLowerCase().trim();
-        if (variant.isEmpty) continue;
-        if (_containsWord(head, variant)) {
-          exact.add(MapEntry(name, variant));
-        } else if (variant.length >= 5 && _fuzzyContains(head, variant, 1)) {
-          fuzzy.add(MapEntry(name, variant));
-        }
-      }
-    }
-    final matches = exact.isNotEmpty ? exact : fuzzy;
-    if (matches.isEmpty) return null;
-    matches.sort((a, b) => b.value.length.compareTo(a.value.length));
-    return matches.first.key;
-  }
-
-  /// Erkennt einen bekannten Hersteller (Marke) im Text.
   String? extractManufacturer(String text) {
     final normalizedText = _normalizeOcr(text);
     for (final man in manufacturers) {
       final m = man.toLowerCase().trim();
       if (m.isEmpty) continue;
-      // Sehr kurze Marken (z. B. „LG") nur in exakter Großschreibung suchen.
+      final String canonical =
+          m.length <= 2 ? man.toUpperCase() : man[0].toUpperCase() + man.substring(1);
+
+      // Wortgrenzen-Suche im Originaltext (erhält die Original-Schreibweise).
       final RegExp re;
       if (m.length <= 2) {
         re = RegExp(
-            '(^|[^A-Za-z])(${RegExp.escape(man.toUpperCase())})([^A-Za-z]|\$)');
+            '(^|[^A-Za-z])(${RegExp.escape(canonical)})([^A-Za-z]|\$)');
       } else {
         re = RegExp(
-            '(^|[^a-z0-9äöüéèàçñ])(${RegExp.escape(m)})([^a-z0-9äöüéèàçñ]|\$)',
+            '(^|[^a-z0-9])(${RegExp.escape(m)})([^a-z0-9]|\$)',
             caseSensitive: false);
       }
       final match = re.firstMatch(text);
       if (match != null) {
-        // Originalschreibweise aus dem Text zurückgeben (z. B. „Samsung").
         return match.group(2);
       }
       // Toleranter Vergleich mit OCR-Verwechslungen (nur längere Marken).
       if (m.length >= 4 && _containsWord(normalizedText, _normalizeOcr(m))) {
-        for (final line in text.split(RegExp(r'\r?\n'))) {
-          final idx = _normalizeOcr(line).indexOf(_normalizeOcr(m));
-          if (idx >= 0 && idx + m.length <= line.length) {
-            return line.substring(idx, idx + m.length);
-          }
-        }
-        return man[0].toUpperCase() + man.substring(1);
+        return canonical;
       }
     }
     return null;
   }
 
-  /// Wortgrenzen-Match ohne Lookbehind (web-kompatibel).
+  // ── Produkte ────────────────────────────────────────────────────────
+
+  List<ProductCandidate> extractProducts(String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+
+    final candidates = <ProductCandidate>[];
+    final seen = <String>{};
+    String? pendingName;
+
+    void add(String rawName, String rawPrice) {
+      var name = rawName
+          .replaceFirst(
+              RegExp(
+                  r'^(name|produkt|product|artikel|item|bezeichnung|descripcion|description)\s*[:：]?\s*',
+                  caseSensitive: false),
+              '')
+          .replaceAll(RegExp(r'\b\d+\s*[xX*]\s*\d+[.,]\d{2}\b'), '')
+          .replaceAll(RegExp(r'\b\d+\s*[xX*]\b'), '')
+          .replaceAll(RegExp(r'\b\d+\s*(stk|st\.|pcs|pièces|piezas|ud\.?)\b',
+              caseSensitive: false), '')
+          .replaceAll(RegExp(r'\b(EAN|SKU|Art\.?-?Nr\.?)\s*[:#]?\s*\d+\b',
+              caseSensitive: false), '')
+          .replaceAll(RegExp(r'^\d{5,}\s+'), '')
+          .replaceAll(RegExp(r'^[\d.\-•*#\s]+'), '')
+          .trim();
+      if (name.length <= 1) return;
+
+      final letters =
+          name.replaceAll(RegExp(r'[^A-Za-zÀ-ÿ]'), '').length;
+      if (letters < 3) return;
+
+      final lower = fold(name);
+      if (_hasLegalForm(lower)) return;
+      if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(lower)) {
+        return;
+      }
+      if (_productExcludes.any((w) => lower.contains(w))) return;
+
+      final price = normalizeAmount(rawPrice);
+      final key = '$lower|$price';
+      if (seen.contains(key)) return;
+      seen.add(key);
+
+      String man = '';
+      for (final brand in manufacturers) {
+        final b = fold(brand);
+        if (b.length <= 2
+            ? name.contains(brand.toUpperCase())
+            : _containsWord(lower, b)) {
+          man = brand[0].toUpperCase() + brand.substring(1);
+          break;
+        }
+      }
+
+      // Ranking: Marke, Modell-Token, Preis, Länge.
+      var score = 0.0;
+      if (man.isNotEmpty) score += 0.4;
+      if (RegExp(r'[A-Za-z]{2,}[\-]?\d{2,}[A-Za-z0-9]*').hasMatch(name)) {
+        score += 0.2;
+      }
+      final priceVal = double.tryParse(price) ?? 0;
+      score += (priceVal / 1000).clamp(0.0, 0.2);
+      score += (name.length / 60).clamp(0.0, 0.2);
+
+      candidates.add(ProductCandidate(
+        name: name,
+        price: price,
+        manufacturer: man,
+        score: score,
+      ));
+    }
+
+    for (final line in lines) {
+      if (_dateDmy.hasMatch(line) || _dateIso.hasMatch(line)) {
+        pendingName = null;
+        continue;
+      }
+      final matches = _priceRegex.allMatches(line).toList();
+
+      // Reine Preiszeile (z. B. "899,00"): Name aus der Vorzeile.
+      if (matches.length == 1 && _isPurePriceLine(line)) {
+        if (pendingName != null) {
+          add(pendingName, matches.first.group(1)!);
+          pendingName = null;
+        }
+        continue;
+      }
+
+      if (_isNonProductLine(line) || _isSummaryLine(line)) {
+        pendingName = null;
+        continue;
+      }
+
+      if (matches.isEmpty) {
+        if (_looksLikeProductText(line)) pendingName = line;
+        continue;
+      }
+
+      // Preis am Zeilenende ist der Zeilensumme am nächsten.
+      final price = matches.last.group(1)!;
+      final before = line.substring(0, matches.first.start).trim();
+      if (before.isEmpty) {
+        if (pendingName != null) {
+          add(pendingName, price);
+          pendingName = null;
+        }
+      } else {
+        add(before, price);
+        pendingName = null;
+      }
+    }
+
+    candidates.sort((a, b) => b.score.compareTo(a.score));
+    return candidates;
+  }
+
+  static const List<String> _productExcludes = [
+    'summe', 'total', 'gesamt', 'mwst', 'ust', 'tax', 'steuer', 'tva', 'iva',
+    'bar', 'karte', 'card', 'cash', 'rückgeld', 'wechselgeld', 'change',
+    'monnaie', 'cambio', 'karte', 'visa', 'mastercard', 'maestro', 'ec-',
+    'rabatt', 'discount', 'remise', 'descuento', 'pfand', 'deposit',
+    'gutschein', 'coupon', 'kassenbon', 'beleg', 'receipt', 'ticket',
+    'rechnung', 'invoice', 'factura', 'datum', 'date', 'fecha', 'uhrzeit',
+    'heure', 'hora', 'filiale', 'tel', 'telefon', 'phone', 'iban', 'uid',
+    'trinkgeld', 'tip', 'danke', 'merci', 'gracias', 'thank you',
+  ];
+
+  /// Zeile besteht (nahezu) nur aus einem Preis.
+  static bool _isPurePriceLine(String line) {
+    return RegExp(r'^[^\w]{0,3}\d{1,6}[.,]\d{2}\s*[€$]?\s*[A-Za-z*%]{0,3}$')
+        .hasMatch(line.trim());
+  }
+
+  /// Typische Summen-/Zahlungszeilen, die nie ein Produkt sind.
+  static bool _isSummaryLine(String line) {
+    final lower = fold(line);
+    const words = [
+      'total', 'summe', 'zwischensumme', 'subtotal', 'sous-total', 'mwst',
+      'ust', 'tax', 'tva', 'iva', 'gegeben', 'zahlung', 'payment', 'bezahlt',
+      'paid', 'rückgeld', 'wechselgeld', 'change', 'monnaie', 'cambio',
+      'bar', 'karte', 'card', 'visa', 'mastercard', 'maestro', 'ec-karte',
+      'rabatt', 'discount', 'remise', 'descuento', 'gutschein', 'coupon',
+      'pfand', 'deposit', 'netto', 'brutto', 'gratis', 'free', 'kassenbon',
+      'beleg', 'rechnung', 'receipt', 'invoice', 'quittung', 'datum', 'date',
+      'uhrzeit', 'time', 'kasse', 'kassen', 'uid', 'tse', 'signatur',
+      'seriennummer', 'terminal', 'transaktion', 'transaction',
+      'authorization', 'genehmigung', 'kartenzahlung', 'trinkgeld', 'tip',
+      'kunde', 'customer', 'filiale', 'danke', 'merci', 'gracias',
+      'thank you', 'auf wiedersehen', 'a bientot', 'hasta luego',
+    ];
+    return words.any((w) {
+      final fw = fold(w);
+      return lower == fw ||
+          lower.startsWith('$fw ') ||
+          lower.startsWith('$fw:') ||
+          lower.startsWith('$fw.') ||
+          lower.contains(' $fw ') ||
+          lower.contains(' $fw:');
+    });
+  }
+
+  /// Nicht-Produkt-Zeilen (Zahlung, Steuer, Metadaten).
+  static bool _isNonProductLine(String line) {
+    final l = fold(line);
+    const junk = [
+      'total', 'summe', 'zwischensumme', 'subtotal', 'mwst', 'ust', 'ust-id',
+      'tax', 'bar', 'karte', 'card', 'cash', 'rückgeld', 'change', 'wechselgeld',
+      'rabatt', 'discount', 'pfand', 'deposit', 'datum', 'date', 'uhrzeit',
+      'time', 'kassen', 'kasse', 'bon', 'beleg', 'nr.', 'nr ', 'id:', 'uid',
+      'tel', 'telefon', 'phone', 'fax', 'iban', 'bic', 'swift', 'kreditkarte',
+      'credit-card', 'mastercard', 'visa', 'rest', 'difference',
+      'geld-zurück', 'cashback', 'coupon', 'gutschein',
+    ];
+    for (final j in junk) {
+      if (l == j ||
+          l.startsWith('$j ') ||
+          l.startsWith('$j:') ||
+          l.startsWith('$j.') ||
+          l.contains(' $j ') ||
+          l.contains(' $j:')) {
+        return true;
+      }
+    }
+    if (RegExp(r'^[\d\s\-\.]+$').hasMatch(line.trim())) return true;
+    if (RegExp(r'^\d{1,6}[.,]\d{2}\s*€?\$?$').hasMatch(line.trim())) return true;
+    return false;
+  }
+
+  static bool isLabelLine(String s) {
+    final l = fold(s);
+    return l.contains('date') ||
+        l.contains('datum') ||
+        l.contains('price') ||
+        l.contains('preis') ||
+        l.contains('bought') ||
+        l.contains('gekauft') ||
+        l.contains('store') ||
+        l.contains('kauf') ||
+        l.contains('hersteller') ||
+        l.contains('manufacturer') ||
+        l.contains('fabricant') ||
+        l.contains('fabricante') ||
+        l.contains('total') ||
+        l.contains('summe') ||
+        l.contains('mwst') ||
+        l.contains('tax') ||
+        l.contains('receipt') ||
+        l.contains('kassenbon') ||
+        l.contains('subtotal') ||
+        l.contains('tva') ||
+        l.contains('iva') ||
+        l.contains('recibo') ||
+        l.contains('factura');
+  }
+
+  /// Sieht wie eine Produktbezeichnung aus (kein Müll, kein Datum, kein Preis).
+  static bool _looksLikeProductText(String line) {
+    final l = line.trim();
+    if (l.length < 3 || l.length > 60) return false;
+    if (_priceRegex.hasMatch(l)) return false;
+    if (isLabelLine(l)) return false;
+    if (RegExp(r'^[\d\s\-\.*#/:]+$').hasMatch(l)) return false;
+    if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) return false;
+    final letters = l.replaceAll(RegExp(r'[^A-Za-zÀ-ÿ]'), '').length;
+    return letters >= 3;
+  }
+
+  // ── Garantiedauer ───────────────────────────────────────────────────
+
+  /// Erkennt „2 Jahre Garantie", „24 Monate", „2 years warranty",
+  /// „garantie 2 ans", „garantía 2 años" → Monate. Nur bei eindeutigem
+  /// Garantie-Kontext.
+  int? extractWarrantyMonths(String text) {
+    final lower = fold(text);
+    final hasWarrantyWord = RegExp(
+            r'garant|warrant|gewahrleistung|gwarantie|warranty')
+        .hasMatch(lower);
+    if (!hasWarrantyWord) return null;
+
+    final months = RegExp(r'(\d{1,3})\s*(monat|monate|months?|mois|meses|mes)\b')
+        .firstMatch(lower);
+    if (months != null) {
+      final v = int.tryParse(months.group(1)!);
+      if (v != null && v > 0 && v <= 120) return v;
+    }
+    final years =
+        RegExp(r'(\d{1,2})\s*(jahr|jahre|years?|ans?|años?|ano)\b')
+            .firstMatch(lower);
+    if (years != null) {
+      final v = int.tryParse(years.group(1)!);
+      if (v != null && v > 0 && v <= 10) return v * 12;
+    }
+    return null;
+  }
+
+  // ── Seriennummer / Modell ──────────────────────────────────────────
+
+  String? extractSerial(String text) {
+    final patterns = [
+      RegExp(
+          r'(?:S/?N|SN|Seriennummer|Serial(?: ?(?:No|Number|Nr))?|N[°º] de s[ée]rie|N[º°] de serie)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{4,})',
+          caseSensitive: false),
+      RegExp(r'(?:Modell|Model|Mod[eè]le|Modelo)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{2,})',
+          caseSensitive: false),
+      RegExp(r'(?:Art\.?-?Nr\.?|Artikelnummer)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{2,})',
+          caseSensitive: false),
+    ];
+    for (final p in patterns) {
+      final m = p.firstMatch(text);
+      if (m != null) return m.group(1);
+    }
+    return null;
+  }
+
+  // ── Wort-Vergleich ─────────────────────────────────────────────────
+
   static bool _containsWord(String haystack, String needle) {
-    final pattern =
-        RegExp('(^|[^a-z0-9äöüéèàçñ])${RegExp.escape(needle)}([^a-z0-9äöüéèàçñ]|\$)');
+    final pattern = RegExp(
+        '(^|[^a-z0-9])${RegExp.escape(needle)}([^a-z0-9]|\$)');
     return pattern.hasMatch(haystack);
   }
 
-  /// Toleranter Wortvergleich: erlaubt bis zu [maxDistance] Zeichenfehler.
-  /// Nur für kurze Kopfzeilen gedacht (Performance).
   static bool _fuzzyContains(String haystack, String needle, int maxDistance) {
     final words = haystack.split(RegExp(r'\s+'));
     for (final w in words) {
@@ -245,7 +853,7 @@ class EntityExtractorRegex {
         curr[j + 1] = [
           prev[j + 1] + 1,
           curr[j] + 1,
-          prev[j] + cost
+          prev[j] + cost,
         ].reduce((x, y) => x < y ? x : y);
         if (curr[j + 1] < rowMin) rowMin = curr[j + 1];
       }

@@ -663,6 +663,15 @@ class _AddScreenState extends State<AddScreen> {
             }
           } catch (_) {}
         }
+        final garantieMonate = g['garantieMonate'] ?? '';
+        if (garantieMonate.isNotEmpty) {
+          final monate = int.tryParse(garantieMonate);
+          if (monate != null && monate > 0) {
+            _istEigeneGarantieSelected = true;
+            _eigeneGarantieEinheit = 'Monate';
+            _eigeneGarantieController.text = monate.toString();
+          }
+        }
       });
     } catch (e) {
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
@@ -711,6 +720,7 @@ class _AddScreenState extends State<AddScreen> {
       'woGekauft': parsed['woGekauft'] ?? '',
       'kaufDatum': parsed['kaufDatum'] ?? '',
       'kategorie': parsed['kategorie'] ?? '',
+      'garantieMonate': parsed['garantieMonate'] ?? '',
     };
     final selected = baseFields.entries
         .where((e) => e.value.isNotEmpty)
@@ -732,6 +742,8 @@ class _AddScreenState extends State<AddScreen> {
           return getText(lang, 'buy_date');
         case 'kategorie':
           return getText(lang, 'category');
+        case 'garantieMonate':
+          return getText(lang, 'warranty_duration');
       }
       return key;
     }

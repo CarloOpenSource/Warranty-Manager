@@ -30,8 +30,7 @@ void main() {
           'MediaMarkt');
       expect(extractor.extractMerchant('REWE Markt GmbH'), 'REWE');
       // Summenzeile darf keinen falschen Händler liefern
-      expect(extractor.extractMerchant('Kassenbon\nnoch was\nTotal 12,99'),
-          isNull);
+      expect(extractor.extractMerchant('Kassenbon\nTotal 12,99'), isNull);
     });
 
     test('erkennt Hersteller in Originalschreibweise', () {
