@@ -398,10 +398,9 @@ packages:
   flutter_paddle_ocr_v5:
     dependency: "direct main"
     description:
-      name: flutter_paddle_ocr_v5
-      sha256: aaa1d8ce28c6faf78c55e8161d455a698a347c32a062bf844b0d70e22e4244f7
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/flutter_paddle_ocr_v5"
+      relative: true
+    source: path
     version: "0.0.3"
   flutter_plugin_android_lifecycle:
     dependency: transitive

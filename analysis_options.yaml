@@ -17,6 +17,7 @@ analyzer:
     - macos/**
     - linux/**
     - device_calendar/**
+    - packages/**
   errors:
     deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml

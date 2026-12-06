@@ -1,0 +1,44 @@
+name: 16 KB compatibility
+
+# Prüft bei jedem Push, ob alle nativen Bibliotheken der APK 16-KB-Seiten-
+# kompatibel sind. Fehlt der Linker-Flag im vendorten PaddleOCR-Plugin,
+# wird er automatisch ergänzt (und als Warnung gemeldet).
+
+on:
+  push:
+    branches: [Dev, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: 16-KB-Linker-Flag sicherstellen (auto-fix)
+        id: ensure
+        run: |
+          FILE=packages/flutter_paddle_ocr_v5/android/src/main/cpp/CMakeLists.txt
+          if ! grep -q "max-page-size=16384" "$FILE"; then
+            sed -i 's|CMAKE_SHARED_LINKER_FLAGS} -Wl,--gc-sections|CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,--gc-sections|' "$FILE"
+            echo "patched=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::16-KB-Linker-Flag fehlte im vendorten Plugin und wurde automatisch ergänzt. Bitte committen."
+          else
+            echo "patched=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Abhängigkeiten laden
+        run: flutter pub get
+
+      - name: Debug-APK bauen (arm64, ohne Signatur-Secrets)
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: 16-KB-Check
+        run: dart run tool/check_16kb.dart build/app/outputs/flutter-apk/app-debug.apk

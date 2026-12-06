@@ -152,3 +152,6 @@ flutter_launcher_icons:
 # verlangt ^0.11.0. Override sorgt für eine konsistente, aktuelle Version.
 dependency_overrides:
   timezone: ^0.11.0
+  # Lokale Kopie mit 16-KB-Seiten-Linking (siehe packages/flutter_paddle_ocr_v5).
+  flutter_paddle_ocr_v5:
+    path: packages/flutter_paddle_ocr_v5
