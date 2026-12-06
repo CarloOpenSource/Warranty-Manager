@@ -13,6 +13,7 @@ import 'package:garantiemanager/Manual/tutorial.dart';
 import 'dart:convert';
 import '../Services/calendar_service.dart';
 import 'package:garantiemanager/Screens/edit_screen.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import '../Services/Helpers/app_design.dart';
@@ -675,6 +676,23 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
+  /// Teilt den Debug-Export der letzten OCR-Analyse (nur Debug-Builds).
+  Future<void> _shareOcrDebug() async {
+    final dir = OcrService.lastDebugDir;
+    if (dir == null) return;
+    try {
+      final files = Directory(dir)
+          .listSync()
+          .whereType<File>()
+          .map((f) => XFile(f.path))
+          .toList();
+      if (files.isEmpty) return;
+      await SharePlus.instance.share(
+        ShareParams(files: files, subject: 'OCR Debug'),
+      );
+    } catch (_) {}
+  }
+
   /// Zeigt die erkannten Daten zur Prüfung an.
   /// Rückgabe: `null` = nicht übernehmen, `'retry'` = erneut analysieren,
   /// `Map<String,String>` = ausgewählte Felder übernehmen.
@@ -818,6 +836,16 @@ class _AddScreenState extends State<AddScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      // Nur Debug: Zwischenbilder/Rohtext/Score als Diagnose teilen.
+                      if (kDebugMode && OcrService.lastDebugDir != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _shareOcrDebug,
+                            icon: const Icon(Icons.share, size: 16),
+                            label: Text(getText(lang, 'ocr_share_debug')),
+                          ),
                         ),
                     ],
                   ),

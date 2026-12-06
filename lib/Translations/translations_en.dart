@@ -469,6 +469,7 @@ const Map<String, String> translationsEn = {
   'ocr_retry': 'Analyze again',
   'ocr_raw_text': 'Recognized text',
   'ocr_low_quality_hint': 'Little text detected. Please take a sharper, straight photo.',
+  'ocr_share_debug': 'Share diagnostics',
   'ocr_no_text': 'No text recognized.',
   'ocr_apply': 'Apply',
   'ocr_select_region': 'Select region',

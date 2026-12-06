@@ -7,6 +7,7 @@ import 'package:path/path.dart' as path;
 import 'package:image/image.dart' as img;
 import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'entity_extractor_regex.dart';
+import 'ocr_debug.dart';
 
 /// Offline OCR Service (on-device, via Tesseract).
 /// No network calls are made – all recognition runs locally.
@@ -189,18 +190,36 @@ class OcrService {
   /// Runs OCR on the given image path and returns the recognized text.
   /// Probiert mehrere Varianten (binarisiert, Graustufen, Original) und
   /// PSM-Modi durch und nimmt das Ergebnis mit dem meisten Text.
+  /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
+  static String? lastDebugDir;
+
   Future<String> recognizeText(String imagePath,
       {String language = 'deu'}) async {
     await _ensureTessdataCurrent();
+    final debug = await OcrDebugSession.create();
+    if (debug != null) lastDebugDir = debug.directory.path;
+    final totalStopwatch = Stopwatch()..start();
     final variants = await _prepareVariants(imagePath);
+    if (debug != null) {
+      await debug.log('source=$imagePath language=$language '
+          'variants=${variants.length}');
+      for (final v in variants) {
+        try {
+          await debug.saveBytes(
+              'variant_${path.basenameWithoutExtension(v)}',
+              await File(v).readAsBytes());
+        } catch (_) {}
+      }
+    }
     String best = '';
     Object? lastError;
 
-    Future<void> run(String path, String psm, String lang) async {
-      if (path.isEmpty) return;
+    Future<void> run(String filePath, String psm, String lang) async {
+      if (filePath.isEmpty) return;
+      final sw = Stopwatch()..start();
       try {
         final result = await FlutterTesseractOcr.extractText(
-          path,
+          filePath,
           language: lang,
           args: {
             'preserve_interword_spaces': '1',
@@ -212,8 +231,18 @@ class OcrService {
         if (result.trim().length > best.trim().length) {
           best = result;
         }
+        await debug?.logVariant(
+          variant: filePath == imagePath ? 'original' : path.basename(filePath),
+          psm: psm,
+          language: lang,
+          durationMs: sw.elapsedMilliseconds,
+          score: result.trim().length.toDouble(),
+          text: result,
+        );
       } catch (e) {
         lastError = e;
+        await debug?.log(
+            'ERROR variant=$filePath psm=$psm lang=$lang error=$e');
       }
     }
 
@@ -238,8 +267,12 @@ class OcrService {
     // Wenn die Erkennung technisch fehlschlägt (z. B. fehlende Sprachdaten),
     // den Fehler weitergeben, statt "kein Text erkannt" vorzutäuschen.
     if (best.trim().isEmpty && lastError != null) {
+      await debug?.log('total=${totalStopwatch.elapsedMilliseconds}ms '
+          'RESULT=error error=$lastError');
       throw Exception('OCR failed: $lastError');
     }
+    await debug?.log('total=${totalStopwatch.elapsedMilliseconds}ms '
+        'RESULT=ok chars=${best.length}');
     return best;
   }
 

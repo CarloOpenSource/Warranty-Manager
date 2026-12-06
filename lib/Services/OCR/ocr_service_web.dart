@@ -11,6 +11,9 @@ class OcrService {
 
   static String tessLanguageFor(String languageCode) => 'eng';
 
+  /// Nur Debug-Builds: Pfad des letzten OCR-Diagnose-Exports.
+  static String? lastDebugDir;
+
   Future<String> prepareImage(String sourcePath) async => sourcePath;
   Future<String> recognizeText(String imagePath,
           {String language = 'deu'}) async =>
