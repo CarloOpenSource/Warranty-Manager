@@ -395,6 +395,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.8"
+  flutter_paddle_ocr_v5:
+    dependency: "direct main"
+    description:
+      name: flutter_paddle_ocr_v5
+      sha256: aaa1d8ce28c6faf78c55e8161d455a698a347c32a062bf844b0d70e22e4244f7
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.0.3"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:
@@ -411,14 +419,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.9.3"
-  flutter_tesseract_ocr:
-    dependency: "direct main"
-    description:
-      name: flutter_tesseract_ocr
-      sha256: edddf895f1735b78e7efd43121c6ecaf22e6d927e50298140b398081728830aa
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.4.32"
   flutter_test:
     dependency: "direct dev"
     description: flutter

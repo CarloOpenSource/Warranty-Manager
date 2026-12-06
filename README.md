@@ -65,16 +65,17 @@ You don't need to build the app from source!
    
 ## Release bauen
 
-Getrennte Release-APKs pro ABI (ohne x86_64/Emulator):
+Release-APK für arm64 (PaddleOCR liefert auf Android nur arm64-v8a Native-Libs):
 
 ```bash
-flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+flutter build apk --release --target-platform android-arm64
 ```
 
 Die Ergebnisse liegen unter `build/app/outputs/flutter-apk/`:
 
-- `app-arm64-v8a-release.apk` (moderne Geräte)
-- `app-armeabi-v7a-release.apk` (ältere 32-bit-Geräte)
+- `app-release.apk` (arm64-Geräte, OCR voll unterstützt)
+
+Auf 32-bit-Geräten (armeabi-v7a) startet die App, aber OCR ist dort nicht verfügbar, da das PaddleOCR-Plugin nur arm64-v8a paketiert.
 
 
 ## Roadmap

@@ -9,18 +9,11 @@ class OcrService {
   OcrService._();
   static final OcrService instance = OcrService._();
 
-  static String tessLanguageFor(String languageCode) => 'eng';
-
   /// Nur Debug-Builds: Pfad des letzten OCR-Diagnose-Exports.
   static String? lastDebugDir;
 
-  Future<String> prepareImage(String sourcePath) async => sourcePath;
-  Future<String> recognizeText(String imagePath,
-          {String language = 'deu'}) async =>
-      '';
-  Future<String> recognizeRegion(String sourcePath, Rect region,
-          {String language = 'deu'}) async =>
-      '';
+  Future<String> recognizeText(String imagePath) async => '';
+  Future<String> recognizeRegion(String sourcePath, Rect region) async => '';
 
   static Future<Map<String, String>> parseFields(
     String text, {
@@ -33,11 +26,14 @@ class OcrService {
         'hersteller': '',
         'kaufDatum': '',
         'kategorie': '',
+        'garantieMonate': '',
+        'seriennummer': '',
+        'qualitaet': '',
       };
 
   static Future<List<Map<String, String>>> extractCandidates(
           String text) async =>
       [];
 
-  void dispose() {}
+  Future<void> dispose() async {}
 }

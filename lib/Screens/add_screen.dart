@@ -605,16 +605,14 @@ class _AddScreenState extends State<AddScreen> {
         }
         _zeigeLadeOverlay(lang);
         try {
-          text = await OcrService.instance.recognizeRegion(bildPfad, region,
-              language: OcrService.tessLanguageFor(lang));
+          text = await OcrService.instance.recognizeRegion(bildPfad, region);
         } finally {
           _schliesseLadeOverlay();
         }
       } else {
         _zeigeLadeOverlay(lang);
         try {
-          text = await OcrService.instance.recognizeText(bildPfad,
-              language: OcrService.tessLanguageFor(lang));
+          text = await OcrService.instance.recognizeText(bildPfad);
         } finally {
           _schliesseLadeOverlay();
         }
