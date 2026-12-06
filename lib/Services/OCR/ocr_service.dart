@@ -5,10 +5,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:image/image.dart' as img;
-import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'entity_extractor_regex.dart';
 import 'image_preprocessor.dart';
 import 'ocr_debug.dart';
+import 'ocr_engine.dart';
 
 /// Offline OCR Service (on-device, via Tesseract).
 /// No network calls are made – all recognition runs locally.
@@ -92,21 +92,8 @@ class OcrService {
   /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
   static String? lastDebugDir;
 
-  /// Einfacher Text-Score für die Varianten-Auswahl (0..1).
-  static double scoreText(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return 0;
-    final tokens = trimmed.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
-    if (tokens.isEmpty) return 0;
-    final plausible = tokens.where((t) {
-      final hasLetter = RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(t);
-      final hasAlnum = RegExp(r'[A-Za-zÀ-ÿ0-9]').hasMatch(t);
-      return hasAlnum && (hasLetter || RegExp(r'^\d+[.,]?\d*$').hasMatch(t));
-    }).length;
-    final ratio = plausible / tokens.length;
-    final lengthScore = (trimmed.length / 200).clamp(0.0, 1.0);
-    return 0.6 * ratio + 0.4 * lengthScore;
-  }
+  /// Austauschbare OCR-Engine (aktuell Tesseract).
+  static const OcrEngine _engine = TesseractOcrEngine();
 
   /// Runs OCR on the given image path and returns the recognized text.
   /// Probiert mehrere Varianten und PSM-Modi, bei schlechtem Ergebnis auch
@@ -131,20 +118,14 @@ class OcrService {
       if (filePath.isEmpty || !timeLeft()) return;
       final sw = Stopwatch()..start();
       try {
-        final result = await FlutterTesseractOcr.extractText(
-          filePath,
-          language: lang,
-          args: {
-            'preserve_interword_spaces': '1',
-            'psm': psm,
-            // Verhindert eine falsche DPI-Schätzung durch Tesseract.
-            'user_defined_dpi': '300',
-          },
-        ).timeout(const Duration(seconds: 20));
-        final score = scoreText(result);
+        final result = await _engine
+            .recognize(filePath, language: lang, psm: psm)
+            .timeout(const Duration(seconds: 20));
+        final score = result.score;
         if (score > bestScore ||
-            (score == bestScore && result.trim().length > best.trim().length)) {
-          best = result;
+            (score == bestScore &&
+                result.text.trim().length > best.trim().length)) {
+          best = result.text;
           bestScore = score;
         }
         await debug?.logVariant(
@@ -153,7 +134,7 @@ class OcrService {
           language: lang,
           durationMs: sw.elapsedMilliseconds,
           score: score,
-          text: result,
+          text: result.text,
         );
       } catch (e) {
         lastError = e;
