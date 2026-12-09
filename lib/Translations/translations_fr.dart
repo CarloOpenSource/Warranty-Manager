@@ -475,6 +475,8 @@ const Map<String, String> translationsFr = {
   'ocr_raw_text': 'Texte reconnu',
   'ocr_low_quality_hint': 'Peu de texte détecté. Veuillez prendre une photo plus nette et droite.',
   'ocr_share_debug': 'Partager les diagnostics',
+  'ocr_web_unavailable': 'L\'OCR n\'est pas disponible dans la version web.',
+  'ocr_disabled': 'L\'OCR est désactivé dans les paramètres.',
   'ocr_no_text': 'Aucun texte reconnu.',
   'ocr_apply': 'Appliquer',
   'ocr_select_region': 'Sélectionner la zone',

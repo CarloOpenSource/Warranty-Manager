@@ -542,68 +542,106 @@ class _AddScreenState extends State<AddScreen> {
     return;
   }
 
-  bool _ladeOverlayOffen = false;
+  Route<void>? _ladeRoute;
+
+  void _ocrLog(String message) {
+    if (kDebugMode) debugPrint('[OCR] $message');
+  }
 
   /// Abdunkelndes Lade-Overlay während der OCR-Analyse.
   /// Hell: weißlich abgedunkelt, Dunkel: schwarz abgedunkelt.
+  /// Wird als exakte Route gehalten, damit sie zuverlässig nur sich selbst
+  /// schließt (kein versehentliches Poppen des Review-Dialogs).
   void _zeigeLadeOverlay(String lang) {
-    if (_ladeOverlayOffen || !mounted) return;
-    _ladeOverlayOffen = true;
+    if (_ladeRoute != null || !mounted) return;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    showDialog<void>(
-      context: context,
+    final route = PageRouteBuilder<void>(
+      opaque: false,
       barrierDismissible: false,
       barrierColor: isDark
           ? Colors.black.withValues(alpha: 0.65)
           : Colors.white.withValues(alpha: 0.65),
-      builder: (ctx) {
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (ctx, _, _) {
         final contentDark = Theme.of(ctx).brightness == Brightness.dark;
         return PopScope(
           canPop: false,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(color: settings.appButtonColor),
-                const SizedBox(height: 16),
-                Text(
-                  getText(lang, 'ocr_analyzing'),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: contentDark ? Colors.white : Colors.black87,
-                    decoration: TextDecoration.none,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(color: settings.appButtonColor),
+                  const SizedBox(height: 16),
+                  Text(
+                    getText(lang, 'ocr_analyzing'),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: contentDark ? Colors.white : Colors.black87,
+                      decoration: TextDecoration.none,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
     );
+    _ladeRoute = route;
+    Navigator.of(context, rootNavigator: true).push(route);
   }
 
   void _schliesseLadeOverlay() {
-    if (!_ladeOverlayOffen) return;
-    _ladeOverlayOffen = false;
-    if (mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+    final route = _ladeRoute;
+    if (route == null) return;
+    _ladeRoute = null;
+    if (!mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (route.isActive) {
+      // Entfernt genau diese Route – unabhängig davon, was oben liegt.
+      navigator.removeRoute(route);
     }
   }
 
+  bool _analyseLaeuft = false;
+
   Future<void> _analysiereFotoModus(String bildPfad, String modus) async {
+    if (_analyseLaeuft) {
+      _ocrLog('Ignoriert: Analyse läuft bereits');
+      return;
+    }
+    _analyseLaeuft = true;
+
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
-    if (kIsWeb || !settings.useOcr) return;
 
     try {
+      if (kIsWeb) {
+        _ocrLog('Abbruch: OCR ist im Web nicht verfügbar');
+        _zeigeFehler(getText(lang, 'ocr_web_unavailable'));
+        return;
+      }
+      if (!settings.useOcr) {
+        _ocrLog('Abbruch: OCR in den Einstellungen deaktiviert');
+        _zeigeFehler(getText(lang, 'ocr_disabled'));
+        return;
+      }
+      _ocrLog('Start: modus=$modus, bild=$bildPfad');
+
       String text = '';
       if (modus == 'region') {
         final region = await _waehleBereich(bildPfad);
         if (region == null) {
+          _ocrLog('Region-Auswahl abgebrochen');
           return;
         }
+        _ocrLog('Region gewählt: ${region.width.toStringAsFixed(2)} x '
+            '${region.height.toStringAsFixed(2)}');
         _zeigeLadeOverlay(lang);
         try {
           text = await OcrService.instance.recognizeRegion(bildPfad, region);
@@ -618,8 +656,10 @@ class _AddScreenState extends State<AddScreen> {
           _schliesseLadeOverlay();
         }
       }
+      _ocrLog('OCR-Text: ${text.trim().length} Zeichen');
 
       if (text.trim().isEmpty) {
+        _ocrLog('Abbruch: kein Text erkannt');
         if (mounted) _zeigeFehler(getText(lang, 'ocr_no_text'));
         return;
       }
@@ -637,7 +677,10 @@ class _AddScreenState extends State<AddScreen> {
             protectedWords: await OcrService.protectedBrandWords(),
           );
           correctedText = checker.correctText(text);
-        } catch (_) {
+          _ocrLog('Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
+              '(${settings.spellcheckLanguages.join(", ")})');
+        } catch (e) {
+          _ocrLog('Spellcheck-Fehler, Rohtext wird verwendet: $e');
           correctedText = text;
         }
       }
@@ -645,12 +688,21 @@ class _AddScreenState extends State<AddScreen> {
       final candidates = await OcrService.extractCandidates(correctedText);
       final parsed =
           await OcrService.parseFields(correctedText, languageCode: lang);
+      _ocrLog('Kandidaten=${candidates.length}, erkannte Felder='
+          '${parsed.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList()}');
 
-      if (!mounted) return;
+      if (!mounted) {
+        _ocrLog('Abbruch: Widget nicht mehr mounted');
+        return;
+      }
       final choice =
           await _zeigeOcrErgebnisDialog(lang, parsed, candidates, rawText);
+      _ocrLog('Dialog-Ergebnis: '
+          '${choice == null ? "abgelehnt" : choice == "retry" ? "erneut analysieren" : "übernommen"}');
       if (choice == null) return; // abgelehnt
       if (choice == 'retry') {
+        // Guard freigeben, sonst würde der erneute Aufruf ignoriert.
+        _analyseLaeuft = false;
         await _analysiereFotoModus(bildPfad, modus);
         return;
       }
@@ -692,7 +744,10 @@ class _AddScreenState extends State<AddScreen> {
         }
       });
     } catch (e) {
+      _ocrLog('Fehler: $e');
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
+    } finally {
+      _analyseLaeuft = false;
     }
   }
 

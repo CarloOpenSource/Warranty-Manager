@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter/material.dart' show Rect;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
@@ -9,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'entity_extractor_regex.dart';
 import 'ocr_debug.dart';
 import 'ocr_engine.dart';
+import 'receipt_cleanup.dart';
 
 /// Offline OCR Service (on-device, via PaddleOCR/PP-OCRv5 + ONNX Runtime).
 /// No network calls are made – all recognition runs locally.
@@ -92,7 +94,7 @@ class OcrService {
       await debug?.saveBytes('input', bytes,
           ext: path.extension(imagePath).replaceFirst('.', ''));
       final engine = await _ensureEngine();
-      final result = await engine.recognize(bytes).timeout(
+      var result = await engine.recognize(bytes).timeout(
             const Duration(seconds: 30),
           );
       await debug?.logVariant(
@@ -103,6 +105,44 @@ class OcrService {
         score: result.score,
         text: result.text,
       );
+
+      // Full-Scan mit Hintergrund/Störtext: Beleg-Bereich zuschneiden und
+      // kontrast-normalisieren, wenn die Qualität nicht gut ist. Nur
+      // übernehmen, wenn es messbar besser wird.
+      if (result.score < 0.6) {
+        try {
+          final tempDir = await getTemporaryDirectory();
+          final cleanedPath =
+              await ReceiptCleanup.prepare(imagePath, tempDir.path);
+          if (cleanedPath != null) {
+            final cleanedBytes = await File(cleanedPath).readAsBytes();
+            await debug?.saveBytes('cleaned', cleanedBytes);
+            final cleanedSw = Stopwatch()..start();
+            final cleaned = await engine.recognize(cleanedBytes).timeout(
+                  const Duration(seconds: 30),
+                );
+            await debug?.logVariant(
+              variant: 'cleaned',
+              psm: '-',
+              language: 'v5-multilingual',
+              durationMs: cleanedSw.elapsedMilliseconds,
+              score: cleaned.score,
+              text: cleaned.text,
+            );
+            if (cleaned.score > result.score) {
+              result = cleaned;
+            }
+          }
+        } catch (e) {
+          await debug?.log('cleanup error: $e');
+        }
+      }
+
+      if (kDebugMode) {
+        debugPrint('[OCR] paddle chars=${result.text.length} '
+            'score=${result.score.toStringAsFixed(2)} '
+            'total=${sw.elapsedMilliseconds}ms');
+      }
       return result.text;
     } catch (e) {
       await debug?.log('ERROR paddle: $e');
