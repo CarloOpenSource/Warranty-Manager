@@ -459,6 +459,11 @@ const Map<String, String> translationsEn = {
   // ── Offline OCR ──
   'ocr_use': 'Use offline OCR',
   'ocr_desc': 'Analyze text on photos locally (no internet)',
+  'ocr_spellcheck': 'OCR spellcheck',
+  'ocr_spellcheck_desc': 'Automatically fix unambiguous OCR errors',
+  'spellcheck_languages': 'Spellcheck languages',
+  'spellcheck_languages_hint': 'Choose the dictionaries used for auto-correction. Only unambiguous errors are corrected.',
+  'spellcheck_languages_none': 'No language selected – the app language is used.',
   'ocr_analyze': 'Analyze photo',
   'ocr_analyzing': 'Analyzing...',
   'ocr_failed': 'Text recognition failed',

@@ -1,0 +1,125 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+
+void main() {
+  // Kleine, kontrollierte Wörterbücher für deterministische Tests.
+  const de = {'garantie': 1000, 'total': 800, 'rechnung': 900, 'summe': 500};
+  const en = {'warranty': 900, 'receipt': 800, 'total': 700, 'test': 900};
+  const fr = {'garantie': 500, 'facture': 600, 'total': 500};
+  const es = {'garantia': 500, 'factura': 600, 'total': 500};
+
+  OcrSpellchecker checker({List<String> langs = const ['de']}) =>
+      OcrSpellchecker(dictionaries: {
+        if (langs.contains('de')) 'de': Map.from(de),
+        if (langs.contains('en')) 'en': Map.from(en),
+        if (langs.contains('fr')) 'fr': Map.from(fr),
+        if (langs.contains('es')) 'es': Map.from(es),
+      });
+
+  group('eindeutige OCR-Fehler werden korrigiert', () {
+    test('Garant1e -> Garantie', () {
+      expect(checker().correctToken('Garant1e').corrected, 'Garantie');
+    });
+
+    test('Tota1 -> Total', () {
+      expect(checker().correctToken('Tota1').corrected, 'Total');
+    });
+
+    test('Rechnunq -> Rechnung', () {
+      expect(checker().correctToken('Rechnunq').corrected, 'Rechnung');
+    });
+
+    test('Warranly -> Warranty (en)', () {
+      expect(
+          checker(langs: ['en']).correctToken('Warranly').corrected, 'Warranty');
+    });
+
+    test('Satzzeichen bleiben erhalten', () {
+      expect(checker().correctText('(Garant1e,)'), '(Garantie,)');
+    });
+
+    test('case bleibt erhalten (klein -> klein)', () {
+      expect(checker().correctToken('rechnunq').corrected, 'rechnung');
+    });
+  });
+
+  group('Mehrdeutiges und Geschütztes bleibt unverändert', () {
+    test('mehrdeutige Kandidaten', () {
+      // "lest" und "test" sind beide 1 Edit entfernt und ähnlich häufig.
+      final c = OcrSpellchecker(
+          dictionaries: {
+        'en': {'lest': 100, 'test': 90}
+      });
+      expect(c.correctToken('1est').corrected, '1est');
+    });
+
+    test('Markennamen (protectedWords)', () {
+      final c = OcrSpellchecker(
+        dictionaries: {'de': Map.from(de)},
+        protectedWords: {'rewe', 'mediamarkt'},
+      );
+      expect(c.correctToken('REWE').corrected, 'REWE');
+      expect(c.correctToken('MediaMarkt').corrected, 'MediaMarkt');
+    });
+
+    test('ALL-CAPS bleibt', () {
+      expect(checker().correctToken('SAMSUNG').corrected, 'SAMSUNG');
+      expect(checker().correctToken('USB').corrected, 'USB');
+    });
+
+    test('Seriennummern/Modellcodes', () {
+      expect(checker().correctToken('WH-1000XM5').corrected, 'WH-1000XM5');
+      expect(checker().correctToken('SM-S928B').corrected, 'SM-S928B');
+    });
+
+    test('Preise, Zahlen und Daten', () {
+      expect(checker().correctToken('12,99').corrected, '12,99');
+      expect(checker().correctToken('2026').corrected, '2026');
+      expect(checker().correctToken('05.12.2026').corrected, '05.12.2026');
+    });
+
+    test('kurze Tokens', () {
+      expect(checker().correctToken('TV').corrected, 'TV');
+      expect(checker().correctToken('DM').corrected, 'DM');
+    });
+
+    test('URLs', () {
+      expect(checker().correctToken('https://amazon.de').corrected,
+          'https://amazon.de');
+    });
+
+    test('bereits bekannte Wörter bleiben', () {
+      expect(checker().correctToken('Garantie').corrected, 'Garantie');
+      expect(checker().correctToken('Rechnung').corrected, 'Rechnung');
+    });
+  });
+
+  group('Sprachauswahl', () {
+    test('de aktiviert: Rechnunq -> Rechnung', () {
+      expect(checker(langs: ['de']).correctToken('Rechnunq').corrected,
+          'Rechnung');
+    });
+
+    test('nur en aktiv: Rechnunq bleibt unverändert', () {
+      expect(checker(langs: ['en']).correctToken('Rechnunq').corrected,
+          'Rechnunq');
+    });
+
+    test('fr-Wort nur mit fr-Wörterbuch', () {
+      expect(checker(langs: ['fr']).correctToken('Factur3').corrected,
+          'Facture');
+      expect(checker(langs: ['en']).correctToken('Factur3').corrected,
+          'Factur3');
+    });
+  });
+
+  group('correctText', () {
+    test('korrigiert nur eindeutige Tokens, Rest bleibt', () {
+      const input = 'Garant1e: 12,99\nMEDIAMARKT Filiale\nTota1 89,00';
+      final out = checker().correctText(input);
+      expect(out, contains('Garantie:'));
+      expect(out, contains('MEDIAMARKT Filiale'));
+      expect(out, contains('Total 89,00'));
+    });
+  });
+}

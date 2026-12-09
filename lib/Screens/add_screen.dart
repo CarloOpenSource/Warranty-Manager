@@ -16,6 +16,7 @@ import 'package:garantiemanager/Screens/edit_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
+import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
 import '../Services/Helpers/snackbar_helper.dart';
@@ -623,12 +624,31 @@ class _AddScreenState extends State<AddScreen> {
         return;
       }
 
-      final candidates = await OcrService.extractCandidates(text);
-      final parsed = await OcrService.parseFields(text, languageCode: lang);
+      // Offline-Rechtschreibprüfung: nur eindeutige OCR-Fehler korrigieren.
+      // Der Rohtext bleibt für Review-Dialog und Debug-Export erhalten.
+      final rawText = text;
+      String correctedText = text;
+      if (settings.spellcheckEnabled) {
+        try {
+          final dictionaries = await OcrSpellchecker.loadDictionaries(
+              settings.spellcheckLanguages);
+          final checker = OcrSpellchecker(
+            dictionaries: dictionaries,
+            protectedWords: await OcrService.protectedBrandWords(),
+          );
+          correctedText = checker.correctText(text);
+        } catch (_) {
+          correctedText = text;
+        }
+      }
+
+      final candidates = await OcrService.extractCandidates(correctedText);
+      final parsed =
+          await OcrService.parseFields(correctedText, languageCode: lang);
 
       if (!mounted) return;
       final choice =
-          await _zeigeOcrErgebnisDialog(lang, parsed, candidates, text);
+          await _zeigeOcrErgebnisDialog(lang, parsed, candidates, rawText);
       if (choice == null) return; // abgelehnt
       if (choice == 'retry') {
         await _analysiereFotoModus(bildPfad, modus);

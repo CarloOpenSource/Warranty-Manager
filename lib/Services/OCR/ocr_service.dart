@@ -138,6 +138,25 @@ class OcrService {
     }
   }
 
+  /// Marken-/Händlernamen, die die Rechtschreibprüfung nie verändern darf.
+  static Future<Set<String>> protectedBrandWords() async {
+    await _ensureDataLoaded();
+    final out = <String>{};
+    for (final store in _stores) {
+      final name = (store['name'] as String? ?? '').trim();
+      if (name.isNotEmpty) out.add(name.toLowerCase());
+      final variants = (store['variants'] as List?)?.cast<String>() ?? const [];
+      for (final v in variants) {
+        final variant = v.trim();
+        if (variant.isNotEmpty) out.add(variant.toLowerCase());
+      }
+    }
+    for (final m in _manufacturers) {
+      out.add(m.toLowerCase());
+    }
+    return out;
+  }
+
   /// Parses recognized text into the warranty-relevant fields.
   /// Returns a map with keys: name, woGekauft, preis, hersteller, kaufDatum,
   /// kategorie, garantieMonate, seriennummer, qualitaet.

@@ -15,6 +15,7 @@ import '../Services/Helpers/connectivity_helper.dart';
 import 'Setting/calendar_settings_dialog.dart';
 import 'Setting/gesture_settings_screen.dart';
 import 'currency_selection_screen.dart';
+import 'spellcheck_languages_screen.dart';
 import 'Setting/notification_settings_screen.dart'; 
 import '../Services/settings_provider.dart';
 import 'Setting/color_settings_screen.dart';
@@ -270,6 +271,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         settings.setUseOcr(value);
                       },
                     ),
+
+                    // 6c. OCR-Rechtschreibprüfung (Auto-Korrektur)
+                    if (!kIsWeb)
+                      GroupedCardItem.switchTile(
+                        switchSecondary:
+                            const Icon(Icons.spellcheck, color: Colors.purple),
+                        title: Text(getText(lang, 'ocr_spellcheck')),
+                        subtitle:
+                            Text(getText(lang, 'ocr_spellcheck_desc')),
+                        value: settings.spellcheckEnabled,
+                        onChanged: (bool value) {
+                          settings.setSpellcheckEnabled(value);
+                        },
+                      ),
+
+                    // 6d. Sprachen der Rechtschreibprüfung
+                    if (!kIsWeb)
+                      GroupedCardItem(
+                        leading: const Icon(Icons.translate,
+                            color: Colors.purple),
+                        title: Text(getText(lang, 'spellcheck_languages')),
+                        subtitle: Text(
+                          settings.spellcheckLanguages
+                              .map((l) => languageName(l))
+                              .join(', '),
+                        ),
+                        trailing:
+                            const Icon(Icons.arrow_forward_ios, size: 16),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const SpellcheckLanguagesScreen(),
+                            ),
+                          );
+                        },
+                      ),
 
                     // 7. Kalender-Einstellungen
                     GroupedCardItem(

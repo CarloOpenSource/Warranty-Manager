@@ -463,6 +463,11 @@ const Map<String, String> translationsDe = {
   // ── Offline OCR ──
   'ocr_use': 'Offline OCR verwenden',
   'ocr_desc': 'Texte auf Fotos lokal analysieren (ohne Internet)',
+  'ocr_spellcheck': 'OCR-Rechtschreibprüfung',
+  'ocr_spellcheck_desc': 'Eindeutige OCR-Fehler automatisch korrigieren',
+  'spellcheck_languages': 'Sprachen der Rechtschreibprüfung',
+  'spellcheck_languages_hint': 'Wähle die Wörterbücher für die automatische Korrektur. Es werden nur eindeutige Fehler korrigiert.',
+  'spellcheck_languages_none': 'Keine Sprache ausgewählt – es wird die App-Sprache verwendet.',
   'ocr_analyze': 'Foto analysieren',
   'ocr_analyzing': 'Analysiere...',
   'ocr_failed': 'Texterkennung fehlgeschlagen',

@@ -286,6 +286,9 @@ class SettingsProvider with ChangeNotifier {
     _sortOrder = prefs.getString('sort_order') ?? 'a_z';
 
     _useOcr = prefs.getBool('ocr_enabled') ?? prefs.getBool('use_ocr') ?? true;
+    _spellcheckEnabled = prefs.getBool('spellcheck_enabled') ?? true;
+    _spellcheckLanguages =
+        prefs.getStringList('spellcheck_languages') ?? <String>[];
 
     _useSwipeActions = prefs.getBool('use_swipe_actions') ?? false;
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
@@ -875,6 +878,32 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('use_ocr', value);
   }
 
+  // --- OCR-RECHTSCHREIBPRÜFUNG ---
+  bool _spellcheckEnabled = true;
+  List<String> _spellcheckLanguages = <String>[];
+
+  bool get spellcheckEnabled => _spellcheckEnabled;
+
+  /// Gespeicherte Sprachen; ist nichts gespeichert, wird die App-Sprache
+  /// als Standard verwendet.
+  List<String> get spellcheckLanguages => _spellcheckLanguages.isEmpty
+      ? <String>[_languageCode]
+      : _spellcheckLanguages;
+
+  Future<void> setSpellcheckEnabled(bool value) async {
+    _spellcheckEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('spellcheck_enabled', value);
+  }
+
+  Future<void> setSpellcheckLanguages(List<String> languages) async {
+    _spellcheckLanguages = languages.toSet().toList();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('spellcheck_languages', _spellcheckLanguages);
+  }
+
   Future<void> deleteAllData() async {
     final prefs = await SharedPreferences.getInstance();
     final bool wasUnlocked = _colorPickerUnlocked;
@@ -898,6 +927,8 @@ class SettingsProvider with ChangeNotifier {
     _useAmPm = false;
     _sortOrder = 'a_z';
     _useOcr = true;
+    _spellcheckEnabled = true;
+    _spellcheckLanguages = <String>[];
     _useSwipeActions = false;
     _swipeRightAction = 'edit';
     _swipeLeftAction = 'delete';

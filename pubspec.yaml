@@ -107,6 +107,7 @@ flutter:
     - assets/
     - assets/ocr/
     - assets/paddle/
+    - assets/spellcheck/
     - assets/fonts/
     - assets/licenses/
   # To add assets to your application, add an assets section, like this:
