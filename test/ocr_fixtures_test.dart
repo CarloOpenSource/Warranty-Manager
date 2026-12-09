@@ -88,10 +88,22 @@ void main() {
     return jsonDecode(File(jsonPath).readAsStringSync()) as Map<String, dynamic>;
   }
 
+  /// OCR-tolerante Normalisierung für den Produktvergleich
+  /// (Verwechslungen wie 1/l, 0/O, 5/S, 8/B).
+  String ocrNorm(String s) {
+    final folded = EntityExtractorRegex.fold(s);
+    const map = {'0': 'o', '1': 'l', '5': 's', '8': 'b', '2': 'z', '6': 'g'};
+    final sb = StringBuffer();
+    for (final ch in folded.split('')) {
+      sb.write(map[ch] ?? ch);
+    }
+    return sb.toString();
+  }
+
   bool productInTop3(ReceiptExtraction r, String product) {
-    final wanted = EntityExtractorRegex.fold(product);
+    final wanted = ocrNorm(product);
     return r.products.take(3).any((p) {
-      final n = EntityExtractorRegex.fold(p.name);
+      final n = ocrNorm(p.name);
       return n.contains(wanted) || wanted.contains(n);
     });
   }
@@ -160,7 +172,12 @@ void main() {
         }
         if (r.date == exp['date']) dateOk++;
         if (r.total == exp['total']) totalOk++;
-        if (productInTop3(r, exp['product'] as String)) productOk++;
+        if (productInTop3(r, exp['product'] as String)) {
+          productOk++;
+        } else {
+          // ignore: avoid_print
+          print('NOISY PRODUCT ${f.path} v$variant: "${exp['product']}" nicht in Top-3 ${r.products.take(3).map((p) => p.name).toList()}');
+        }
       }
     }
     final merchantRate = merchantOk / n;

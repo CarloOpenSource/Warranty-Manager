@@ -7,6 +7,8 @@
 /// 1'234.56) werden toleriert.
 library;
 
+import 'dart:math' as math;
+
 class ProductCandidate {
   final String name;
   final String price;
@@ -64,6 +66,21 @@ class EntityExtractorRegex {
       r"\d{1,3}(?:[.,'\u2019\s]\d{3})*[.,]\d{2}|\d{1,6}[.,]\d{2}");
   static final RegExp _priceRegex =
       RegExp(r'(\d{1,6}[.,]\d{2})');
+  static final RegExp _priceLoose =
+      RegExp(r'[0-9OolISBZG]{1,6}[.,][0-9OolISBZG]{2}');
+
+  /// Korrigiert OCR-Verwechslungen in einem Preis und normalisiert ihn.
+  static String? _loosePriceToValue(String raw) {
+    final fixed = raw
+        .replaceAll(RegExp('[Oo]'), '0')
+        .replaceAll(RegExp('[lI]'), '1')
+        .replaceAll('S', '5')
+        .replaceAll('B', '8')
+        .replaceAll('Z', '2')
+        .replaceAll('G', '6');
+    if (!RegExp(r'^\d{1,6}[.,]\d{2}$').hasMatch(fixed)) return null;
+    return normalizeAmount(fixed);
+  }
 
   /// Zeichen, die OCR typischerweise verwechselt (Ziffer → Buchstabe).
   static const Map<String, String> _ocrConfusions = {
@@ -589,6 +606,39 @@ class EntityExtractorRegex {
         .map((l) => l.trim())
         .where((l) => l.isNotEmpty)
         .toList();
+    if (lines.isEmpty) return const [];
+
+    // ── Zonen: Kopf → Artikel → Fuß (Summe/Zahlung/Barcode) ────────────
+    final dateIdx = lines.indexWhere(_isDateLine);
+    // Erste echte Artikelzeile (Text + Preis, keine Summenzeile).
+    var firstPriced = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (_isSummaryLine(lines[i]) || _isNonProductLine(lines[i])) continue;
+      if (_priceRegex.hasMatch(lines[i])) {
+        firstPriced = i;
+        break;
+      }
+    }
+    // Summen-Marker erst nach Kopf/Datum/erstem Artikel suchen – sonst
+    // würden UID-Zeilen im Kopf den Artikelbereich abschneiden.
+    final searchStarts = <int>[
+      if (dateIdx >= 0) dateIdx,
+      if (firstPriced >= 0) firstPriced,
+    ];
+    final searchFrom =
+        searchStarts.isEmpty ? 0 : searchStarts.reduce(math.min);
+    final summaryStart = _findSummaryStart(lines, from: searchFrom);
+    final zoneEnd = summaryStart >= 0 ? summaryStart : lines.length;
+
+    var itemStart = 0;
+    if (firstPriced >= 0 && (dateIdx < 0 || firstPriced < dateIdx)) {
+      // Produktzeile vor der Datumszeile: zwei Zeilen davor beginnen
+      // (mehrzeilige Produktnamen).
+      itemStart = math.max(0, firstPriced - 2);
+    } else if (dateIdx >= 0 && dateIdx < zoneEnd) {
+      // Artikel beginnen nach der Datumszeile im Kopf.
+      itemStart = dateIdx + 1;
+    }
 
     final candidates = <ProductCandidate>[];
     final seen = <String>{};
@@ -605,16 +655,17 @@ class EntityExtractorRegex {
           .replaceAll(RegExp(r'\b\d+\s*[xX*]\b'), '')
           .replaceAll(RegExp(r'\b\d+\s*(stk|st\.|pcs|pièces|piezas|ud\.?)\b',
               caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b(EAN|SKU|Art\.?-?Nr\.?)\s*[:#]?\s*\d+\b',
+          .replaceAll(RegExp(r'\b(EAN|SKU|Art\.?-?Nr\.?|GTIN)\s*[:#]?\s*\d+\b',
               caseSensitive: false), '')
+          // EAN/GTIN/Artikelnummern (8–13 Ziffern) nie als Produktname.
+          .replaceAll(RegExp(r'\b\d{8,13}\b'), '')
           .replaceAll(RegExp(r'^\d{5,}\s+'), '')
-          .replaceAll(RegExp(r'^[\d.\-•*#\s]+'), '')
+          .replaceAll(RegExp(r'^[\d.\-•*#|/\s]+'), '')
           .trim();
-      if (name.length <= 1) return;
+      if (name.length < 3) return;
 
-      final letters =
-          name.replaceAll(RegExp(r'[^A-Za-zÀ-ÿ]'), '').length;
-      if (letters < 3) return;
+      // Strikte sprachliche Plausibilität (echte Wörter, Vokal, Verhältnis).
+      if (!_isValidProductName(name)) return;
 
       final lower = fold(name);
       if (_hasLegalForm(lower)) return;
@@ -665,13 +716,32 @@ class EntityExtractorRegex {
       ));
     }
 
-    for (final line in lines) {
+    for (var i = itemStart; i < zoneEnd; i++) {
+      final line = lines[i];
       if (_dateDmy.hasMatch(line) || _dateIso.hasMatch(line)) {
+        pendingName = null;
+        continue;
+      }
+      if (_isBarcodeLine(line)) {
         pendingName = null;
         continue;
       }
       final matches = _priceRegex.allMatches(line).toList();
 
+      // OCR hat den Preis verfälscht (z. B. "l,29")? Tolerant nachbessern,
+      // damit die Produktzeile nicht verloren geht.
+      if (matches.isEmpty) {
+        final loose = _priceLoose.allMatches(line).toList();
+        if (loose.isNotEmpty) {
+          final val = _loosePriceToValue(loose.last.group(0)!);
+          final before = line.substring(0, loose.first.start).trim();
+          if (val != null && before.length >= 3) {
+            add(before, val.replaceAll('.', ','));
+            pendingName = null;
+            continue;
+          }
+        }
+      }
       // Reine Preiszeile (z. B. "899,00"): Name aus der Vorzeile.
       if (matches.length == 1 && _isPurePriceLine(line)) {
         if (pendingName != null) {
@@ -709,15 +779,105 @@ class EntityExtractorRegex {
     return candidates;
   }
 
+  /// Erste Zeile der Fuß-Zone (Summe/Zahlung/Steuer oder Barcode),
+  /// gesucht ab [from]. Nur starke Marker beenden die Artikel-Zone –
+  /// Metadaten wie UID/Tel/Filiale (die auch im Kopf stehen können) nicht.
+  static int _findSummaryStart(List<String> lines, {required int from}) {
+    for (var i = from; i < lines.length; i++) {
+      final line = lines[i];
+      // Datumszeilen sind kein Summen-Marker (01.12.2026 sieht wie ein Preis aus).
+      if (_isDateLine(line)) continue;
+      if (i > from + 2 && _isBarcodeLine(line)) return i;
+      final lower = fold(line);
+      final isMarker =
+          _zoneEndWords.any((w) => _containsWord(lower, fold(w)));
+      if (isMarker && _priceRegex.hasMatch(line)) return i;
+    }
+    return -1;
+  }
+
+  /// Starke Marker, ab denen die Artikel-Zone endet.
+  static const List<String> _zoneEndWords = [
+    'summe', 'total', 'zwischensumme', 'subtotal', 'sous-total', 'montant',
+    'importe', 'gesamt', 'gesamtsumme', 'endsumme', 'endbetrag', 'endtotal',
+    'zu zahlen', 'zu bezahlen', 'a payer', 'amount due', 'grand total',
+    'balance', 'total ttc', 'total a pagar',
+    'mwst', 'mehrwertsteuer', 'ust', 'vat', 'tax', 'tva', 'iva',
+    'gegeben', 'bezahlt', 'paid', 'zahlung', 'payment',
+    'bar', 'bargeld', 'cash', 'karte', 'card', 'ec-karte', 'maestro',
+    'visa', 'mastercard', 'twint', 'apple pay', 'google pay',
+    'ruckgeld', 'wechselgeld', 'change', 'monnaie', 'cambio', 'especes',
+  ];
+
+  /// Datumszeile (strikt oder mit Datums-Schlüsselwort + toleranter Form).
+  static bool _isDateLine(String line) {
+    if (_dateDmy.hasMatch(line) || _dateIso.hasMatch(line)) return true;
+    final lower = fold(line);
+    final hasKeyword = ['datum', 'date', 'fecha', 'achat', 'uhrzeit', 'heure', 'hora']
+        .any((k) => lower.contains(k));
+    return hasKeyword && _dateLoose.hasMatch(line);
+  }
+
+  /// Sprachliche Plausibilität eines Produktnamens: echte Wörter mit
+  /// mindestens einem Vokal, sinnvolles Buchstaben-/Ziffern-Verhältnis,
+  /// kein Zeichensalat.
+  static bool _isValidProductName(String name) {
+    final l = fold(name);
+    final letters = RegExp(r'[a-z]').allMatches(l).length;
+    final digits = RegExp(r'\d').allMatches(l).length;
+    final symbols = RegExp(r'[^\w\s]').allMatches(l).length;
+    if (letters < 3) return false;
+    if (letters / (letters + digits) < 0.5) return false;
+    if (symbols > letters) return false;
+    // Mindestens ein Vokal (gegen Konsonanten-Rauschen wie "XQZTR BNFG").
+    if (!RegExp(r'[aeiouyàéèêëîïôûùüä]').hasMatch(l)) return false;
+    return true;
+  }
+
+  /// Barcode-Balken, Trennlinien oder reine Nummernfolgen (EAN/GTIN/IDs).
+  static bool _isBarcodeLine(String line) {
+    final t = line.trim();
+    if (RegExp(r'^[-=_*#~.\s]{4,}$').hasMatch(t)) return true;
+    if (RegExp(r'^[|Il1\[\]{}<>/\\\s]{6,}$').hasMatch(t)) return true;
+    if (RegExp(r'^\d{8,}$').hasMatch(t)) return true;
+    return false;
+  }
+
+  /// Zeile, die überwiegend ein Code ist (EAN, SKU, Seriennummer).
+  static bool _isCodeLine(String line) {
+    if (RegExp(r'\b(EAN|SKU|GTIN|Art\.?-?Nr\.?|Seriennummer|Serial)\b',
+            caseSensitive: false)
+        .hasMatch(line)) {
+      return true;
+    }
+    if (RegExp(r'\b\d{8,13}\b').hasMatch(line)) return true;
+    return false;
+  }
+
   static const List<String> _productExcludes = [
-    'summe', 'total', 'gesamt', 'mwst', 'ust', 'tax', 'steuer', 'tva', 'iva',
-    'bar', 'karte', 'card', 'cash', 'rückgeld', 'wechselgeld', 'change',
-    'monnaie', 'cambio', 'karte', 'visa', 'mastercard', 'maestro', 'ec-',
-    'rabatt', 'discount', 'remise', 'descuento', 'pfand', 'deposit',
-    'gutschein', 'coupon', 'kassenbon', 'beleg', 'receipt', 'ticket',
+    // Summen / Rundung / Anpassungen
+    'summe', 'total', 'subtotal', 'zwischensumme', 'gesamt', 'endbetrag',
+    'endsumme', 'gesamtsumme', 'endtotal',
+    'montant', 'importe', 'rundung', 'rappenrundung', 'rounding', 'arrondi',
+    'redondeo', 'differenz', 'saldo', 'balance',
+    // Steuern / Pfand
+    'mwst', 'mehrwertsteuer', 'ust', 'tax', 'steuer', 'vat', 'tva', 'iva',
+    'pfand', 'depot', 'leergut',
+    // Zahlungsarten / Rückgeld
+    'bar', 'bargeld', 'cash', 'karte', 'card', 'ec', 'maestro', 'visa',
+    'mastercard', 'twint', 'apple pay', 'google pay', 'rückgeld',
+    'wechselgeld', 'change', 'monnaie', 'cambio', 'gegeben', 'bezahlt',
+    'especes', 'espèces', 'carte', 'zahlung', 'payment',
+    // Rabatte / Loyalty
+    'rabatt', 'discount', 'remise', 'descuento', 'cumulus', 'superpunkte',
+    'payback', 'coupon', 'gutschein', 'aktion',
+    // Metadaten / Footer
+    'kassenbon', 'beleg', 'bon', 'quittung', 'receipt', 'ticket',
     'rechnung', 'invoice', 'factura', 'datum', 'date', 'fecha', 'uhrzeit',
-    'heure', 'hora', 'filiale', 'tel', 'telefon', 'phone', 'iban', 'uid',
+    'heure', 'hora', 'filiale', 'kassier', 'tel', 'telefon', 'phone', 'fax',
+    'iban', 'uid', 'che-', 'kasse', 'kassen',
     'trinkgeld', 'tip', 'danke', 'merci', 'gracias', 'thank you',
+    'auf wiedersehen', 'a bientot', 'hasta luego',
   ];
 
   /// Zeile besteht (nahezu) nur aus einem Preis.
@@ -742,6 +902,14 @@ class EntityExtractorRegex {
       'authorization', 'genehmigung', 'kartenzahlung', 'trinkgeld', 'tip',
       'kunde', 'customer', 'filiale', 'danke', 'merci', 'gracias',
       'thank you', 'auf wiedersehen', 'a bientot', 'hasta luego',
+      // Rundung / Anpassungen
+      'rundung', 'rappenrundung', 'rounding', 'arrondi', 'redondeo',
+      'differenz', 'montant', 'importe', 'gesamt', 'endbetrag',
+      'mehrwertsteuer', 'vat', 'depot', 'leergut', 'bargeld', 'twint',
+      'apple pay', 'google pay', 'especes', 'cumulus', 'superpunkte',
+      'payback', 'aktion', 'kassier', 'che-', 'zu zahlen', 'zu bezahlen',
+      'a payer', 'amount due', 'grand total', 'balance', 'endsumme',
+      'gesamtsumme', 'endtotal', 'importe total', 'total a pagar',
     ];
     return words.any((w) {
       final fw = fold(w);
@@ -814,10 +982,12 @@ class EntityExtractorRegex {
     if (l.length < 3 || l.length > 60) return false;
     if (_priceRegex.hasMatch(l)) return false;
     if (isLabelLine(l)) return false;
+    if (_isBarcodeLine(l)) return false;
+    if (_isCodeLine(l)) return false;
     if (RegExp(r'^[\d\s\-\.*#/:]+$').hasMatch(l)) return false;
     if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) return false;
-    final letters = l.replaceAll(RegExp(r'[^A-Za-zÀ-ÿ]'), '').length;
-    return letters >= 3;
+    if (!_isValidProductName(l)) return false;
+    return true;
   }
 
   // ── Garantiedauer ───────────────────────────────────────────────────
