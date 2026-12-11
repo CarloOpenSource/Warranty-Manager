@@ -84,6 +84,10 @@ class OcrService {
   /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
   static String? lastDebugDir;
 
+  /// Konfidenz pro erkannter Zeile (0..100) der letzten OCR – für die
+  /// konservative Rechtschreibprüfung.
+  static Map<String, double> lastLineConfidence = const {};
+
   /// Runs OCR on the given image path and returns the recognized text.
   Future<String> recognizeText(String imagePath) async {
     final debug = await OcrDebugSession.create();
@@ -143,6 +147,10 @@ class OcrService {
             'score=${result.score.toStringAsFixed(2)} '
             'total=${sw.elapsedMilliseconds}ms');
       }
+      lastLineConfidence = {
+        for (final l in result.lines)
+          if (l.confidence != null) l.text.trim(): l.confidence!,
+      };
       return result.text;
     } catch (e) {
       await debug?.log('ERROR paddle: $e');

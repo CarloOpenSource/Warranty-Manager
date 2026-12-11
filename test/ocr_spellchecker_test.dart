@@ -45,12 +45,11 @@ void main() {
 
   group('Mehrdeutiges und Geschütztes bleibt unverändert', () {
     test('mehrdeutige Kandidaten', () {
-      // "lest" und "test" sind beide 1 Edit entfernt und ähnlich häufig.
-      final c = OcrSpellchecker(
-          dictionaries: {
-        'en': {'lest': 100, 'test': 90}
+      // "test" und "fest" sind beide 1 Edit entfernt und ähnlich häufig.
+      final c = OcrSpellchecker(dictionaries: {
+        'en': {'test': 100, 'fest': 90}
       });
-      expect(c.correctToken('1est').corrected, '1est');
+      expect(c.correctToken('pest').corrected, 'pest');
     });
 
     test('Markennamen (protectedWords)', () {
@@ -157,6 +156,51 @@ void main() {
         'de': {'kopfhorer': 1000}
       });
       expect(c.correctToken('K0pfh0rer').corrected, 'Kopfhorer');
+    });
+  });
+
+  group('Sprach-Prior', () {
+    test('Primärsprache gewinnt bei gleichwertigen Kandidaten', () {
+      final c = OcrSpellchecker(
+        dictionaries: {
+          'de': {'test': 100},
+          'en': {'fest': 80},
+        },
+        primaryLanguage: 'de',
+      );
+      expect(c.correctToken('pest').corrected, 'test');
+    });
+
+    test('ohne klaren Vorsprung bleibt es unverändert', () {
+      final c = OcrSpellchecker(
+        dictionaries: {
+          'de': {'test': 100},
+          'en': {'fest': 80},
+        },
+        primaryLanguage: 'en',
+      );
+      expect(c.correctToken('pest').corrected, 'pest');
+    });
+  });
+
+  group('Komposita', () {
+    test('zerlegbares Wort bleibt unverändert', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'kühl': 500, 'schrank': 400}
+      });
+      final res = c.correctToken('Kühlschrank');
+      expect(res.corrected, 'Kühlschrank');
+      expect(res.reason, 'compound');
+    });
+  });
+
+  group('Konfidenz', () {
+    test('hohe Konfidenz: keine spekulative Fuzzy-Korrektur', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'en': {'test': 1000}
+      });
+      expect(c.correctText('tost').trim(), 'test');
+      expect(c.correctText('tost', confidenceOf: (_) => 99).trim(), 'tost');
     });
   });
 

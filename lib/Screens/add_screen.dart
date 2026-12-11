@@ -17,6 +17,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+import 'package:garantiemanager/Services/OCR/entity_extractor_regex.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
 import '../Services/Helpers/snackbar_helper.dart';
@@ -675,9 +676,32 @@ class _AddScreenState extends State<AddScreen> {
           final checker = OcrSpellchecker(
             dictionaries: dictionaries,
             protectedWords: await OcrService.protectedBrandWords(),
+            primaryLanguage: lang,
           );
-          correctedText = checker.correctText(text);
-          _ocrLog('Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
+          // Nur Kopf-/Artikelzeilen korrigieren; Summen- und Steuerzeilen
+          // werden nie verändert. Bei sicher gelesenen Zeilen (Konfidenz
+          // ≥ 95) nur exakte visuelle Korrekturen.
+          final summaryLine = EntityExtractorRegex.findSummaryLineIndex(text);
+          final conf = OcrService.lastLineConfidence;
+          final rawLines = text.split('\n');
+          final correctedLines = <String>[];
+          for (var i = 0; i < rawLines.length; i++) {
+            final line = rawLines[i];
+            final inFooter = summaryLine >= 0 && i >= summaryLine;
+            final hasTax = RegExp(
+                    r'mwst|mehrwertsteuer|\btva\b|\biva\b|\bvat\b|\btax\b|steuer',
+                    caseSensitive: false)
+                .hasMatch(line);
+            if (inFooter || hasTax) {
+              correctedLines.add(line);
+            } else {
+              correctedLines.add(checker.correctText(line,
+                  confidenceOf: (_) => conf[line.trim()]));
+            }
+          }
+          correctedText = correctedLines.join('\n');
+          _ocrLog(
+              'Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
               '(${settings.spellcheckLanguages.join(", ")})');
         } catch (e) {
           _ocrLog('Spellcheck-Fehler, Rohtext wird verwendet: $e');

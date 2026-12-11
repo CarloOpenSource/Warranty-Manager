@@ -122,6 +122,16 @@ void main() {
     expect(n, ['yogurt']);
   });
 
+  test('findSummaryLineIndex liefert die Summenzeile', () {
+    const text = 'REWE\nDatum: 05.12.2026\nMilch 1,29\nSUMME 1,29\nBonus 5,00';
+    expect(EntityExtractorRegex.findSummaryLineIndex(text), 3);
+  });
+
+  test('findSummaryLineIndex ohne Summenzeile', () {
+    const text = 'REWE\nDatum: 05.12.2026\nMilch 1,29';
+    expect(EntityExtractorRegex.findSummaryLineIndex(text), -1);
+  });
+
   test('verrauschter Beleg: Produkt bleibt, Muell fliegt raus', () {
     final n = names('ALDI SUED\n'
         'Datum: 05.12.2026\n'

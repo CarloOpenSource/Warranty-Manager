@@ -609,36 +609,9 @@ class EntityExtractorRegex {
     if (lines.isEmpty) return const [];
 
     // ── Zonen: Kopf → Artikel → Fuß (Summe/Zahlung/Barcode) ────────────
-    final dateIdx = lines.indexWhere(_isDateLine);
-    // Erste echte Artikelzeile (Text + Preis, keine Summenzeile).
-    var firstPriced = -1;
-    for (var i = 0; i < lines.length; i++) {
-      if (_isSummaryLine(lines[i]) || _isNonProductLine(lines[i])) continue;
-      if (_priceRegex.hasMatch(lines[i])) {
-        firstPriced = i;
-        break;
-      }
-    }
-    // Summen-Marker erst nach Kopf/Datum/erstem Artikel suchen – sonst
-    // würden UID-Zeilen im Kopf den Artikelbereich abschneiden.
-    final searchStarts = <int>[
-      if (dateIdx >= 0) dateIdx,
-      if (firstPriced >= 0) firstPriced,
-    ];
-    final searchFrom =
-        searchStarts.isEmpty ? 0 : searchStarts.reduce(math.min);
-    final summaryStart = _findSummaryStart(lines, from: searchFrom);
-    final zoneEnd = summaryStart >= 0 ? summaryStart : lines.length;
-
-    var itemStart = 0;
-    if (firstPriced >= 0 && (dateIdx < 0 || firstPriced < dateIdx)) {
-      // Produktzeile vor der Datumszeile: zwei Zeilen davor beginnen
-      // (mehrzeilige Produktnamen).
-      itemStart = math.max(0, firstPriced - 2);
-    } else if (dateIdx >= 0 && dateIdx < zoneEnd) {
-      // Artikel beginnen nach der Datumszeile im Kopf.
-      itemStart = dateIdx + 1;
-    }
+    final zones = _computeZones(lines);
+    final itemStart = zones.itemStart;
+    final zoneEnd = zones.zoneEnd;
 
     final candidates = <ProductCandidate>[];
     final seen = <String>{};
@@ -777,6 +750,60 @@ class EntityExtractorRegex {
 
     candidates.sort((a, b) => b.score.compareTo(a.score));
     return candidates;
+  }
+
+  /// Berechnet Artikel-Zone (Start) und Fuß-Zone (Ende) eines Belegs.
+  static ({int itemStart, int zoneEnd}) _computeZones(List<String> lines) {
+    final dateIdx = lines.indexWhere(_isDateLine);
+    // Erste echte Artikelzeile (Text + Preis, keine Summenzeile).
+    var firstPriced = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (_isSummaryLine(lines[i]) || _isNonProductLine(lines[i])) continue;
+      if (_priceRegex.hasMatch(lines[i])) {
+        firstPriced = i;
+        break;
+      }
+    }
+    // Summen-Marker erst nach Kopf/Datum/erstem Artikel suchen – sonst
+    // würden UID-Zeilen im Kopf den Artikelbereich abschneiden.
+    final searchStarts = <int>[
+      if (dateIdx >= 0) dateIdx,
+      if (firstPriced >= 0) firstPriced,
+    ];
+    final searchFrom =
+        searchStarts.isEmpty ? 0 : searchStarts.reduce(math.min);
+    final summaryStart = _findSummaryStart(lines, from: searchFrom);
+    final zoneEnd = summaryStart >= 0 ? summaryStart : lines.length;
+
+    var itemStart = 0;
+    if (firstPriced >= 0 && (dateIdx < 0 || firstPriced < dateIdx)) {
+      // Produktzeile vor der Datumszeile: zwei Zeilen davor beginnen
+      // (mehrzeilige Produktnamen).
+      itemStart = math.max(0, firstPriced - 2);
+    } else if (dateIdx >= 0 && dateIdx < zoneEnd) {
+      // Artikel beginnen nach der Datumszeile im Kopf.
+      itemStart = dateIdx + 1;
+    }
+    return (itemStart: itemStart, zoneEnd: zoneEnd);
+  }
+
+  /// Öffentlich: Index der ersten Fuß-Zeile im Roh-Text (oder -1).
+  /// Wird genutzt, um z. B. die Rechtschreibprüfung nur auf Kopf-/Artikel-
+  /// zeilen anzuwenden.
+  static int findSummaryLineIndex(String text) {
+    final raw = text.split('\n');
+    final indexes = <int>[];
+    final lines = <String>[];
+    for (var i = 0; i < raw.length; i++) {
+      final t = raw[i].trim();
+      if (t.isEmpty) continue;
+      indexes.add(i);
+      lines.add(t);
+    }
+    if (lines.isEmpty) return -1;
+    final zones = _computeZones(lines);
+    if (zones.zoneEnd >= lines.length) return -1;
+    return indexes[zones.zoneEnd];
   }
 
   /// Erste Zeile der Fuß-Zone (Summe/Zahlung/Steuer oder Barcode),

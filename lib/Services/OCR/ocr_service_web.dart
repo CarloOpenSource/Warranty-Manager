@@ -12,6 +12,9 @@ class OcrService {
   /// Nur Debug-Builds: Pfad des letzten OCR-Diagnose-Exports.
   static String? lastDebugDir;
 
+  /// Konfidenz pro erkannter Zeile der letzten OCR (Web: leer).
+  static Map<String, double> lastLineConfidence = const {};
+
   Future<String> recognizeText(String imagePath) async => '';
   Future<String> recognizeRegion(String sourcePath, Rect region) async => '';
 
