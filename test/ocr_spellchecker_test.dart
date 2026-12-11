@@ -113,6 +113,53 @@ void main() {
     });
   });
 
+  group('mehrere Erkennungsfehler (adaptiv 2-5)', () {
+    test('2 Fehler bei 9 Buchstaben', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'kopfhorer': 1000}
+      });
+      expect(c.correctToken('k0pfh0rer').corrected, 'kopfhorer');
+    });
+
+    test('3 Fehler bei 13 Buchstaben', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'waschmaschine': 1000}
+      });
+      expect(c.correctToken('w0schm0sch1ne').corrected, 'waschmaschine');
+    });
+
+    test('5 Fehler bei 22 Buchstaben', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'geschirrspuelmaschine': 1000}
+      });
+      expect(c.correctToken('g3sch1rrspu3lmasch1n3').corrected,
+          'geschirrspuelmaschine');
+    });
+
+    test('kurze Wörter bleiben streng (max. 1 Fehler)', () {
+      // Bei 5 Buchstaben ist nur 1 Fehler erlaubt -> 3 Fehler bleiben stehen.
+      final c = OcrSpellchecker(dictionaries: {
+        'en': {'test': 1000}
+      });
+      expect(c.correctToken('txxxt').corrected, 'txxxt');
+      expect(c.correctToken('tost').corrected, 'test');
+    });
+
+    test('mehrdeutige Kandidaten bleiben unverändert', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'en': {'test': 1000, 'fest': 900}
+      });
+      expect(c.correctToken('pest').corrected, 'pest');
+    });
+
+    test('Groß-/Kleinschreibung bleibt erhalten', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'kopfhorer': 1000}
+      });
+      expect(c.correctToken('K0pfh0rer').corrected, 'Kopfhorer');
+    });
+  });
+
   group('correctText', () {
     test('korrigiert nur eindeutige Tokens, Rest bleibt', () {
       const input = 'Garant1e: 12,99\nMEDIAMARKT Filiale\nTota1 89,00';

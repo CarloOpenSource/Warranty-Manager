@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -6,17 +7,37 @@ import 'package:flutter/services.dart' show rootBundle;
 class SpellcheckCorrection {
   final String original;
   final String corrected;
-  final String reason; // unchanged | visual | edit1 | ambiguous
+  final String reason; // unchanged | visual | fuzzy | ambiguous
 
   const SpellcheckCorrection(this.original, this.corrected, this.reason);
 
   bool get changed => original != corrected;
 }
 
+class _Hit {
+  final String word;
+  final int frequency;
+  final int distance;
+  const _Hit(this.word, this.frequency, this.distance);
+}
+
+class _LanguageIndex {
+  final Map<String, int> words;
+  final Map<int, List<String>> byLength = {};
+
+  _LanguageIndex(this.words) {
+    for (final w in words.keys) {
+      (byLength[w.length] ??= <String>[]).add(w);
+    }
+  }
+}
+
 /// 100 % offline OCR-Rechtschreibprüfung mit konservativer Auto-Korrektur.
 ///
-/// Korrigiert nur eindeutige Zeichenerkennungsfehler (z. B. „Garant1e" →
-/// „Garantie"). Bei mehreren möglichen Kandidaten bleibt das Wort unverändert.
+/// Toleriert bis zu 5 Zeichenerkennungsfehler – abhängig von der Wortlänge
+/// (`len ~/ 4`, max. 5). Eine Korrektur wird nur übernommen, wenn sie
+/// eindeutig ist (genau ein Kandidat oder klarer Häufigkeitsvorsprung) und
+/// die Distanz zur Wortlänge passt.
 class OcrSpellchecker {
   OcrSpellchecker({
     required this.dictionaries,
@@ -33,23 +54,33 @@ class OcrSpellchecker {
 
   static final Map<String, Map<String, int>> _cache = {};
 
+  List<_LanguageIndex>? _indexCache;
+  List<_LanguageIndex> get _indexes =>
+      _indexCache ??= dictionaries.values.map(_LanguageIndex.new).toList();
+
   // ── Domänenbegriffe (Belege/Garantie) mit hoher Gewichtung ───────────
   static const List<String> domainTerms = [
     // Deutsch
-    'garantie', 'rechnung', 'quittung', 'kasse', 'kassenbon', 'beleg',
-    'summe', 'zwischensumme', 'mwst', 'ust', 'pfand', 'rabatt', 'gutschein',
-    'filiale', 'kaufdatum', 'gesamt', 'endsumme', 'rückgeld', 'karte',
-    'hersteller', 'händler', 'betrag', 'stück',
+    'garantie', 'garantieschein', 'rechnung', 'quittung', 'kasse', 'kassenbon',
+    'beleg', 'belegnummer', 'summe', 'zwischensumme', 'mwst', 'ust', 'pfand',
+    'leergut', 'rabatt', 'gutschein', 'filiale', 'kaufdatum', 'gesamt',
+    'endsumme', 'rückgeld', 'karte', 'hersteller', 'händler', 'betrag',
+    'stück', 'retoure', 'umtausch', 'kundendienst', 'seriennummer',
+    'modellnummer', 'artikelnummer', 'transaktion', 'kartenzahlung',
     // Englisch
     'warranty', 'receipt', 'invoice', 'subtotal', 'total', 'tax', 'vat',
     'cash', 'card', 'change', 'discount', 'store', 'purchase', 'date',
-    'refund', 'deposit', 'amount',
+    'refund', 'deposit', 'amount', 'return', 'exchange', 'customer service',
+    'serial number', 'model number', 'item number', 'transaction',
     // Französisch
-    'facture', 'ticket', 'caisse', 'sous-total', 'tva', 'remise',
-    'monnaie', 'espèces', 'magasin', 'achat', 'montant', 'pièce',
+    'facture', 'ticket', 'caisse', 'sous-total', 'tva', 'remise', 'monnaie',
+    'espèces', 'magasin', 'achat', 'montant', 'pièce', 'retour', 'échange',
+    'service client', 'numéro de série', 'référence',
     // Spanisch
     'garantía', 'factura', 'recibo', 'iva', 'descuento', 'tarjeta',
-    'efectivo', 'cambio', 'tienda', 'compra', 'fecha', 'depósito', 'importe',
+    'efectivo', 'cambio', 'tienda', 'compra', 'fecha', 'depósito',
+    'importe', 'devolución', 'cambio', 'atención al cliente',
+    'número de serie', 'referencia',
   ];
 
   /// Lädt die gebündelten Wörterbücher (gecacht).
@@ -165,16 +196,54 @@ class OcrSpellchecker {
           token, _applyCase(token, visual.keys.first), 'visual');
     }
 
-    // 2) Edit-Distanz 1 – nur eindeutig oder mit klarem Frequenzvorsprung.
-    final candidates = _lookup(_edit1Variants(lower));
-    if (candidates.isEmpty) return unchanged;
-    final sorted = candidates.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final top = sorted.first;
-    if (sorted.length > 1 && top.value < 10 * sorted[1].value) {
+    // 2) Tolerante Suche mit adaptiver Fehlerzahl.
+    final maxErrors = _maxErrorsFor(lower.length);
+    final hits = _search(lower, maxErrors);
+    if (hits.isEmpty) return unchanged;
+    hits.sort((a, b) => b.frequency.compareTo(a.frequency));
+    final top = hits.first;
+    if (hits.length > 1 && top.frequency < 10 * hits[1].frequency) {
       return SpellcheckCorrection(token, token, 'ambiguous');
     }
-    return SpellcheckCorrection(token, _applyCase(token, top.key), 'edit1');
+    // Nur übernehmen, wenn die Distanz im Verhältnis zur Wortlänge steht.
+    if (top.distance > math.max(1, lower.length ~/ 3)) {
+      return SpellcheckCorrection(token, token, 'ambiguous');
+    }
+    return SpellcheckCorrection(token, _applyCase(token, top.word), 'fuzzy');
+  }
+
+  /// Erlaubte Fehlerzahl je Wortlänge: 4–7 → 1, 8–11 → 2, 12–15 → 3,
+  /// 16–19 → 4, 20+ → 5.
+  static int _maxErrorsFor(int length) => (length ~/ 4).clamp(1, 5);
+
+  /// Sucht Kandidaten in allen aktivierten Sprachen per banded
+  /// Levenshtein (Early Exit).
+  List<_Hit> _search(String lower, int maxErrors) {
+    final found = <String, _Hit>{};
+    for (final index in _indexes) {
+      for (var len = math.max(1, lower.length - maxErrors);
+          len <= lower.length + maxErrors;
+          len++) {
+        final words = index.byLength[len];
+        if (words == null) continue;
+        for (final w in words) {
+          final existing = found[w];
+          final limit = existing != null
+              ? math.min(maxErrors, existing.distance)
+              : maxErrors;
+          final d = _boundedDistance(lower, w, limit);
+          if (d <= maxErrors) {
+            final freq = index.words[w] ?? 1;
+            if (existing == null ||
+                freq > existing.frequency ||
+                d < existing.distance) {
+              found[w] = _Hit(w, freq, d);
+            }
+          }
+        }
+      }
+    }
+    return found.values.toList();
   }
 
   /// Prüft, ob ein Wort in einem der aktivierten Wörterbücher vorkommt.
@@ -244,40 +313,29 @@ class OcrSpellchecker {
     return variants;
   }
 
-  // ── Edit-Distanz-1-Varianten ─────────────────────────────────────────
+  // ── Banded Levenshtein mit Early Exit ───────────────────────────────
 
-  static const String _alphabet =
-      'abcdefghijklmnopqrstuvwxyzäöüßéèêàçñîïôûù';
-
-  Set<String> _edit1Variants(String lower) {
-    final variants = <String>{};
-    // Löschen
-    for (var i = 0; i < lower.length; i++) {
-      variants.add(lower.substring(0, i) + lower.substring(i + 1));
-    }
-    // Vertauschen
-    for (var i = 0; i < lower.length - 1; i++) {
-      if (lower[i] == lower[i + 1]) continue;
-      variants.add(lower.substring(0, i) +
-          lower[i + 1] +
-          lower[i] +
-          lower.substring(i + 2));
-    }
-    // Ersetzen
-    for (var i = 0; i < lower.length; i++) {
-      for (final c in _alphabet.split('')) {
-        if (c == lower[i]) continue;
-        variants.add(lower.substring(0, i) + c + lower.substring(i + 1));
+  static int _boundedDistance(String a, String b, int maxDistance) {
+    if ((a.length - b.length).abs() > maxDistance) return maxDistance + 1;
+    final n = b.length;
+    var prev = List<int>.generate(n + 1, (i) => i);
+    for (var i = 0; i < a.length; i++) {
+      final curr = List<int>.filled(n + 1, maxDistance + 1);
+      curr[0] = i + 1;
+      var rowMin = curr[0];
+      final jStart = math.max(0, i - maxDistance);
+      final jEnd = math.min(n, i + maxDistance);
+      for (var j = jStart; j < jEnd; j++) {
+        final cost = a[i] == b[j] ? 0 : 1;
+        final v = math.min(
+            math.min(prev[j + 1] + 1, curr[j] + 1), prev[j] + cost);
+        curr[j + 1] = v;
+        if (v < rowMin) rowMin = v;
       }
+      if (rowMin > maxDistance) return maxDistance + 1;
+      prev = curr;
     }
-    // Einfügen
-    for (var i = 0; i <= lower.length; i++) {
-      for (final c in _alphabet.split('')) {
-        variants.add(lower.substring(0, i) + c + lower.substring(i));
-      }
-    }
-    variants.remove(lower);
-    return variants;
+    return prev[n];
   }
 
   // ── Groß-/Kleinschreibung erhalten ───────────────────────────────────
