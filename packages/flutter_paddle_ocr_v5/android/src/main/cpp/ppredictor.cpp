@@ -82,7 +82,9 @@ std::vector<PredictorInput> PPredictor::get_inputs(int num) {
 PredictorInput PPredictor::get_first_input() { return get_input(0); }
 
 std::vector<PredictorOutput> PPredictor::infer() {
+#if OCR_VERBOSE_LOG
   LOGI("ocr cpp infer Run start %d", _net_flag);
+#endif
   std::vector<PredictorOutput> results;
   if (!_is_input_get || !_session) {
     return results;
@@ -98,7 +100,9 @@ std::vector<PredictorOutput> PPredictor::infer() {
     std::vector<Ort::Value> output_tensors = _session->Run(
         Ort::RunOptions{nullptr}, _input_names.data(), &input_tensor, 1,
         _output_names.data(), _output_names.size());
+#if OCR_VERBOSE_LOG
     LOGI("ocr cpp infer Run end");
+#endif
 
     for (int i = 0; i < output_tensors.size(); i++) {
       auto shape_info = output_tensors[i].GetTensorTypeAndShapeInfo();
@@ -106,7 +110,9 @@ std::vector<PredictorOutput> PPredictor::infer() {
       size_t element_count = shape_info.GetElementCount();
       const float *raw_output = output_tensors[i].GetTensorData<float>();
       std::vector<float> output_data(raw_output, raw_output + element_count);
+#if OCR_VERBOSE_LOG
       LOGI("ocr cpp output tensor[%d] size %zu", i, element_count);
+#endif
       PredictorOutput result{std::move(output_data), std::move(shape), i,
                              _net_flag};
       results.emplace_back(std::move(result));

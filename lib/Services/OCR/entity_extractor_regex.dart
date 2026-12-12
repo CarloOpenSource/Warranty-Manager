@@ -272,13 +272,10 @@ class EntityExtractorRegex {
         .where((l) => l.isNotEmpty)
         .toList();
     if (lines.isEmpty) return null;
-    // Händlername steht auf Belegen im Kopf. Bis zu 25 Zeilen prüfen, aber
-    // nicht über die Summenzone hinaus (dort stehen keine Händler mehr).
-    final zones = _computeZones(lines);
-    final limit = zones.zoneEnd < lines.length
-        ? math.min(25, math.max(10, zones.zoneEnd))
-        : math.min(25, lines.length);
-    final headLines = lines.take(limit).toList();
+    // Händlername steht auf Belegen im Kopf: die ersten 25 Zeilen prüfen.
+    // Bewusst unabhängig von der Summenzone – ein frühes "Zwischensumme"
+    // (z. B. Saldo oben) darf den Kopfbereich nicht abschneiden.
+    final headLines = lines.take(25).toList();
     final head = headLines.join(' ').toLowerCase();
 
     // 1) Whitelist in den Kopfzeilen (längste Variante zuerst, bei

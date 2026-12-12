@@ -24,9 +24,14 @@ int OCR_PPredictor::init(const std::string &det_model_content,
       _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL, _config.mode});
   _rec_predictor->init_nb(rec_model_content);
 
-  _cls_predictor = std::unique_ptr<PPredictor>(new PPredictor{
-      _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL, _config.mode});
-  _cls_predictor->init_nb(cls_model_content);
+  // Das Winkel-Klassifikationsmodell ist optional – ohne Pfad/Inhalt keine
+  // Session anlegen (verhindert "Load model from  failed").
+  if (!cls_model_content.empty()) {
+    _cls_predictor = std::unique_ptr<PPredictor>(new PPredictor{
+        _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL,
+        _config.mode});
+    _cls_predictor->init_nb(cls_model_content);
+  }
   return RETURN_OK;
 }
 
@@ -41,9 +46,12 @@ int OCR_PPredictor::init_from_file(const std::string &det_model_path,
       _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL, _config.mode});
   _rec_predictor->init_from_file(rec_model_path);
 
-  _cls_predictor = std::unique_ptr<PPredictor>(new PPredictor{
-      _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL, _config.mode});
-  _cls_predictor->init_from_file(cls_model_path);
+  if (!cls_model_path.empty()) {
+    _cls_predictor = std::unique_ptr<PPredictor>(new PPredictor{
+        _config.use_opencl, _config.thread_num, NET_OCR_INTERNAL,
+        _config.mode});
+    _cls_predictor->init_from_file(cls_model_path);
+  }
   return RETURN_OK;
 }
 /**
@@ -170,10 +178,12 @@ void OCR_PPredictor::infer_det(cv::Mat &origin, int max_size_len,
   LOGI("ocr cpp det Filter_box size %ld", filtered_box.size());
 
   for (int i = 0; i < filtered_box.size(); i++) {
+#if OCR_VERBOSE_LOG
     LOGI("ocr cpp box  %d,%d,%d,%d,%d,%d,%d,%d", filtered_box[i][0][0],
          filtered_box[i][0][1], filtered_box[i][1][0], filtered_box[i][1][1],
          filtered_box[i][2][0], filtered_box[i][2][1], filtered_box[i][3][0],
          filtered_box[i][3][1]);
+#endif
     OCRPredictResult res;
     res.points = filtered_box[i];
     ocr_results.push_back(res);
@@ -242,10 +252,14 @@ void OCR_PPredictor::infer_rec(const cv::Mat &origin_img, int run_cls,
   }
   score /= count;
   ocr_result.score = score;
+#if OCR_VERBOSE_LOG
   LOGI("ocr cpp rec word size %ld", count);
+#endif
 }
 
 ClsPredictResult OCR_PPredictor::infer_cls(const cv::Mat &img, float thresh) {
+  ClsPredictResult result;
+  if (!_cls_predictor) return result;
   std::vector<float> mean = {0.5f, 0.5f, 0.5f};
   std::vector<float> scale = {1 / 0.5f, 1 / 0.5f, 1 / 0.5f};
   std::vector<int64_t> dims = {1, 3, 0, 0};
@@ -270,7 +284,9 @@ ClsPredictResult OCR_PPredictor::infer_cls(const cv::Mat &img, float thresh) {
   float score = 0;
   int label = 0;
   for (int64_t i = 0; i < results.at(0).get_size(); i++) {
+#if OCR_VERBOSE_LOG
     LOGI("ocr cpp cls output scores [%f]", scores[i]);
+#endif
     if (scores[i] > score) {
       score = scores[i];
       label = i;
@@ -285,7 +301,9 @@ ClsPredictResult OCR_PPredictor::infer_cls(const cv::Mat &img, float thresh) {
   res.cls_label = label;
   res.cls_score = score;
   res.img = srcimg;
+#if OCR_VERBOSE_LOG
   LOGI("ocr cpp cls word cls %ld, %f", label, score);
+#endif
   return res;
 }
 
@@ -353,7 +371,9 @@ float OCR_PPredictor::postprocess_rec_score(const PredictorOutput &res) {
   } else {
     score /= count;
   }
+#if OCR_VERBOSE_LOG
   LOGI("calc score: %f", score);
+#endif
   return score;
 }
 

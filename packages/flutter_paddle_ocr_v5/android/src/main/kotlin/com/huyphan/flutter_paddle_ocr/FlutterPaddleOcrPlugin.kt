@@ -121,7 +121,9 @@ class FlutterPaddleOcrPlugin : FlutterPlugin, MethodCallHandler {
             val outcome = runCatching(block)
             mainHandler.post {
                 outcome
-                    .onSuccess { result.success(it) }
+                    // Kotlin-Unit kann der MethodChannel-Codec nicht kodieren
+                    // (Unsupported value: kotlin.Unit) -> als null senden.
+                    .onSuccess { result.success(if (it is Unit) null else it) }
                     .onFailure { t ->
                         Log.e(TAG, "method call failed", t)
                         result.error(t.errorCode(), t.message, t.stackTraceToString())

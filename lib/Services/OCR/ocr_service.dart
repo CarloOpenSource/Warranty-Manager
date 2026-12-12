@@ -161,6 +161,14 @@ class OcrService {
     } catch (e) {
       await debug?.log('ERROR paddle: $e');
       rethrow;
+    } finally {
+      // Engine nach dem Scan freigeben: gibt den nativen Speicher
+      // (ONNX-Arena, OpenCV-Puffer) zurück und verhindert OOM bei
+      // wiederholten Scans. Wird beim nächsten Scan neu erzeugt.
+      try {
+        await _engine?.dispose();
+      } catch (_) {}
+      _engine = null;
     }
   }
 

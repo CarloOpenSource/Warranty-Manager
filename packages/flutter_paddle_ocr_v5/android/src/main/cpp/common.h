@@ -6,6 +6,9 @@
 #import <numeric>
 #import <vector>
 
+// Ausführliche Native-Logs (pro Box/Inferenz). Bei Bedarf auf 1 setzen.
+#define OCR_VERBOSE_LOG 0
+
 #ifdef __ANDROID__
 
 #include <android/log.h>
