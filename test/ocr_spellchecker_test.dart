@@ -66,6 +66,29 @@ void main() {
       expect(checker().correctToken('USB').corrected, 'USB');
     });
 
+    test('normaler Text: eindeutig nächster Kandidat wird korrigiert', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'rechnung': 900, 'rechnungen': 400, 'rechnungswesen': 50}
+      });
+      expect(c.correctToken('Rechnnug').corrected, 'Rechnung');
+    });
+
+    test('Großschreibung: eindeutige visuelle Korrektur', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'rechnung': 900}
+      });
+      expect(c.correctToken('RECHNUNQ').corrected, 'RECHNUNG');
+    });
+
+    test('Großschreibung: Belegbegriff wird korrigiert', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'preis': 1000}
+      });
+      expect(c.correctToken('PRES').corrected, 'PREIS');
+      // Unbekannte Großschreibung bleibt unangetastet.
+      expect(c.correctToken('XQZT').corrected, 'XQZT');
+    });
+
     test('Seriennummern/Modellcodes', () {
       expect(checker().correctToken('WH-1000XM5').corrected, 'WH-1000XM5');
       expect(checker().correctToken('SM-S928B').corrected, 'SM-S928B');
@@ -195,12 +218,42 @@ void main() {
   });
 
   group('Konfidenz', () {
-    test('hohe Konfidenz: keine spekulative Fuzzy-Korrektur', () {
+    test('hohe Konfidenz: strengerer Vorsprung, aber klare Fälle bleiben', () {
       final c = OcrSpellchecker(dictionaries: {
+        'en': {'test': 100, 'fest': 90}
+      });
+      // Mehrdeutiger Fall bleibt auch mit hoher Konfidenz unverändert.
+      expect(c.correctText('pest', confidenceOf: (_) => 100).trim(), 'pest');
+      // Eindeutiger Fall wird trotzdem korrigiert.
+      final d = OcrSpellchecker(dictionaries: {
         'en': {'test': 1000}
       });
-      expect(c.correctText('tost').trim(), 'test');
-      expect(c.correctText('tost', confidenceOf: (_) => 99).trim(), 'tost');
+      expect(d.correctText('tost', confidenceOf: (_) => 100).trim(), 'test');
+    });
+  });
+
+  group('Segmente für die Markierung', () {
+    test('Segmente ergeben den korrigierten Text', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'garantie': 1000, 'rechnung': 900}
+      });
+      const input = 'Garant1e: 12,99\nRechnunq 5,00';
+      final segments = c.correctTextSegments(input);
+      expect(segments.map((s) => s.text).join(), c.correctText(input));
+      final corrected = segments.where((s) => s.corrected).toList();
+      expect(corrected.length, 2);
+      expect(corrected[0].text, 'Garantie');
+      expect(corrected[0].original, 'Garant1e');
+      expect(corrected[1].text, 'Rechnung');
+    });
+
+    test('unveränderter Text hat keine korrigierten Segmente', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'garantie': 1000}
+      });
+      final segments = c.correctTextSegments('Garantie 12,99');
+      expect(segments.any((s) => s.corrected), isFalse);
+      expect(segments.map((s) => s.text).join(), 'Garantie 12,99');
     });
   });
 

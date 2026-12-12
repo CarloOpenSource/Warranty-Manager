@@ -16,6 +16,7 @@ import 'Setting/calendar_settings_dialog.dart';
 import 'Setting/gesture_settings_screen.dart';
 import 'currency_selection_screen.dart';
 import 'spellcheck_languages_screen.dart';
+import 'Setting/ocr_settings_screen.dart';
 import 'Setting/notification_settings_screen.dart'; 
 import '../Services/settings_provider.dart';
 import 'Setting/color_settings_screen.dart';
@@ -260,51 +261,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // 6b. Offline OCR
-                    if (!kIsWeb)
-                      GroupedCardItem.switchTile(
-                      switchSecondary: const Icon(Icons.document_scanner, color: Colors.indigo),
-                      title: Text(getText(lang, 'ocr_use')),
-                      subtitle: Text(getText(lang, 'ocr_desc')),
-                      value: settings.useOcr,
-                      onChanged: (bool value) {
-                        settings.setUseOcr(value);
-                      },
-                    ),
-
-                    // 6c. OCR-Rechtschreibprüfung (Auto-Korrektur)
-                    if (!kIsWeb)
-                      GroupedCardItem.switchTile(
-                        switchSecondary:
-                            const Icon(Icons.spellcheck, color: Colors.purple),
-                        title: Text(getText(lang, 'ocr_spellcheck')),
-                        subtitle:
-                            Text(getText(lang, 'ocr_spellcheck_desc')),
-                        value: settings.spellcheckEnabled,
-                        onChanged: (bool value) {
-                          settings.setSpellcheckEnabled(value);
-                        },
-                      ),
-
-                    // 6d. Sprachen der Rechtschreibprüfung
+                    // 6b. OCR & Rechtschreibprüfung (eine Kachel)
                     if (!kIsWeb)
                       GroupedCardItem(
-                        leading: const Icon(Icons.translate,
-                            color: Colors.purple),
-                        title: Text(getText(lang, 'spellcheck_languages')),
-                        subtitle: Text(
-                          settings.spellcheckLanguages
-                              .map((l) => languageName(l))
-                              .join(', '),
-                        ),
+                        leading: const Icon(Icons.document_scanner,
+                            color: Colors.indigo),
+                        title: Text(getText(lang, 'ocr_settings_title')),
+                        subtitle: Text(_ocrSettingsSummary(lang, settings)),
                         trailing:
                             const Icon(Icons.arrow_forward_ios, size: 16),
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const SpellcheckLanguagesScreen(),
+                              builder: (_) => const OcrSettingsScreen(),
                             ),
                           );
                         },
@@ -1210,6 +1180,22 @@ gueltige.add(entry);
         );
       },
     );
+  }
+
+  String _ocrSettingsSummary(String lang, SettingsProvider settings) {
+    final parts = <String>[
+      settings.useOcr
+          ? getText(lang, 'ocr_summary_on')
+          : getText(lang, 'ocr_summary_off'),
+    ];
+    if (settings.useOcr) {
+      if (settings.spellcheckEnabled) {
+        parts.add(settings.spellcheckLanguages.map(languageName).join(', '));
+      } else {
+        parts.add(getText(lang, 'ocr_summary_spellcheck_off'));
+      }
+    }
+    return parts.join(' · ');
   }
 
   String _getSortName(String lang, String order) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
+import 'dart:ffi' show Abi;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -17,7 +18,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
-import 'package:garantiemanager/Services/OCR/entity_extractor_regex.dart';
 import '../Services/Helpers/app_messenger.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
@@ -610,14 +610,21 @@ class _AddScreenState extends State<AddScreen> {
     }
   }
 
-  bool _analyseLaeuft = false;
+  /// Startzeit des laufenden Scans – verhindert, dass ein hängender Lauf
+  /// alle weiteren Scans blockiert.
+  DateTime? _analyseStart;
 
   Future<void> _analysiereFotoModus(String bildPfad, String modus) async {
-    if (_analyseLaeuft) {
-      _ocrLog('Ignoriert: Analyse läuft bereits');
-      return;
+    if (_analyseStart != null) {
+      if (DateTime.now().difference(_analyseStart!) <
+          const Duration(minutes: 2)) {
+        _ocrLog('Ignoriert: Analyse läuft bereits');
+        return;
+      }
+      _ocrLog('Vorangegangener Lauf hängt – wird zurückgesetzt');
+      _analyseStart = null;
     }
-    _analyseLaeuft = true;
+    _analyseStart = DateTime.now();
 
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
@@ -637,6 +644,21 @@ class _AddScreenState extends State<AddScreen> {
       if (!settings.useOcr) {
         _ocrLog('Abbruch: OCR in den Einstellungen deaktiviert');
         _zeigeFehler(getText(lang, 'ocr_disabled'));
+        return;
+      }
+      // Das PaddleOCR-Plugin liefert Native-Libs nur für arm64-v8a.
+      if (Platform.isAndroid && Abi.current() != Abi.androidArm64) {
+        _ocrLog('Abbruch: nicht unterstützte ABI ${Abi.current()}');
+        _zeigeFehler(getText(lang, 'ocr_unsupported_device'));
+        return;
+      }
+      // Engine vorab initialisieren – Fehler erscheinen sofort und sichtbar.
+      try {
+        await OcrService.instance.warmUp();
+      } catch (e) {
+        hadError = true;
+        _ocrLog('Engine-Init fehlgeschlagen: $e');
+        if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
         return;
       }
       _ocrLog('Start: modus=$modus, bild=$bildPfad');
@@ -666,16 +688,18 @@ class _AddScreenState extends State<AddScreen> {
       }
       _ocrLog('OCR-Text: ${text.trim().length} Zeichen');
 
-      if (text.trim().isEmpty) {
-        _ocrLog('Abbruch: kein Text erkannt');
-        if (mounted) _zeigeFehler(getText(lang, 'ocr_no_text'));
-        return;
+      final hasText = text.trim().isNotEmpty;
+      if (!hasText) {
+        // Kein Text: trotzdem den Review-Dialog öffnen, damit der Nutzer
+        // erneut analysieren oder abbrechen kann (statt stiller Rückkehr).
+        _ocrLog('Warnung: kein Text erkannt – Dialog mit Wiederholen-Option');
       }
 
       // Offline-Rechtschreibprüfung: nur eindeutige OCR-Fehler korrigieren.
       // Der Rohtext bleibt für Review-Dialog und Debug-Export erhalten.
       final rawText = text;
       String correctedText = text;
+      List<SpellcheckSegment>? spellcheckSegments;
       if (settings.spellcheckEnabled) {
         try {
           final dictionaries = await OcrSpellchecker.loadDictionaries(
@@ -685,31 +709,37 @@ class _AddScreenState extends State<AddScreen> {
             protectedWords: await OcrService.protectedBrandWords(),
             primaryLanguage: lang,
           );
-          // Nur Kopf-/Artikelzeilen korrigieren; Summen- und Steuerzeilen
-          // werden nie verändert. Bei sicher gelesenen Zeilen (Konfidenz
-          // ≥ 95) nur exakte visuelle Korrekturen.
-          final summaryLine = EntityExtractorRegex.findSummaryLineIndex(text);
+          // Steuer- und Zahlungszeilen werden nie korrigiert; der Rest des
+          // Textes schon, damit auch untere Belegabschnitte korrigiert werden.
           final conf = OcrService.lastLineConfidence;
           final rawLines = text.split('\n');
           final correctedLines = <String>[];
+          final segments = <SpellcheckSegment>[];
           for (var i = 0; i < rawLines.length; i++) {
             final line = rawLines[i];
-            final inFooter = summaryLine >= 0 && i >= summaryLine;
             final hasTax = RegExp(
                     r'mwst|mehrwertsteuer|\btva\b|\biva\b|\bvat\b|\btax\b|steuer',
                     caseSensitive: false)
                 .hasMatch(line);
-            if (inFooter || hasTax) {
+            if (hasTax) {
               correctedLines.add(line);
+              segments.add(SpellcheckSegment(line));
             } else {
-              correctedLines.add(checker.correctText(line,
-                  confidenceOf: (_) => conf[line.trim()]));
+              final lineSegments = checker.correctTextSegments(line,
+                  confidenceOf: (_) => conf[line.trim()]);
+              segments.addAll(lineSegments);
+              correctedLines.add(lineSegments.map((s) => s.text).join());
+            }
+            if (i < rawLines.length - 1) {
+              segments.add(const SpellcheckSegment('\n'));
             }
           }
           correctedText = correctedLines.join('\n');
+          spellcheckSegments = segments;
           _ocrLog(
               'Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
-              '(${settings.spellcheckLanguages.join(", ")})');
+              '(${settings.spellcheckLanguages.join(", ")}) – '
+              '${segments.where((s) => s.corrected).length} Wörter korrigiert');
         } catch (e) {
           _ocrLog('Spellcheck-Fehler, Rohtext wird verwendet: $e');
           correctedText = text;
@@ -731,13 +761,14 @@ class _AddScreenState extends State<AddScreen> {
       checkDialog = true;
       dialogOpened = true;
       final choice =
-          await _zeigeOcrErgebnisDialog(lang, parsed, candidates, rawText);
+          await _zeigeOcrErgebnisDialog(
+              lang, parsed, candidates, rawText, spellcheckSegments);
       _ocrLog('Dialog-Ergebnis: '
           '${choice == null ? "abgelehnt" : choice == "retry" ? "erneut analysieren" : "übernommen"}');
       if (choice == null) return; // abgelehnt
       if (choice == 'retry') {
         // Guard freigeben, sonst würde der erneute Aufruf ignoriert.
-        _analyseLaeuft = false;
+        _analyseStart = null;
         await _analysiereFotoModus(bildPfad, modus);
         return;
       }
@@ -778,12 +809,19 @@ class _AddScreenState extends State<AddScreen> {
           }
         }
       });
+    } on PlatformException catch (e) {
+      hadError = true;
+      _ocrLog('PlatformException: ${e.code} ${e.message}');
+      if (mounted) {
+        _zeigeFehler(
+            '${getText(lang, 'ocr_failed')}: ${e.message ?? e.code}');
+      }
     } catch (e) {
       hadError = true;
       _ocrLog('Fehler: $e');
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
     } finally {
-      _analyseLaeuft = false;
+      _analyseStart = null;
       if (checkDialog && !dialogOpened && !hadError) {
         // Overlay ist geschlossen, aber der Review-Dialog wurde nie geöffnet.
         _ocrLog('Sicherheitsnetz: Dialog nicht geöffnet -> Fehlermeldung');
@@ -824,6 +862,7 @@ class _AddScreenState extends State<AddScreen> {
     Map<String, String> parsed,
     List<Map<String, String>> candidates,
     String rawText,
+    List<SpellcheckSegment>? segments,
   ) async {
     final named =
         candidates.where((c) => (c['name'] ?? '').isNotEmpty).toList();
@@ -947,6 +986,56 @@ class _AddScreenState extends State<AddScreen> {
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
                           title: Text(getText(lang, 'ocr_raw_text'),
+                              style: const TextStyle(fontSize: 13)),
+                          childrenPadding: EdgeInsets.zero,
+                          children: [
+                            Container(
+                              width: double.infinity,
+                              constraints: const BoxConstraints(maxHeight: 160),
+                              child: SingleChildScrollView(
+                                child: segments != null
+                                    // Korrigierte Wörter gelb markiert.
+                                    ? Text.rich(
+                                        TextSpan(
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontFamily: 'monospace'),
+                                          children: [
+                                            for (final s in segments)
+                                              TextSpan(
+                                                text: s.text,
+                                                style: s.corrected
+                                                    ? TextStyle(
+                                                        backgroundColor: Colors
+                                                            .yellow
+                                                            .withValues(
+                                                                alpha: 0.7),
+                                                        color: Colors.black,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      )
+                                                    : null,
+                                              ),
+                                          ],
+                                        ),
+                                      )
+                                    : Text(
+                                        rawText,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontFamily: 'monospace'),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      // Unkorrigierter OCR-Rohtext (nur wenn korrigiert wurde).
+                      if (segments != null &&
+                          segments.any((s) => s.corrected) &&
+                          rawText.trim().isNotEmpty)
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(getText(lang, 'ocr_raw_text_original'),
                               style: const TextStyle(fontSize: 13)),
                           childrenPadding: EdgeInsets.zero,
                           children: [

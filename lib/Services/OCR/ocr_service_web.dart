@@ -41,5 +41,7 @@ class OcrService {
   /// Marken-/Händlernamen für die Rechtschreibprüfung (Web: leer).
   static Future<Set<String>> protectedBrandWords() async => <String>{};
 
+  Future<void> warmUp() async {}
+
   Future<void> dispose() async {}
 }

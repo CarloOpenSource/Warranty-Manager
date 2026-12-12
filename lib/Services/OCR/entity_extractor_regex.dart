@@ -224,7 +224,16 @@ class EntityExtractorRegex {
     var manufacturer = extractManufacturer(text) ?? '';
     if (manufacturer.isEmpty && products.isNotEmpty) {
       final first = products.first.name.split(RegExp(r'\s+')).first;
-      if (first.length >= 3 && RegExp(r'^[A-ZÄÖÜ]').hasMatch(first)) {
+      // Händlernamen nie als Hersteller übernehmen (z. B. "ALDI MOBILE …").
+      final isStore = stores.any((s) {
+        final name = fold(s['name'] as String? ?? '');
+        if (name.isNotEmpty && name == fold(first)) return true;
+        final variants = (s['variants'] as List?)?.cast<String>() ?? const [];
+        return variants.any((v) => fold(v) == fold(first));
+      });
+      if (!isStore &&
+          first.length >= 3 &&
+          RegExp(r'^[A-ZÄÖÜ]').hasMatch(first)) {
         manufacturer = first;
       }
     }
@@ -263,7 +272,13 @@ class EntityExtractorRegex {
         .where((l) => l.isNotEmpty)
         .toList();
     if (lines.isEmpty) return null;
-    final headLines = lines.take(10).toList();
+    // Händlername steht auf Belegen im Kopf. Bis zu 25 Zeilen prüfen, aber
+    // nicht über die Summenzone hinaus (dort stehen keine Händler mehr).
+    final zones = _computeZones(lines);
+    final limit = zones.zoneEnd < lines.length
+        ? math.min(25, math.max(10, zones.zoneEnd))
+        : math.min(25, lines.length);
+    final headLines = lines.take(limit).toList();
     final head = headLines.join(' ').toLowerCase();
 
     // 1) Whitelist in den Kopfzeilen (längste Variante zuerst, bei
@@ -298,10 +313,13 @@ class EntityExtractorRegex {
     final matches =
         exact.isNotEmpty ? exact : (merged.isNotEmpty ? merged : fuzzy);
     if (matches.isNotEmpty) {
+      // Frühester Treffer im Kopf gewinnt (Händler steht oben), erst bei
+      // Gleichstand die längere Variante.
       matches.sort((a, b) {
-        final byLength = b.value.length.compareTo(a.value.length);
-        if (byLength != 0) return byLength;
-        return foldedHead.indexOf(a.value).compareTo(foldedHead.indexOf(b.value));
+        final posA = foldedHead.indexOf(a.value);
+        final posB = foldedHead.indexOf(b.value);
+        if (posA != posB) return posA.compareTo(posB);
+        return b.value.length.compareTo(a.value.length);
       });
       return matches.first.key;
     }
@@ -371,15 +389,35 @@ class EntityExtractorRegex {
 
   // ── Datum ────────────────────────────────────────────────────────────
 
+  /// Toleranter Schlüsselwort-Treffer: erkennt auch OCR-fehlerhafte
+  /// Schreibweisen wie „PRES" → „preis" oder „TOTAI" → „total".
+  static bool _hasKeyword(List<String> keywords, String line) {
+    final folded = fold(line);
+    final tokens = folded
+        .split(RegExp(r'[^a-zà-ÿ0-9]+'))
+        .where((t) => t.length >= 3)
+        .toList();
+    for (final k in keywords) {
+      final keyword = fold(k);
+      if (keyword.isEmpty) continue;
+      if (_containsWord(folded, keyword)) return true;
+      if (keyword.contains(' ')) continue; // Phrasen nur exakt
+      final maxDist = keyword.length >= 6 ? 2 : 1;
+      for (final t in tokens) {
+        if ((t.length - keyword.length).abs() > maxDist) continue;
+        if (_boundedLevenshtein(t, keyword, maxDist) <= maxDist) return true;
+      }
+    }
+    return false;
+  }
+
   String? extractDate(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
     String? fallback;
     for (final rawLine in lines) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
-      final lower = fold(line);
-      final hasKeyword =
-          _dateKeywords.any((k) => lower.contains(fold(k)));
+      final hasKeyword = _hasKeyword(_dateKeywords, line);
 
       final candidate = _findDateInLine(line);
       if (candidate == null) continue;
@@ -491,11 +529,10 @@ class EntityExtractorRegex {
   String? extractAmount(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
 
-    // 1) Summenzeilen über Schlüsselwörter (OCR-tolerant).
+    // 1) Summenzeilen über Schlüsselwörter (OCR-tolerant, z. B. PRES/TOTAI).
     final totalValues = <String>[];
     for (final line in lines) {
-      final lower = _normalizeOcr(line);
-      if (!_totalKeywords.any((k) => lower.contains(fold(k)))) continue;
+      if (!_hasKeyword(_totalKeywords, line)) continue;
       totalValues.addAll(_amountsInLine(line));
     }
     if (totalValues.isNotEmpty) {
@@ -742,6 +779,9 @@ class EntityExtractorRegex {
           add(pendingName, price);
           pendingName = null;
         }
+      } else if (_hasKeyword(_priceLabelKeywords, before)) {
+        // Preis-Label (z. B. "PRES 9,50") ist kein Produkt.
+        pendingName = null;
       } else {
         add(before, price);
         pendingName = null;
@@ -1003,6 +1043,11 @@ class EntityExtractorRegex {
         l.contains('factura');
   }
 
+  static const List<String> _priceLabelKeywords = [
+    'preis', 'price', 'prix', 'precio', 'total', 'summe', 'betrag',
+    'montant', 'importe', 'amount', 'gesamt',
+  ];
+
   /// Sieht wie eine Produktbezeichnung aus (kein Müll, kein Datum, kein Preis).
   static bool _looksLikeProductText(String line) {
     final l = line.trim();
@@ -1011,6 +1056,7 @@ class EntityExtractorRegex {
     if (isLabelLine(l)) return false;
     if (_isBarcodeLine(l)) return false;
     if (_isCodeLine(l)) return false;
+    if (_hasKeyword(_priceLabelKeywords, l)) return false;
     if (RegExp(r'^[\d\s\-\.*#/:]+$').hasMatch(l)) return false;
     if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) return false;
     if (!_isValidProductName(l)) return false;

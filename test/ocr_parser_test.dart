@@ -25,6 +25,12 @@ void main() {
       expect(extractor.extractAmount('Total: 129.99'), '129.99');
     });
 
+    test('OCR-Fehler in Schlüsselwörtern: PRES -> Preis erkannt', () {
+      expect(extractor.extractAmount('PRES 9,50'), '9.50');
+      expect(extractor.extractAmount('TOTAI 12,00'), '12.00');
+      expect(extractor.extractDate('DATUN: 05.12.2026'), '05.12.2026');
+    });
+
     test('erkennt Händler aus der Whitelist (nur Kopfzeilen)', () {
       expect(extractor.extractMerchant('Media Markt Filiale 12\nweiterer Text'),
           'MediaMarkt');

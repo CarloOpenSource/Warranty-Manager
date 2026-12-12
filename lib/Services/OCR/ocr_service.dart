@@ -81,6 +81,12 @@ class OcrService {
     return engine;
   }
 
+  /// Lädt die Modelle vorab, damit Fehler beim Init früh und sichtbar
+  /// auftreten (statt mitten in der Analyse).
+  Future<void> warmUp() async {
+    await _ensureEngine();
+  }
+
   /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
   static String? lastDebugDir;
 

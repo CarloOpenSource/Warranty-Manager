@@ -14,11 +14,23 @@ class SpellcheckCorrection {
   bool get changed => original != corrected;
 }
 
+/// Textabschnitt nach der Korrektur – [original] ist gesetzt, wenn das Wort
+/// geändert wurde (für die gelbe Markierung im Review-Dialog).
+class SpellcheckSegment {
+  final String text;
+  final String? original;
+
+  const SpellcheckSegment(this.text, {this.original});
+
+  bool get corrected => original != null;
+}
+
 class _Hit {
   final String word;
   final double score;
   final double cost;
-  const _Hit(this.word, this.score, this.cost);
+  final double frequency;
+  const _Hit(this.word, this.score, this.cost, this.frequency);
 }
 
 class _LanguageIndex {
@@ -73,6 +85,75 @@ class OcrSpellchecker {
           ? primaryLanguage
           : null;
 
+  /// Typische Produktbegriffe (Elektronik, Möbel, Haushalt) in DE/EN/FR/ES.
+  /// Werden mit hoher Gewichtung in alle Wörterbücher übernommen, damit
+  /// OCR-Fehler in Produktnamen zuverlässig korrigiert werden.
+  static const List<String> productTerms = [
+    // ── Elektronik ────────────────────────────────────────────────────
+    'fernseher', 'television', 'televiseur', 'televisor', 'bildschirm',
+    'kopfhörer', 'kopfhorer', 'headphones', 'earphones', 'earbuds', 'casque',
+    'auriculares', 'lautsprecher', 'speaker', 'enceinte', 'altavoz',
+    'soundbar', 'subwoofer', 'verstärker', 'amplifier', 'amplificateur',
+    'amplificador', 'receiver', 'radio', 'stereoanlage', 'laptop', 'notebook',
+    'ordinateur', 'portable', 'portatil', 'computer', 'ordenador',
+    'monitor', 'écran', 'ecran', 'pantalla', 'tastatur', 'keyboard',
+    'clavier', 'teclado', 'maus', 'mouse', 'souris', 'raton', 'drucker',
+    'printer', 'imprimante', 'impresora', 'scanner', 'kamera', 'camera',
+    'camara', 'smartphone', 'handy', 'telephone', 'telefono', 'tablet',
+    'tablette', 'tableta', 'smartwatch', 'konsole', 'console', 'controller',
+    'manette', 'mando', 'router', 'modem', 'festplatte', 'ssd', 'prozessor',
+    'processor', 'processeur', 'procesador', 'grafikkarte', 'mainboard',
+    'netzteil', 'gehäuse', 'lüfter', 'ventilator', 'beamer', 'projektor',
+    'videoprojektor', 'akku', 'batterie', 'bateria', 'ladegerät',
+    'ladegeraet', 'charger', 'chargeur', 'cargador', 'powerbank', 'kabel',
+    'cable', 'adapter', 'adaptateur', 'adaptador', 'mikrofon', 'microphone',
+    'micro', 'webcam', 'uhr', 'watch', 'montre', 'reloj', 'ring', 'huelle',
+    'hülle', 'etui', 'coque', 'funda', 'stativ', 'trépied', 'tripode',
+    'speicherkarte', 'datenträger', 'stick', 'hub', 'dockingstation',
+    'fernbedienung', 'remote', 'télécommande', 'mando',
+    // ── Möbel ────────────────────────────────────────────────────────
+    'sofa', 'couch', 'sessel', 'fauteuil', 'sillón', 'sillon', 'stuhl',
+    'chair', 'chaise', 'silla', 'tisch', 'table', 'mesa', 'schreibtisch',
+    'bürotisch', 'bureau', 'escritorio', 'regal', 'shelf', 'étagère',
+    'etagere', 'estante', 'schrank', 'cabinet', 'armoire', 'armario',
+    'bett', 'bed', 'lit', 'cama', 'matratze', 'matratzen', 'matress',
+    'matelas', 'colchón', 'colchon', 'lattenrost', 'kommode', 'commode',
+    'cómoda', 'comoda', 'sideboard', 'buffet', 'aparador', 'lampe', 'lamp',
+    'lampara', 'leuchte', 'teppich', 'carpet', 'tapis', 'alfombra',
+    'vorhang', 'curtain', 'rideau', 'cortina', 'spiegel', 'mirror',
+    'miroir', 'espejo', 'bettdecke', 'kissen', 'oreiller', 'almohada',
+    'garderobe', 'esstisch', 'küchenzeile', 'kuechenzeile', 'hocker',
+    'tabouret', 'banco', 'bank', 'truhe', 'boxspringbett', 'hochbett',
+    'wickelkommode', 'nachttisch', 'chevet', 'mesita', 'kleiderschrank',
+    'vitrine', 'vitrina',
+    // ── Haushalt ────────────────────────────────────────────────────
+    'staubsauger', 'vacuum', 'aspirateur', 'aspiradora', 'waschmaschine',
+    'washing', 'lave-linge', 'lavadora', 'trockner', 'tumbler',
+    'sèche-linge', 'secadora', 'kühlschrank', 'kuehlschrank', 'fridge',
+    'réfrigérateur', 'refrigerateur', 'refrigerador', 'gefrierschrank',
+    'freezer', 'congélateur', 'congelador', 'herd', 'stove', 'cuisinière',
+    'cuisiniere', 'cocina', 'backofen', 'oven', 'four', 'horno',
+    'mikrowelle', 'microwave', 'micro-ondes', 'microondas',
+    'geschirrspüler', 'geschirrspueler', 'dishwasher', 'lave-vaisselle',
+    'lavavajillas', 'kaffeemaschine', 'kaffeemaschiene', 'coffee',
+    'machine à café', 'cafetera', 'wasserkocher', 'kettle', 'bouilloire',
+    'hervidor', 'toaster', 'grille-pain', 'tostadora', 'mixer', 'mixeur',
+    'batidora', 'pürierstab', 'puerierstab', 'fritteuse', 'fryer',
+    'friteuse', 'freidora', 'bügeleisen', 'buegeleisen', 'iron', 'fer à repasser',
+    'plancha', 'dampfbügeleisen', 'luftreiniger', 'purifier',
+    'purificador', 'heizung', 'heater', 'chauffage', 'calefacción',
+    'calefaccion', 'klimaanlage', 'klimagerät', 'air conditioner',
+    'climatiseur', 'aire acondicionado', 'entfeuchter', 'dehumidifier',
+    'déshumidificateur', 'deshumidificador', 'staubsaugerbeutel', 'filter',
+    'filtre', 'filtro', 'wischmopp', 'mopp', 'balai', 'fregona', 'besen',
+    'broom', 'eimer', 'bucket', 'seau', 'cubo', 'geschirr', 'dishes',
+    'vaisselle', 'vajilla', 'töpfe', 'toepfe', 'pots', 'casseroles', 'ollas',
+    'pfanne', 'pan', 'poêle', 'sartén', 'sarten', 'messer', 'knife',
+    'couteau', 'cuchillo', 'gabel', 'fork', 'fourchette', 'tenedor',
+    'löffel', 'loeffel', 'spoon', 'cuillère', 'cuchara', 'teller', 'plate',
+    'assiette', 'plato', 'tasse', 'cup', 'taza',
+  ];
+
   // ── Domänenbegriffe (Belege/Garantie) mit hoher Gewichtung ───────────
   static const List<String> domainTerms = [
     // Deutsch
@@ -80,7 +161,7 @@ class OcrSpellchecker {
     'beleg', 'belegnummer', 'summe', 'zwischensumme', 'mwst', 'ust', 'pfand',
     'leergut', 'rabatt', 'gutschein', 'filiale', 'kaufdatum', 'gesamt',
     'endsumme', 'rückgeld', 'karte', 'hersteller', 'händler', 'betrag',
-    'stück', 'retoure', 'umtausch', 'kundendienst', 'seriennummer',
+    'preis', 'stück', 'retoure', 'umtausch', 'kundendienst', 'seriennummer',
     'modellnummer', 'artikelnummer', 'transaktion', 'kartenzahlung',
     // Englisch
     'warranty', 'receipt', 'invoice', 'subtotal', 'total', 'tax', 'vat',
@@ -89,14 +170,19 @@ class OcrSpellchecker {
     'serial number', 'model number', 'item number', 'transaction',
     // Französisch
     'facture', 'ticket', 'caisse', 'sous-total', 'tva', 'remise', 'monnaie',
-    'espèces', 'magasin', 'achat', 'montant', 'pièce', 'retour', 'échange',
-    'service client', 'numéro de série', 'référence',
+    'espèces', 'magasin', 'achat', 'montant', 'pièce', 'prix', 'retour',
+    'échange', 'service client', 'numéro de série', 'référence',
     // Spanisch
     'garantía', 'factura', 'recibo', 'iva', 'descuento', 'tarjeta',
     'efectivo', 'cambio', 'tienda', 'compra', 'fecha', 'depósito',
-    'importe', 'devolución', 'cambio', 'atención al cliente',
+    'importe', 'devolución', 'precio', 'atención al cliente',
     'número de serie', 'referencia',
   ];
+
+  static final Set<String> _boostedTerms = {
+    ...domainTerms.map((t) => t.toLowerCase()),
+    ...productTerms.map((t) => t.toLowerCase()),
+  };
 
   /// Lädt die gebündelten Wörterbücher (gecacht).
   static Future<Map<String, Map<String, int>>> loadDictionaries(
@@ -123,7 +209,7 @@ class OcrSpellchecker {
     } catch (_) {
       // Ohne Wörterbuch bleibt die Korrektur einfach aus.
     }
-    for (final term in domainTerms) {
+    for (final term in [...domainTerms, ...productTerms]) {
       final key = term.toLowerCase();
       if ((map[key] ?? 0) < 5000000) map[key] = 5000000;
     }
@@ -136,35 +222,49 @@ class OcrSpellchecker {
   /// [confidenceOf] liefert die OCR-Konfidenz (0..100) je Zeile: ab 95 werden
   /// nur noch exakte visuelle Korrekturen angewendet.
   String correctText(String text,
+          {double? Function(String line)? confidenceOf}) =>
+      correctTextSegments(text, confidenceOf: confidenceOf)
+          .map((s) => s.text)
+          .join();
+
+  /// Wie [correctText], liefert aber Segmente: korrigierte Wörter sind mit
+  /// [SpellcheckSegment.original] markiert (für gelbe Hervorhebung).
+  List<SpellcheckSegment> correctTextSegments(String text,
       {double? Function(String line)? confidenceOf}) {
-    final buffer = StringBuffer();
+    final segments = <SpellcheckSegment>[];
     var last = 0;
-    for (final m in RegExp(r'[^\n]+').allMatches(text)) {
-      final line = m.group(0)!;
-      buffer.write(text.substring(last, m.start));
+    for (final lineMatch in RegExp(r'[^\n]+').allMatches(text)) {
+      final line = lineMatch.group(0)!;
+      if (lineMatch.start > last) {
+        segments.add(SpellcheckSegment(text.substring(last, lineMatch.start)));
+      }
       final conf = confidenceOf?.call(line);
-      final conservative = conf != null && conf >= 95;
-      buffer.write(_correctLine(line, conservative: conservative));
-      last = m.end;
+      // Nur bei perfekter Konfidenz (100) auf spekulative Korrekturen
+      // verzichten – PaddleOCR liefert oft 99.x für saubere Zeilen.
+      final conservative = conf != null && conf >= 100;
+
+      var lineLast = 0;
+      for (final m in RegExp(r'\S+').allMatches(line)) {
+        if (m.start > lineLast) {
+          segments.add(SpellcheckSegment(line.substring(lineLast, m.start)));
+        }
+        segments.addAll(
+            _correctChunkSegments(m.group(0)!, conservative: conservative));
+        lineLast = m.end;
+      }
+      if (lineLast < line.length) {
+        segments.add(SpellcheckSegment(line.substring(lineLast)));
+      }
+      last = lineMatch.end;
     }
-    buffer.write(text.substring(last));
-    return buffer.toString();
+    if (last < text.length) {
+      segments.add(SpellcheckSegment(text.substring(last)));
+    }
+    return segments;
   }
 
-  String _correctLine(String line, {required bool conservative}) {
-    final buffer = StringBuffer();
-    var last = 0;
-    for (final m in RegExp(r'\S+').allMatches(line)) {
-      buffer.write(line.substring(last, m.start));
-      buffer.write(_correctChunk(m.group(0)!, conservative: conservative));
-      last = m.end;
-    }
-    buffer.write(line.substring(last));
-    return buffer.toString();
-  }
-
-  /// Korrigiert ein einzelnes Token inkl. umgebender Satzzeichen.
-  String _correctChunk(String chunk, {required bool conservative}) {
+  List<SpellcheckSegment> _correctChunkSegments(String chunk,
+      {required bool conservative}) {
     var start = 0;
     var end = chunk.length;
     while (start < end && _isPunct(chunk.codeUnitAt(start))) {
@@ -173,13 +273,19 @@ class OcrSpellchecker {
     while (end > start && _isPunct(chunk.codeUnitAt(end - 1))) {
       end--;
     }
-    if (end - start < 1) return chunk;
+    if (end - start < 1) return [SpellcheckSegment(chunk)];
     final prefix = chunk.substring(0, start);
     final core = chunk.substring(start, end);
     final suffix = chunk.substring(end);
-    final corrected =
-        correctToken(core, conservative: conservative).corrected;
-    return '$prefix$corrected$suffix';
+    final corr = correctToken(core, conservative: conservative);
+    return [
+      if (prefix.isNotEmpty) SpellcheckSegment(prefix),
+      if (corr.changed)
+        SpellcheckSegment(corr.corrected, original: core)
+      else
+        SpellcheckSegment(core),
+      if (suffix.isNotEmpty) SpellcheckSegment(suffix),
+    ];
   }
 
   static bool _isPunct(int codeUnit) {
@@ -210,41 +316,91 @@ class OcrSpellchecker {
     if (digits > 0 && digits >= letters) return unchanged;
 
     final lower = token.toLowerCase();
-    final isDomainKeyword = domainTerms.any((t) => t.toLowerCase() == lower);
-    final isAllCaps = token == token.toUpperCase() && letters >= 3;
-    if (isAllCaps && !isDomainKeyword) return unchanged;
-    if (RegExp(r'.[A-Z]').hasMatch(token)) return unchanged;
     if (protectedWords.contains(lower)) return unchanged;
     if (isKnownWord(lower)) return unchanged;
 
-    // Kompositum aus bekannten Wörtern (Kühl + Schrank) → nicht ändern.
+    final isDomainKeyword = domainTerms.any((t) => t.toLowerCase() == lower);
+    final isAllCaps = token == token.toUpperCase() && letters >= 3;
+    // camelCase/Marken wie "iPhone", "MacBook" schützen – reine Großschreibung
+    // (SAMSUNG, RECHNUNQ) ist kein camelCase.
+    if (RegExp(r'[a-z][A-Z]').hasMatch(token)) return unchanged;
+
+    // Kompositum aus bekannten Wörtern (Kühl + Schrank) → nicht ändern –
+    // außer ein Produktbegriff liegt eindeutig näher (grafixkarte →
+    // grafikkarte).
     if (_isCompoundWord(lower)) {
+      final hits = _search(lower, _maxErrorsFor(lower.length));
+      hits.sort((a, b) => b.score.compareTo(a.score));
+      if (hits.isNotEmpty &&
+          _boostedTerms.contains(hits.first.word) &&
+          hits.first.cost <= 1.0) {
+        return SpellcheckCorrection(
+            token, _applyCase(token, hits.first.word), 'fuzzy');
+      }
       return SpellcheckCorrection(token, token, 'compound');
     }
 
-    // 1) Visuelle OCR-Verwechslungen – nur bei genau einem gültigen Wort.
+    // 1) Visuelle OCR-Verwechslungen – eindeutig oder klar häufigster,
+    //    und nur für nicht völlig exotische Wörter.
     final visual = _lookupVisual(_visualVariants(lower));
-    if (visual.length == 1) {
-      return SpellcheckCorrection(
-          token, _applyCase(token, visual.keys.first), 'visual');
+    if (visual.isNotEmpty) {
+      final entries = visual.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final uniqueEnough =
+          entries.length == 1 || entries.first.value >= 10 * entries[1].value;
+      if (uniqueEnough && entries.first.value >= 20) {
+        return SpellcheckCorrection(
+            token, _applyCase(token, entries.first.key), 'visual');
+      }
     }
 
-    // Bei sehr hoher OCR-Konfidenz keine spekulative Fuzzy-Korrektur.
-    if (conservative) return unchanged;
+    // Reine Großschreibung: visuelle Korrekturen sind erlaubt, Fuzzy nur
+    // für bekannte Beleg-/Produktbegriffe (z. B. PRES → PREIS).
+    final allCapsNeedsBoost = isAllCaps && !isDomainKeyword;
 
     // 2) Tolerante Suche mit gewichteten Kosten.
     final maxErrors = _maxErrorsFor(lower.length);
     final hits = _search(lower, maxErrors);
     if (hits.isEmpty) return unchanged;
-    hits.sort((a, b) => b.score.compareTo(a.score));
+    // Nächster Kandidat zuerst, dann Häufigkeit.
+    hits.sort((a, b) {
+      final byCost = a.cost.compareTo(b.cost);
+      if (byCost != 0) return byCost;
+      return b.score.compareTo(a.score);
+    });
     final top = hits.first;
-    // Eindeutig? Nur bei klarem Score-Vorsprung korrigieren.
-    if (hits.length > 1 && top.score - hits[1].score < 0.7) {
-      return SpellcheckCorrection(token, token, 'ambiguous');
+    final sameCost =
+        hits.where((h) => (h.cost - top.cost).abs() < 0.001).toList()
+          ..sort((a, b) => b.frequency.compareTo(a.frequency));
+
+    if (sameCost.length == 1) {
+      // Genau ein Kandidat mit der kleinsten Distanz → eindeutig, sofern er
+      // nicht völlig exotisch ist und nicht deutlich schlechter bewertet
+      // wird als der beste Frequenz-Kandidat.
+      final bestScoreHit = hits.reduce((a, b) => a.score >= b.score ? a : b);
+      final acceptable = top.frequency >= 20 &&
+          top.score >= bestScoreHit.score - 1.0;
+      if (!acceptable) {
+        return SpellcheckCorrection(token, token, 'ambiguous');
+      }
+    } else {
+      final best = sameCost.first;
+      final second = sameCost[1];
+      final isBoosted = _boostedTerms.contains(best.word) && best.cost <= 1.5;
+      final margin = isBoosted ? 0.3 : 0.7;
+      final dominant = (best.score - second.score) >= margin ||
+          best.frequency >= 10 * second.frequency;
+      if (!dominant) {
+        return SpellcheckCorrection(token, token, 'ambiguous');
+      }
     }
     // Distanz muss zur Wortlänge passen.
     if (top.cost > math.max(1.0, lower.length / 3)) {
       return SpellcheckCorrection(token, token, 'ambiguous');
+    }
+    // Großschreibung nur zu bekannten Beleg-/Produktbegriffen korrigieren.
+    if (allCapsNeedsBoost && !_boostedTerms.contains(top.word)) {
+      return unchanged;
     }
     return SpellcheckCorrection(token, _applyCase(token, top.word), 'fuzzy');
   }
@@ -273,7 +429,7 @@ class OcrSpellchecker {
             final freq = (index.words[w] ?? 1) * prior;
             final score = math.log(1 + freq) - 1.5 * cost;
             if (existing == null || score > existing.score) {
-              found[w] = _Hit(w, score, cost);
+              found[w] = _Hit(w, score, cost, freq);
             }
           }
         }

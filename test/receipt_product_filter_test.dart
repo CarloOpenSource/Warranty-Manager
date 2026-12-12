@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garantiemanager/Services/OCR/entity_extractor_regex.dart';
+import 'package:garantiemanager/Services/OCR/ocr_service.dart';
 
 void main() {
   late EntityExtractorRegex extractor;
@@ -120,6 +121,17 @@ void main() {
         'Yogurt 2,10\n'
         'Summe 2,10\n');
     expect(n, ['yogurt']);
+  });
+
+  test('Preis-Label (PRES) wird nicht als Produkt angeboten', () async {
+    final candidates = await OcrService.extractCandidates(
+        'PRES 9,50\nKabel 12,99\nSumme 22,49\n');
+    final named = candidates
+        .where((c) => (c['name'] ?? '').isNotEmpty)
+        .map((c) => c['name']!)
+        .toList();
+    expect(named.length, 1);
+    expect(named.first, 'Kabel');
   });
 
   test('findSummaryLineIndex liefert die Summenzeile', () {

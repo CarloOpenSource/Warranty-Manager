@@ -75,10 +75,10 @@ void main() {
       expect(extractor.extractMerchant('MEDIAMARK Filiale'), 'MediaMarkt');
     });
 
-    test('nur Kopfzeilen (erste 10 Zeilen) werden geprüft', () {
+    test('nur Kopfzeilen (erste 25 Zeilen) werden geprüft', () {
       final within = '${List.filled(2, 'Zeile').join('\n')}\nREWE';
       expect(extractor.extractMerchant(within), 'REWE');
-      final beyond = '${List.filled(10, 'Zeile').join('\n')}\nREWE';
+      final beyond = '${List.filled(25, 'Zeile').join('\n')}\nREWE';
       // REWE außerhalb der Kopfzeilen wird nicht mehr als Händler erkannt.
       expect(extractor.extractMerchant(beyond), isNot('REWE'));
     });
