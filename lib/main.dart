@@ -17,6 +17,7 @@ import 'Services/notification_service.dart';
 import 'Services/settings_provider.dart';
 import 'Services/startup_check.dart';
 import 'Services/Helpers/smooth_animations.dart';
+import 'Services/Helpers/app_messenger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
 import 'Services/calendar_service.dart';
@@ -100,6 +101,8 @@ class MyApp extends StatelessWidget {
     final settings = Provider.of<SettingsProvider>(context);
 
     return MaterialApp(
+      // Globaler Messenger für Fehlermeldungen auch ohne lokalen Kontext.
+      scaffoldMessengerKey: appMessengerKey,
       // Navigator-Key, damit Notification-Tap den Detail-Screen öffnen kann
       navigatorKey: NotificationService.navigatorKey,
       onGenerateTitle: (context) => getText(settings.languageCode, 'app_title'),

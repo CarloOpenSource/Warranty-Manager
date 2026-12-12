@@ -18,6 +18,7 @@ import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
 import 'package:garantiemanager/Services/OCR/entity_extractor_regex.dart';
+import '../Services/Helpers/app_messenger.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
 import '../Services/Helpers/snackbar_helper.dart';
@@ -621,6 +622,12 @@ class _AddScreenState extends State<AddScreen> {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
 
+    // Sicherheitsnetz: Wenn das Lade-Overlay geschlossen ist, aber der
+    // Review-Dialog nie erscheint, bekommt der Nutzer eine Meldung.
+    var checkDialog = false;
+    var dialogOpened = false;
+    var hadError = false;
+
     try {
       if (kIsWeb) {
         _ocrLog('Abbruch: OCR ist im Web nicht verfügbar');
@@ -717,8 +724,12 @@ class _AddScreenState extends State<AddScreen> {
 
       if (!mounted) {
         _ocrLog('Abbruch: Widget nicht mehr mounted');
+        // Meldung übernimmt das finally-Sicherheitsnetz.
+        checkDialog = true;
         return;
       }
+      checkDialog = true;
+      dialogOpened = true;
       final choice =
           await _zeigeOcrErgebnisDialog(lang, parsed, candidates, rawText);
       _ocrLog('Dialog-Ergebnis: '
@@ -768,10 +779,16 @@ class _AddScreenState extends State<AddScreen> {
         }
       });
     } catch (e) {
+      hadError = true;
       _ocrLog('Fehler: $e');
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
     } finally {
       _analyseLaeuft = false;
+      if (checkDialog && !dialogOpened && !hadError) {
+        // Overlay ist geschlossen, aber der Review-Dialog wurde nie geöffnet.
+        _ocrLog('Sicherheitsnetz: Dialog nicht geöffnet -> Fehlermeldung');
+        showGlobalSnackBar(getText(lang, 'ocr_failed'));
+      }
     }
   }
 
