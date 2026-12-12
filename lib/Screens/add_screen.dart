@@ -1724,7 +1724,7 @@ class _AddScreenState extends State<AddScreen> {
 
                               TextField(
                                 controller: _herstellerController,
-                                textCapitalization: TextCapitalization.characters,
+                                textCapitalization: TextCapitalization.none,
                                 inputFormatters: [LengthLimitingTextInputFormatter(15)],
                                 decoration: InputDecoration(
                                   labelText: getText(lang, 'manufacturer'),

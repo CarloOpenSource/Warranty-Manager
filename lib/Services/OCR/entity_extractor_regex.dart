@@ -562,15 +562,21 @@ class EntityExtractorRegex {
       RegExp(r'[0-9OolISBZG]{1,6}[.,][0-9OolISBZG]{2}');
 
   /// Alle Beträge einer Zeile – auch mit OCR-Verwechslungen
-  /// (z. B. "23,4S" → 23.45).
+  /// (z. B. "23,4S" → 23.45). Datumsbestandteile (z. B. "05.12") werden
+  /// vorher entfernt, damit ein Kaufdatum nie als Preis zählt.
   static List<String> _amountsInLine(String line) {
+    final cleaned = line
+        .replaceAll(_dateIso, ' ')
+        .replaceAll(_dateDmy, ' ')
+        .replaceAll(_dateCompact, ' ')
+        .replaceAll(_dateLoose, ' ');
     final out = <String>[];
-    for (final m in _amount.allMatches(line)) {
+    for (final m in _amount.allMatches(cleaned)) {
       final v = normalizeAmount(m.group(0)!);
       if (v.isNotEmpty) out.add(v);
     }
     if (out.isEmpty) {
-      for (final m in _amountLoose.allMatches(line)) {
+      for (final m in _amountLoose.allMatches(cleaned)) {
         final fixed = m
             .group(0)!
             .replaceAll(RegExp('[Oo]'), '0')

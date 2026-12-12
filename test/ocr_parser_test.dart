@@ -31,6 +31,11 @@ void main() {
       expect(extractor.extractDate('DATUN: 05.12.2026'), '05.12.2026');
     });
 
+    test('Kaufdatum wird nicht als Betrag gewertet', () {
+      expect(extractor.extractAmount('Datum: 05.12.2026\nKaese 4,50'), '4.50');
+      expect(extractor.extractAmount('05.12.2026'), isNull);
+    });
+
     test('erkennt Händler aus der Whitelist (nur Kopfzeilen)', () {
       expect(extractor.extractMerchant('Media Markt Filiale 12\nweiterer Text'),
           'MediaMarkt');
