@@ -71,9 +71,9 @@ Releases are built exclusively for 64-bit ARM (`arm64-v8a`), as the native Paddl
 flutter build apk --release
 ```
 
-The `arm64` restriction is applied automatically during release builds (via packaging excludes in `android/app/build.gradle.kts`). Alternatively, if packaging excludes do not take effect, append `--target-platform android-arm64`. Debug builds (`flutter run`, including on `x86_64` emulators) remain unaffected.
+The `arm64` restriction is applied automatically during release builds (via packaging excludes in `android/app/build.gradle.kts`) - **do not combine with `--split-per-abi`**. Only the APK is built (no App Bundle/AAB). Debug builds (`flutter run`, including on `x86_64` emulators) remain unaffected.
 
-The build outputs are located in `build/app/outputs/flutter-apk/` (`app-release.apk`) and `build/app/outputs/bundle/release/` (`app-release.aab`).
+The APK is located at `build/app/outputs/flutter-apk/app-release.apk`.
 
 **System Requirements:** Android 7.0+ (API 24) and a 64-bit ARM device. 32-bit devices (`armeabi-v7a`) and `x86_64` emulators are not supported for release builds.
 
