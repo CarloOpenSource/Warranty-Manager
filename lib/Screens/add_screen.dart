@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
 import 'dart:ffi' show Abi;
+import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -408,6 +409,7 @@ class _AddScreenState extends State<AddScreen> {
         final String dateiName = '${DateTime.now().millisecondsSinceEpoch}_${path.basename(gewaehltesBild.path)}';
         zielPfad = path.join(appDocDir.path, dateiName);
         await gewaehltesBild.saveTo(zielPfad);
+        await _bakeExifOrientation(zielPfad);
       } catch (_) {
         zielPfad = gewaehltesBild.path;
       }
@@ -482,10 +484,35 @@ class _AddScreenState extends State<AddScreen> {
       final String dateiName = '${DateTime.now().millisecondsSinceEpoch}_${path.basename(gewaehltesBild.path)}';
       zielPfad = path.join(appDocDir.path, dateiName);
       await gewaehltesBild.saveTo(zielPfad);
+      await _bakeExifOrientation(zielPfad);
     } catch (_) {
       zielPfad = gewaehltesBild.path;
     }
     return XFile(zielPfad);
+  }
+
+  /// Wendet die EXIF-Orientierung dauerhaft an und entfernt sie.
+  /// Danach stimmen Anzeige, PDF-Export und OCR immer überein.
+  Future<void> _bakeExifOrientation(String pfad) async {
+    try {
+      final bytes = await File(pfad).readAsBytes();
+      final orientation = img.decodeJpgExif(bytes)?.imageIfd.orientation;
+      if (orientation == null || orientation == 1) return;
+      final isPng = pfad.toLowerCase().endsWith('.png');
+      final baked = await Isolate.run(() {
+        final decoded = img.decodeImage(bytes);
+        if (decoded == null) return null;
+        final upright = img.bakeOrientation(decoded);
+        return isPng
+            ? img.encodePng(upright)
+            : img.encodeJpg(upright, quality: 95);
+      });
+      if (baked != null) {
+        await File(pfad).writeAsBytes(Uint8List.fromList(baked));
+      }
+    } catch (_) {
+      // Bei Fehlern bleibt das Original erhalten (OCR korrigiert EXIF selbst).
+    }
   }
 
   Future<bool> _istGueltigesBild(String pfad) async {

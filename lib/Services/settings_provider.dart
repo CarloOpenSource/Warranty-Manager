@@ -307,7 +307,7 @@ class SettingsProvider with ChangeNotifier {
     _spellcheckEnabled = prefs.getBool('spellcheck_enabled') ?? true;
     _spellcheckLanguages =
         prefs.getStringList('spellcheck_languages') ?? <String>[];
-    _ocrModel = prefs.getString('ocr_model') ?? 'latin';
+    _ocrModel = prefs.getString('ocr_model') ?? 'multilingual';
 
     _useSwipeActions = prefs.getBool('use_swipe_actions') ?? false;
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
@@ -903,7 +903,7 @@ class SettingsProvider with ChangeNotifier {
 
   // --- OCR-ERKENNUNGSMODELL ---
   // 'latin' (Standard) oder 'multilingual' (bisheriges Modell).
-  String _ocrModel = 'latin';
+  String _ocrModel = 'multilingual';
 
   String get ocrModel => _ocrModel;
 
@@ -961,7 +961,7 @@ class SettingsProvider with ChangeNotifier {
     _useOcr = true;
     _spellcheckEnabled = true;
     _spellcheckLanguages = <String>[];
-    _ocrModel = 'latin';
+    _ocrModel = 'multilingual';
     _useSwipeActions = false;
     _swipeRightAction = 'edit';
     _swipeLeftAction = 'delete';

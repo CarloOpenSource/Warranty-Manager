@@ -1,12 +1,13 @@
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 
-/// Erkennt auf einem Foto den Beleg-Bereich (helle Fläche) und liefert ein
-/// zugeschnittenes, kontrast-normalisiertes PNG für die OCR.
+/// Erkennt auf einem Foto den Beleg-Bereich (helle Fläche), entzerrt die
+/// Perspektive und liefert ein kontrast-normalisiertes PNG für die OCR.
 ///
 /// 100 % offline (nur `package:image`), keine Netzwerkzugriffe.
 class ReceiptCleanup {
@@ -38,35 +39,39 @@ class ReceiptCleanup {
           interpolation: img.Interpolation.average,
         );
       }
+      work = img.grayscale(work);
 
-      // Kleine Maske (Breite ~400) für die Projektion.
+      // Kleine Maske (Breite ~400) für Projektion und Ecken-Erkennung.
       const maskWidth = 400;
       final small = img.copyResize(
-        img.grayscale(work.clone()),
+        work.clone(),
         width: maskWidth,
         height: math.max(1, (work.height * maskWidth / work.width).round()),
       );
-      final threshold = _otsu(small);
       final sw = small.width;
       final sh = small.height;
-      final maxVal = small.maxChannelValue;
+
+      // Luminanz einmal in ein Byte-Array extrahieren (schnellere Schleifen).
+      final lum = Uint8List(sw * sh);
+      var li = 0;
+      for (final p in small) {
+        lum[li++] = p.r.toInt().clamp(0, 255);
+      }
+      final threshold = _otsu(small) * 255.0;
 
       final rowHits = List<int>.filled(sh, 0);
       final colHits = List<int>.filled(sw, 0);
       for (var y = 0; y < sh; y++) {
         for (var x = 0; x < sw; x++) {
-          final v = small.getPixel(x, y).r / maxVal;
-          if (v > threshold) {
+          if (lum[y * sw + x] > threshold) {
             rowHits[y]++;
             colHits[x]++;
           }
         }
       }
 
-      final rowProfile =
-          List<double>.generate(sh, (y) => rowHits[y] / sw);
-      final colProfile =
-          List<double>.generate(sw, (x) => colHits[x] / sh);
+      final rowProfile = List<double>.generate(sh, (y) => rowHits[y] / sw);
+      final colProfile = List<double>.generate(sw, (x) => colHits[x] / sh);
 
       final rowRun = _longestRun(rowProfile);
       final colRun = _longestRun(colProfile);
@@ -83,14 +88,108 @@ class ReceiptCleanup {
       if (cropW < work.width * 0.2 || cropH < work.height * 0.2) return null;
       if (cropW > work.width * 0.95 && cropH > work.height * 0.95) return null;
 
-      var cropped =
-          img.copyCrop(work, x: x0, y: y0, width: cropW, height: cropH);
-      cropped = _normalizeAndStretch(img.grayscale(cropped));
+      // Perspektive entzerren, wenn vier plausible Beleg-Ecken gefunden werden.
+      img.Image? cleaned;
+      final quad =
+          _detectQuad(lum, sw, sh, rowRun, colRun, threshold);
+      if (quad != null) {
+        cleaned = _rectify(work, quad, sw);
+      }
+      cleaned ??= img.copyCrop(work, x: x0, y: y0, width: cropW, height: cropH);
+      cleaned = _normalizeAndStretch(cleaned);
 
       final outPath = path.join(
           outDir, 'ocr_clean_${DateTime.now().millisecondsSinceEpoch}.png');
-      File(outPath).writeAsBytesSync(img.encodePng(cropped));
+      File(outPath).writeAsBytesSync(img.encodePng(cleaned));
       return outPath;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Vier Ecken des hellen Belegs über Extrempunkte der hellen Maske.
+  static _Quad? _detectQuad(Uint8List lum, int w, int h, List<int> rowRun,
+      List<int> colRun, double threshold) {
+    int? tlX, tlY, trX, trY, blX, blY, brX, brY;
+    var minSum = 1 << 31;
+    var maxSum = -1;
+    var minDiff = 1 << 31;
+    var maxDiff = -1;
+    var bright = 0;
+    for (var y = rowRun[0]; y < rowRun[1]; y++) {
+      for (var x = colRun[0]; x < colRun[1]; x++) {
+        if (lum[y * w + x] <= threshold) continue;
+        bright++;
+        final sum = x + y;
+        final diff = x - y;
+        if (sum < minSum) {
+          minSum = sum;
+          tlX = x;
+          tlY = y;
+        }
+        if (sum > maxSum) {
+          maxSum = sum;
+          brX = x;
+          brY = y;
+        }
+        if (diff > maxDiff) {
+          maxDiff = diff;
+          trX = x;
+          trY = y;
+        }
+        if (diff < minDiff) {
+          minDiff = diff;
+          blX = x;
+          blY = y;
+        }
+      }
+    }
+    if (tlX == null || trX == null || blX == null || brX == null) return null;
+    if (bright < w * h * 0.05) return null;
+
+    final quad = _Quad(tlX, tlY!, trX, trY!, blX, blY!, brX, brY!);
+    // Fläche per Shoelace – muss zur hellen Fläche passen (nicht entartet).
+    final area = quad.area();
+    if (area < bright * 0.5 || area < w * h * 0.05) return null;
+    return quad;
+  }
+
+  /// Entzerrt das Viereck auf ein Rechteck (Perspektiv-Korrektur).
+  static img.Image? _rectify(img.Image work, _Quad quad, int smallWidth) {
+    try {
+      final scale = work.width / smallWidth;
+      double dist(int ax, int ay, int bx, int by) {
+        final dx = (bx - ax) * scale;
+        final dy = (by - ay) * scale;
+        return math.sqrt(dx * dx + dy * dy);
+      }
+
+      final topW = dist(quad.tlX, quad.tlY, quad.trX, quad.trY);
+      final bottomW = dist(quad.blX, quad.blY, quad.brX, quad.brY);
+      final leftH = dist(quad.tlX, quad.tlY, quad.blX, quad.blY);
+      final rightH = dist(quad.trX, quad.trY, quad.brX, quad.brY);
+
+      var outW = math.max(topW, bottomW).round();
+      var outH = math.max(leftH, rightH).round();
+      if (outW < 50 || outH < 50) return null;
+      // Speicher/Zeit begrenzen.
+      final longOut = math.max(outW, outH);
+      if (longOut > 2400) {
+        final s = 2400 / longOut;
+        outW = (outW * s).round();
+        outH = (outH * s).round();
+      }
+
+      return img.copyRectify(
+        work,
+        topLeft: img.Point(quad.tlX * scale, quad.tlY * scale),
+        topRight: img.Point(quad.trX * scale, quad.trY * scale),
+        bottomLeft: img.Point(quad.blX * scale, quad.blY * scale),
+        bottomRight: img.Point(quad.brX * scale, quad.brY * scale),
+        interpolation: img.Interpolation.linear,
+        toImage: img.Image(
+            width: outW, height: outH, numChannels: work.numChannels),
+      );
     } catch (_) {
       return null;
     }
@@ -213,5 +312,25 @@ class ReceiptCleanup {
       p.r = lut[p.r.toInt().clamp(0, 255)];
     }
     return gray;
+  }
+}
+
+/// Viereck in Maske-Koordinaten.
+class _Quad {
+  final int tlX, tlY, trX, trY, blX, blY, brX, brY;
+
+  const _Quad(this.tlX, this.tlY, this.trX, this.trY, this.blX, this.blY,
+      this.brX, this.brY);
+
+  double area() {
+    // Shoelace über die vier Ecken (in Reihenfolge tl, tr, br, bl).
+    final xs = [tlX, trX, brX, blX];
+    final ys = [tlY, trY, brY, blY];
+    var sum = 0.0;
+    for (var i = 0; i < 4; i++) {
+      final j = (i + 1) % 4;
+      sum += xs[i] * ys[j] - xs[j] * ys[i];
+    }
+    return sum.abs() / 2;
   }
 }

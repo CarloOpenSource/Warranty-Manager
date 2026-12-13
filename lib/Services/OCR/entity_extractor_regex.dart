@@ -233,6 +233,7 @@ class EntityExtractorRegex {
       });
       if (!isStore &&
           first.length >= 3 &&
+          !_manufacturerStopWords.contains(fold(first)) &&
           RegExp(r'^[A-ZÄÖÜ]').hasMatch(first)) {
         manufacturer = first;
       }
@@ -302,7 +303,7 @@ class EntityExtractorRegex {
           merged.add(MapEntry(name, variant));
         } else if (compactVariant.length >= 5 &&
             _fuzzyContainsCompact(compactHead, compactVariant,
-                variant.length >= 8 ? 2 : 1)) {
+                variant.length >= 6 ? 2 : 1)) {
           fuzzy.add(MapEntry(name, variant));
         }
       }
@@ -336,15 +337,21 @@ class EntityExtractorRegex {
       }
     }
 
-    // 3) Rechtsform in den Kopfzeilen.
+    // 3) Rechtsform in den Kopfzeilen (Adresszeilen wie "9127 SL Peterzell"
+    //    zählen nicht – sie beginnen mit einer Postleitzahl).
     for (final line in headLines) {
+      if (RegExp(r'^\d').hasMatch(line.trim())) continue;
       if (_hasLegalForm(fold(line))) {
         return _cleanMerchant(line);
       }
     }
 
-    // 4) Erste sinnvolle Kopfzeile.
-    for (final line in headLines) {
+    // 4) Erste sinnvolle Kopfzeile – nur im Kopfbereich (vor den Artikeln).
+    final zones = _computeZones(lines);
+    final headerLines = zones.itemStart > 0
+        ? headLines.take(zones.itemStart).toList()
+        : headLines;
+    for (final line in headerLines) {
       final l = fold(line);
       if (l.length < 3) continue;
       if (RegExp(r'^\d').hasMatch(l)) continue;
@@ -355,6 +362,20 @@ class EntityExtractorRegex {
       if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(l)) continue;
       if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) continue;
       if (!RegExp(r'[a-z]{3,}').hasMatch(l)) continue;
+      // Slogans/Sätze ("For mich und dich.") sind kein Händler.
+      final words = line.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final lowerWords =
+          words.where((w) => w == w.toLowerCase()).length;
+      if (l.trim().endsWith('.') && !_hasLegalForm(l)) continue;
+      if (words.length >= 3 && lowerWords >= words.length - 1) continue;
+      // Firmennamen beginnen groß.
+      if (!RegExp(r'^[A-ZÄÖÜÀ-Ý]').hasMatch(line.trim())) continue;
+      // Nur firmenartige Zeilen: Rechtsform oder Domain – sonst lieber leer
+      // lassen als einen Adress-/Grafik-Rest als Händler.
+      final hasLegal = _hasLegalForm(l);
+      final hasDomain =
+          RegExp(r'\.(de|ch|at|com|fr|es|it|nl|be|net|co\.uk)\b').hasMatch(l);
+      if (!hasLegal && !hasDomain) continue;
       return _cleanMerchant(line);
     }
     return null;
@@ -365,7 +386,16 @@ class EntityExtractorRegex {
     'welcome', 'bienvenue', 'bienvenido', 'receipt', 'invoice', 'ticket',
     'kunde', 'customer', 'client', 'cliente', 'tel', 'telefon', 'phone',
     'fax', 'adresse', 'address', 'direccion', 'ust-id', 'uid', 'mwst',
-    'postfach', 'service', 'hotline',
+    'postfach', 'service', 'hotline', 'artikel', 'artículo', 'artikelnummer',
+  };
+
+  /// Häufige Wörter, die nie als Hersteller übernommen werden.
+  static const Set<String> _manufacturerStopWords = {
+    'sie', 'du', 'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'ihr',
+    'ihre', 'for', 'fur', 'für', 'you', 'your', 'the', 'and', 'und', 'pour',
+    'vous', 'votre', 'para', 'usted', 'su', 'el', 'la', 'los', 'las', 'le',
+    'les', 'merci', 'danke', 'thank', 'gracias', 'total', 'summe', 'preis',
+    'aktion', 'menge', 'artikel', 'rabatt', 'sparen', 'save',
   };
 
   static bool _hasLegalForm(String lower) {
@@ -408,6 +438,33 @@ class EntityExtractorRegex {
     return false;
   }
 
+  /// Zählt Wechsel zwischen Groß- und Kleinschreibung (Buchstaben).
+  static int _caseTransitions(String s) {
+    var count = 0;
+    bool? lastUpper;
+    for (final ch in s.split('')) {
+      if (!RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(ch)) continue;
+      final upper = ch == ch.toUpperCase();
+      if (lastUpper != null && upper != lastUpper) count++;
+      lastUpper = upper;
+    }
+    return count;
+  }
+
+  /// Enthält der Text eine bekannte Marke?
+  bool _hasBrand(String s) {
+    final lower = fold(s);
+    for (final b in manufacturers) {
+      final fb = fold(b);
+      if (fb.length <= 2
+          ? s.contains(b.toUpperCase())
+          : _containsWord(lower, fb)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   String? extractDate(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
     String? fallback;
@@ -437,10 +494,18 @@ class EntityExtractorRegex {
     final named = _findNamedDate(line);
     if (named != null) return named;
 
-    // TT.MM.JJJJ
-    final m = _dateDmy.firstMatch(line);
-    if (m != null) {
-      return _formatDate(m.group(1)!, m.group(2)!, m.group(3)!);
+    // TT.MM.JJJJ – auch innerhalb von Codes suchen ("...9253/23.09.2026/..."):
+    // ungültige Treffer überspringen und ab der nächsten Position weitersuchen.
+    var offset = 0;
+    while (offset < line.length) {
+      final m = _dateDmy.firstMatch(line.substring(offset));
+      if (m == null) break;
+      final d = int.tryParse(m.group(1)!);
+      final mo = int.tryParse(m.group(2)!);
+      if (d != null && mo != null && d >= 1 && d <= 31 && mo >= 1 && mo <= 12) {
+        return _formatDate(m.group(1)!, m.group(2)!, m.group(3)!);
+      }
+      offset += m.start + 1;
     }
 
     // Kompakt: 05122026 (nur bei 8 Ziffern mit plausiblen Werten)
@@ -528,9 +593,15 @@ class EntityExtractorRegex {
 
     // 1) Summenzeilen über Schlüsselwörter (OCR-tolerant, z. B. PRES/TOTAI).
     final totalValues = <String>[];
-    for (final line in lines) {
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
       if (!_hasKeyword(_totalKeywords, line)) continue;
-      totalValues.addAll(_amountsInLine(line));
+      var amounts = _amountsInLine(line);
+      // Betrag steht in der Folgezeile ("TOTAL CHF" / "90.95").
+      if (amounts.isEmpty && i + 1 < lines.length) {
+        amounts = _amountsInLine(lines[i + 1]);
+      }
+      totalValues.addAll(amounts);
     }
     if (totalValues.isNotEmpty) {
       return _largest(totalValues);
@@ -696,6 +767,21 @@ class EntityExtractorRegex {
       }
 
       final price = normalizeAmount(rawPrice);
+      // Abgeschnittene Fragmente ("Monate Garantio (") sind keine Namen.
+      if (RegExp(r'[\(\-\u2013]$').hasMatch(name.trim())) return;
+      // Zeichensalat aus Grafiken: unnatürlich viele Groß-/Klein-Wechsel
+      // ("c81GaY0owb"), echte Produktnamen haben gleichmäßige Schreibung.
+      final letterCount =
+          RegExp(r'[A-Za-zÀ-ÿ]').allMatches(name).length;
+      if (letterCount > 0 && _caseTransitions(name) / letterCount > 0.4) {
+        return;
+      }
+      // Domains/URLs sind keine Produktnamen (z. B. "digitec.ch").
+      if (RegExp(r'\.(ch|de|at|com|net|org|fr|es|it|nl|be)\b',
+              caseSensitive: false)
+          .hasMatch(name)) {
+        return;
+      }
       final key = '$lower|$price';
       if (seen.contains(key)) return;
       seen.add(key);
@@ -713,7 +799,7 @@ class EntityExtractorRegex {
 
       // Ranking: Marke, Modell-Token, Preis, Länge.
       var score = 0.0;
-      if (man.isNotEmpty) score += 0.4;
+      if (man.isNotEmpty) score += 0.8;
       if (RegExp(r'[A-Za-z]{2,}[\-]?\d{2,}[A-Za-z0-9]*').hasMatch(name)) {
         score += 0.2;
       }
@@ -770,7 +856,12 @@ class EntityExtractorRegex {
       }
 
       if (matches.isEmpty) {
-        if (_looksLikeProductText(line)) pendingName = line;
+        if (_looksLikeProductText(line)) {
+          // Eine Zeile mit bekannter Marke nicht durch Müll ersetzen.
+          final oldHasBrand = _hasBrand(pendingName ?? '');
+          final newHasBrand = _hasBrand(line);
+          if (!(oldHasBrand && !newHasBrand)) pendingName = line;
+        }
         continue;
       }
 
@@ -786,7 +877,15 @@ class EntityExtractorRegex {
         // Preis-Label (z. B. "PRES 9,50") ist kein Produkt.
         pendingName = null;
       } else {
-        add(before, price);
+        // Kurzer/Müll-Text vor dem Preis (z. B. "1m 3.50"): Produktname aus
+        // der Vorzeile übernehmen ("Cantadou Knoblauch" + "3.50").
+        final beforeLetters =
+            RegExp(r'[A-Za-zÀ-ÿ]').allMatches(before).length;
+        if (beforeLetters < 3 && pendingName != null) {
+          add(pendingName, price);
+        } else {
+          add(before, price);
+        }
         pendingName = null;
       }
     }
@@ -798,11 +897,17 @@ class EntityExtractorRegex {
   /// Berechnet Artikel-Zone (Start) und Fuß-Zone (Ende) eines Belegs.
   static ({int itemStart, int zoneEnd}) _computeZones(List<String> lines) {
     final dateIdx = lines.indexWhere(_isDateLine);
-    // Erste echte Artikelzeile (Text + Preis, keine Summenzeile).
+    // Erste echte Artikelzeile (Text + Preis, keine Summen-/Datumszeile).
     var firstPriced = -1;
     for (var i = 0; i < lines.length; i++) {
-      if (_isSummaryLine(lines[i]) || _isNonProductLine(lines[i])) continue;
-      if (_priceRegex.hasMatch(lines[i])) {
+      final line = lines[i];
+      if (_isSummaryLine(line)) continue;
+      // Datumszeilen sehen wie Preise aus ("23.09.2026") – überspringen.
+      if (_isDateLine(line)) continue;
+      // Reine Preiszeilen zählen als Artikelzeile (Name in der Zeile davor),
+      // andere Nicht-Produkt-Zeilen (IDs, Metadaten) nicht.
+      if (_isNonProductLine(line) && !_isPurePriceLine(line)) continue;
+      if (_priceRegex.hasMatch(line)) {
         firstPriced = i;
         break;
       }
@@ -940,7 +1045,9 @@ class EntityExtractorRegex {
     'especes', 'espèces', 'carte', 'zahlung', 'payment',
     // Rabatte / Loyalty
     'rabatt', 'discount', 'remise', 'descuento', 'cumulus', 'superpunkte',
-    'payback', 'coupon', 'gutschein', 'aktion',
+    'payback', 'coupon', 'gutschein', 'aktion', 'garantie', 'monate',
+    'monat', 'jahre', 'jahr', 'years', 'months',
+    'sie sparen', 'you save', 'vous economisez', 'ahorra',
     // Metadaten / Footer
     'kassenbon', 'beleg', 'bon', 'quittung', 'receipt', 'ticket',
     'rechnung', 'invoice', 'factura', 'datum', 'date', 'fecha', 'uhrzeit',
@@ -1055,6 +1162,8 @@ class EntityExtractorRegex {
   static bool _looksLikeProductText(String line) {
     final l = line.trim();
     if (l.length < 3 || l.length > 60) return false;
+    // Slogans/Sätze enden mit Punkt – keine Produktnamen.
+    if (l.endsWith('.') && !RegExp(r'\d').hasMatch(l)) return false;
     if (_priceRegex.hasMatch(l)) return false;
     if (isLabelLine(l)) return false;
     if (_isBarcodeLine(l)) return false;

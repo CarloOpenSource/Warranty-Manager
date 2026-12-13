@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter/material.dart' show Rect;
@@ -111,13 +113,38 @@ class OcrService {
   /// konservative Rechtschreibprüfung.
   static Map<String, double> lastLineConfidence = const {};
 
+  /// Dreht das Bild gemäß EXIF-Orientierung (die OCR-Engine wertet EXIF
+  /// nicht aus – ein Handyfoto wäre sonst seitwärts). Nur wenn nötig:
+  /// ohne Drehung bleiben die Original-Bytes erhalten.
+  static Future<Uint8List> _ensureUpright(Uint8List bytes) async {
+    try {
+      final exif = img.decodeJpgExif(bytes);
+      final orientation = exif?.imageIfd.orientation;
+      if (orientation == null || orientation == 1) return bytes;
+      final baked = await Isolate.run(() {
+        final decoded = img.decodeImage(bytes);
+        if (decoded == null) return null;
+        final upright = img.bakeOrientation(decoded);
+        return img.encodeJpg(upright, quality: 95);
+      });
+      return baked == null ? bytes : Uint8List.fromList(baked);
+    } catch (_) {
+      return bytes;
+    }
+  }
+
   /// Runs OCR on the given image path and returns the recognized text.
   Future<String> recognizeText(String imagePath) async {
     final debug = await OcrDebugSession.create();
     if (debug != null) lastDebugDir = debug.directory.path;
     final sw = Stopwatch()..start();
     try {
-      final bytes = await File(imagePath).readAsBytes();
+      final original = await File(imagePath).readAsBytes();
+      final bytes = await _ensureUpright(original);
+      if (!identical(bytes, original)) {
+        await debug?.log('EXIF-Orientierung korrigiert');
+        await debug?.saveBytes('upright', bytes);
+      }
       await debug?.saveBytes('input', bytes,
           ext: path.extension(imagePath).replaceFirst('.', ''));
       final engine = await _ensureEngine();
@@ -291,7 +318,11 @@ class OcrService {
       'electronics': [
         'phone', 'smartphone', 'laptop', 'notebook', 'tv', 'fernseher',
         'computer', 'tablet', 'kopfhörer', 'headphone', 'kamera', 'camera',
-        'elektronik', 'electronic', 'monitor', 'drucker', 'printer'
+        'elektronik', 'electronic', 'monitor', 'drucker', 'printer',
+        'samsung', 'galaxy', 'iphone', 'ipad', 'macbook', 'apple', 'sony',
+        'huawei', 'xiaomi', 'logitech', 'nintendo', 'playstation', 'xbox',
+        'pixel', 'handy', 'headset', 'maus', 'tastatur', 'bildschirm',
+        'ladekabel', 'akku', 'software'
       ],
       'furniture': [
         'stuhl', 'chair', 'tisch', 'table', 'schrank', 'cabinet', 'sofa',

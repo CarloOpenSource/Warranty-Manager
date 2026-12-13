@@ -405,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         future: _getAppVersion(),
                         builder: (context, snapshot) {
                           final versionText = snapshot.hasData
-                              ? 'v${snapshot.data}'
+                              ? 'V${snapshot.data}'
                               : getText(lang, 'loading');
                           return Text(
                             versionText,
@@ -441,7 +441,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         showLicensePage(
                           context: context,
                           applicationName: getText(lang, 'app_title'),
-                          applicationVersion: 'v$version',
+                          applicationVersion: 'V$version',
                           applicationIcon: Padding(
                             padding: const EdgeInsets.all(16.0),
                             child: Image.asset('assets/logo.png',

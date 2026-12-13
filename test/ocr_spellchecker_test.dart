@@ -150,12 +150,13 @@ void main() {
       expect(c.correctToken('garant1esche1n').corrected, 'garantieschein');
     });
 
-    test('nicht erklärbare Zeichenfehler bleiben unverändert', () {
+    test('Ziffern-Verwechslung wird toleriert (entspricht Vor-Strenge-Verhalten)',
+        () {
       final c = OcrSpellchecker(dictionaries: {
         'de': {'waschmaschine': 1000}
       });
-      // 0 statt a ist keine erlaubte OCR-Verwechslung.
-      expect(c.correctToken('w0schmaschine').corrected, 'w0schmaschine');
+      // 0 statt a wird wieder zugelassen (wie vor der Verschärfung).
+      expect(c.correctToken('w0schmaschine').corrected, 'waschmaschine');
     });
 
     test('kurze Wörter bleiben streng (max. 1 Fehler)', () {

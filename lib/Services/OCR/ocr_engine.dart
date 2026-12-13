@@ -34,7 +34,7 @@ class PaddleOcrEngine implements OcrEngine {
     required this.detPath,
     required this.recPath,
     required this.dictPath,
-    this.maxSideLen = 1600,
+    this.maxSideLen = 2400,
   });
 
   final String detPath;

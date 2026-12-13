@@ -83,9 +83,13 @@ void main() {
       expect(extractor.extractMerchant(beyond), isNot('REWE'));
     });
 
-    test('unbekannter Händler: erste saubere Kopfzeile als Fallback', () {
-      expect(extractor.extractMerchant('Kleine Bäckerei Meier'),
-          'Kleine Bäckerei Meier');
+    test('unbekannter Händler: nur firmenartige Kopfzeile als Fallback', () {
+      // Rechtsform gilt als Firmenname …
+      expect(extractor.extractMerchant('KLEINE BAECKEREI AG'),
+          'KLEINE BAECKEREI AG');
+      // … reine Großschreibung ohne Rechtsform nicht mehr (zu unsicher).
+      expect(extractor.extractMerchant('KLEINE BAECKEREI MEIER'), isNull);
+      expect(extractor.extractMerchant('Kleine Bäckerei Meier'), isNull);
     });
   });
 

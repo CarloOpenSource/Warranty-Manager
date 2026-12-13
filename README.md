@@ -75,7 +75,7 @@ The `arm64` restriction is applied automatically during release builds (via pack
 
 The APK is located at `build/app/outputs/flutter-apk/app-release.apk`.
 
-**System Requirements:** Android 7.0+ (API 24) and a 64-bit ARM device. 32-bit devices (`armeabi-v7a`) and `x86_64` emulators are not supported for release builds.
+**System Requirements:** Android 7.0+ (API 24) and a 64-bit ARM device (`arm64-v8a` – all real phones and tablets, including Samsung). 32-bit devices (`armeabi-v7a`) and `x86_64` emulators are not supported for release builds.
 
 ## Roadmap
 - [ ] **Offline AI OCR:** Automatically analyze photos locally to extract and fill in warranty details.
