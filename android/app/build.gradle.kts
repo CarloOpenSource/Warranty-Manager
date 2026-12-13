@@ -67,7 +67,9 @@ android {
 }
 
 // Release nur für 64-Bit-ARM ausliefern (OCR-Plugin liefert nur arm64-v8a
-// Native-Libs). Der Debug-Build bleibt unverändert.
+// Native-Libs). abiFilters im Buildtype hat keine Wirkung (Flutter mergt
+// eigene Filter) – daher Packaging-Excludes nur für Release.
+// Der Debug-Build bleibt unverändert.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.packaging.jniLibs.excludes.addAll(
