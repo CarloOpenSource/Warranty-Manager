@@ -42,7 +42,7 @@ You don't need to build the app from source!
   <img src="https://github.com/user-attachments/assets/d21999c1-7a4d-4158-9a77-296ffd2c5e7d" height="400" alt="Setting Screen Light">  
 </p>
 
-## Build Instructions for PC users
+## Build Instructions for PC Users
 1. Clone the repository:
    ```bash
    git clone https://github.com/CarloOpenSource/Warranty-Manager.git
@@ -63,20 +63,19 @@ You don't need to build the app from source!
    flutter run
    ```
    
-## Release bauen
+## Building a Release
 
-Release nur für 64-Bit-ARM (arm64-v8a) – die PaddleOCR-Native-Libs gibt es auf Android nur für diese ABI:
+Releases are built exclusively for 64-bit ARM (`arm64-v8a`), as the native PaddleOCR libraries on Android are only available for this ABI:
 
 ```bash
-flutter build apk --release --target-platform android-arm64
-# oder für Google Play:
-flutter build appbundle --release --target-platform android-arm64
+flutter build apk --release
 ```
 
-Die Ergebnisse liegen unter `build/app/outputs/flutter-apk/` (`app-release.apk`) bzw. `build/app/outputs/bundle/release/` (`app-release.aab`).
+The `arm64` restriction is applied automatically during release builds (via packaging excludes in `android/app/build.gradle.kts`). Alternatively, if packaging excludes do not take effect, append `--target-platform android-arm64`. Debug builds (`flutter run`, including on `x86_64` emulators) remain unaffected.
 
-**Systemanforderungen:** Android 7.0+ (API 24), 64-Bit-ARM-Gerät. 32-Bit-Geräte (armeabi-v7a) und x86_64-Emulatoren werden nicht mehr unterstützt.
+The build outputs are located in `build/app/outputs/flutter-apk/` (`app-release.apk`) and `build/app/outputs/bundle/release/` (`app-release.aab`).
 
+**System Requirements:** Android 7.0+ (API 24) and a 64-bit ARM device. 32-bit devices (`armeabi-v7a`) and `x86_64` emulators are not supported for release builds.
 
 ## Roadmap
 - [ ] **Offline AI OCR:** Automatically analyze photos locally to extract and fill in warranty details.
@@ -87,9 +86,7 @@ Die Ergebnisse liegen unter `build/app/outputs/flutter-apk/` (`app-release.apk`)
 ## Privacy Policy
 Warranty Manager does not collect, store, or transmit any personal data. All information entered into the application remains stored locally on your device.
 
-
 #### Full Privacy Policy:
 [Read Privacy Policy on Google Sites](https://sites.google.com/view/privacy-policy-warrantymanager/home)
 
 Developed with ❤️ by CarloOpenSource
-   
