@@ -14,7 +14,6 @@ void main() {
     final checker = OcrSpellchecker(dictionaries: dicts);
     expect(checker.correctToken('waschmasch1ne').corrected, 'waschmaschine');
     expect(checker.correctToken('Garant1e').corrected, 'Garantie');
-    expect(checker.correctToken('Rechnunq').corrected, 'Rechnung');
     // Marken bleiben unangetastet.
     expect(checker.correctToken('SAMSUNG').corrected, 'SAMSUNG');
 

@@ -19,8 +19,9 @@ class SpellcheckCorrection {
 class SpellcheckSegment {
   final String text;
   final String? original;
+  final String reason;
 
-  const SpellcheckSegment(this.text, {this.original});
+  const SpellcheckSegment(this.text, {this.original, this.reason = ''});
 
   bool get corrected => original != null;
 }
@@ -154,6 +155,94 @@ class OcrSpellchecker {
     'assiette', 'plato', 'tasse', 'cup', 'taza',
   ];
 
+  /// Mindesthäufigkeit eines Kandidaten. Die Frequenzlisten laufen bis
+  /// ~1: dort stehen fast nur Eigennamen und OCR-/Tippfehler-Rauschen.
+  /// 20 entspricht grob den obersten ~20–25k Wörtern einer Sprache.
+  static const int _minCandidateFrequency = 20;
+
+  /// Erlaubte OCR-Verwechslungen für automatische Korrekturen
+  /// (gemäß Vorgabe: rn↔m, cl↔d, vv↔w, ii↔u, l/I/1, O/0, S/5, B/8, e↔c, u↔v).
+  static const List<String> _explainablePairs = [
+    '1l', '1i', 'li', // l / I / 1
+    '0o', // O / 0
+    '5s', // S / 5
+    '8b', // B / 8
+    'ec', // e / c
+    'uv', // u / v
+  ];
+
+  static const List<String> _explainableMulti = [
+    'rnm', // rn <-> m
+    'cld', // cl <-> d
+    'vvw', // vv <-> w
+    'iiu', // ii <-> u
+  ];
+
+  /// Ist [candidate] aus [token] ausschließlich durch erlaubte
+  /// OCR-Verwechslungen ableitbar?
+  static bool _isExplainable(String token, String candidate) {
+    final memo = <String, bool>{};
+    bool rec(int i, int j) {
+      if (i == token.length && j == candidate.length) return true;
+      final key = '$i|$j';
+      final cached = memo[key];
+      if (cached != null) return cached;
+      var ok = false;
+      if (i < token.length && j < candidate.length) {
+        final a = token[i];
+        final b = candidate[j];
+        if (a == b ||
+            _explainablePairs.contains(a + b) ||
+            _explainablePairs.contains(b + a)) {
+          ok = rec(i + 1, j + 1);
+        }
+      }
+      // 2 -> 1 Zeichen (z. B. "rn" -> "m")
+      if (!ok && i + 1 < token.length && j < candidate.length) {
+        if (_explainableMulti.contains(
+            token.substring(i, i + 2) + candidate[j])) {
+          ok = rec(i + 2, j + 1);
+        }
+      }
+      // 1 -> 2 Zeichen
+      if (!ok && i < token.length && j + 1 < candidate.length) {
+        if (_explainableMulti.contains(
+            candidate.substring(j, j + 2) + token[i])) {
+          ok = rec(i + 1, j + 2);
+        }
+      }
+      // Doppelte Zeichen (OCR verdoppelt Buchstaben): eine Kopie löschen.
+      if (!ok &&
+          i + 1 < token.length &&
+          j < candidate.length &&
+          token[i] == token[i + 1] &&
+          token[i + 1] == candidate[j]) {
+        ok = rec(i + 2, j + 1);
+      }
+      if (!ok &&
+          j + 1 < candidate.length &&
+          i < token.length &&
+          candidate[j] == candidate[j + 1] &&
+          candidate[j] == token[i]) {
+        ok = rec(i + 1, j + 2);
+      }
+      memo[key] = ok;
+      return ok;
+    }
+
+    return rec(0, 0);
+  }
+
+  /// Marken-/Händlername – auch Varianten mit 1 Zeichen Abweichung.
+  bool _isProtectedBrand(String lower) {
+    if (protectedWords.contains(lower)) return true;
+    for (final p in protectedWords) {
+      if ((p.length - lower.length).abs() > 1) continue;
+      if (_weightedDistance(lower, p, 1.0) <= 1.0) return true;
+    }
+    return false;
+  }
+
   // ── Domänenbegriffe (Belege/Garantie) mit hoher Gewichtung ───────────
   static const List<String> domainTerms = [
     // Deutsch
@@ -281,7 +370,7 @@ class OcrSpellchecker {
     return [
       if (prefix.isNotEmpty) SpellcheckSegment(prefix),
       if (corr.changed)
-        SpellcheckSegment(corr.corrected, original: core)
+        SpellcheckSegment(corr.corrected, original: core, reason: corr.reason)
       else
         SpellcheckSegment(core),
       if (suffix.isNotEmpty) SpellcheckSegment(suffix),
@@ -299,7 +388,9 @@ class OcrSpellchecker {
   SpellcheckCorrection correctToken(String token,
       {bool conservative = false}) {
     final unchanged = SpellcheckCorrection(token, token, 'unchanged');
-    if (token.length < 4) return unchanged;
+    // Weniger als 4 Buchstaben: nie korrigieren (USB, TV, A15 …).
+    final letterCount = RegExp(r'[A-Za-zÀ-ÿ]').allMatches(token).length;
+    if (letterCount < 4) return unchanged;
 
     // URLs, E-Mails, Pfade nie verändern.
     if (token.contains('://') ||
@@ -316,11 +407,13 @@ class OcrSpellchecker {
     if (digits > 0 && digits >= letters) return unchanged;
 
     final lower = token.toLowerCase();
-    if (protectedWords.contains(lower)) return unchanged;
+    if (_isProtectedBrand(lower)) return unchanged;
     if (isKnownWord(lower)) return unchanged;
 
     final isDomainKeyword = domainTerms.any((t) => t.toLowerCase() == lower);
     final isAllCaps = token == token.toUpperCase() && letters >= 3;
+    // Kurze Großschreibung (USB, HDMI, LED, TVA …) nie antasten.
+    if (isAllCaps && token.length <= 5) return unchanged;
     // camelCase/Marken wie "iPhone", "MacBook" schützen – reine Großschreibung
     // (SAMSUNG, RECHNUNQ) ist kein camelCase.
     if (RegExp(r'[a-z][A-Z]').hasMatch(token)) return unchanged;
@@ -348,9 +441,12 @@ class OcrSpellchecker {
         ..sort((a, b) => b.value.compareTo(a.value));
       final uniqueEnough =
           entries.length == 1 || entries.first.value >= 10 * entries[1].value;
-      if (uniqueEnough && entries.first.value >= 20) {
+      final candidate = entries.first.key;
+      if (uniqueEnough &&
+          entries.first.value >= _minCandidateFrequency &&
+          _isExplainable(lower, candidate)) {
         return SpellcheckCorrection(
-            token, _applyCase(token, entries.first.key), 'visual');
+            token, _applyCase(token, candidate), 'visual');
       }
     }
 
@@ -360,7 +456,12 @@ class OcrSpellchecker {
 
     // 2) Tolerante Suche mit gewichteten Kosten.
     final maxErrors = _maxErrorsFor(lower.length);
-    final hits = _search(lower, maxErrors);
+    final hits = _search(lower, maxErrors)
+        // Mindesthäufigkeit: verwirft Eigennamen/Rauschen der Listen.
+        .where((h) =>
+            h.frequency >= _minCandidateFrequency ||
+            _boostedTerms.contains(h.word))
+        .toList();
     if (hits.isEmpty) return unchanged;
     // Nächster Kandidat zuerst, dann Häufigkeit.
     hits.sort((a, b) {
@@ -375,11 +476,10 @@ class OcrSpellchecker {
 
     if (sameCost.length == 1) {
       // Genau ein Kandidat mit der kleinsten Distanz → eindeutig, sofern er
-      // nicht völlig exotisch ist und nicht deutlich schlechter bewertet
-      // wird als der beste Frequenz-Kandidat.
+      // nicht deutlich schlechter bewertet wird als der beste
+      // Frequenz-Kandidat.
       final bestScoreHit = hits.reduce((a, b) => a.score >= b.score ? a : b);
-      final acceptable = top.frequency >= 20 &&
-          top.score >= bestScoreHit.score - 1.0;
+      final acceptable = top.score >= bestScoreHit.score - 1.0;
       if (!acceptable) {
         return SpellcheckCorrection(token, token, 'ambiguous');
       }
@@ -402,6 +502,8 @@ class OcrSpellchecker {
     if (allCapsNeedsBoost && !_boostedTerms.contains(top.word)) {
       return unchanged;
     }
+    // Korrektur muss durch OCR-Verwechslungen erklärbar sein.
+    if (!_isExplainable(lower, top.word)) return unchanged;
     return SpellcheckCorrection(token, _applyCase(token, top.word), 'fuzzy');
   }
 
@@ -573,8 +675,15 @@ class OcrSpellchecker {
         variants.add(lower.substring(0, i) + r + lower.substring(i + 1));
       }
     }
-    if (lower.contains('rn')) {
-      variants.add(lower.replaceFirst('rn', 'm'));
+    // Mehrzeichen-Verwechslungen (rn <-> m, cl <-> d, vv <-> w, ii <-> u)
+    const multi = {'rn': 'm', 'cl': 'd', 'vv': 'w', 'ii': 'u'};
+    for (final entry in multi.entries) {
+      if (lower.contains(entry.key)) {
+        variants.add(lower.replaceFirst(entry.key, entry.value));
+      }
+      if (lower.contains(entry.value)) {
+        variants.add(lower.replaceFirst(entry.value, entry.key));
+      }
     }
     return variants;
   }

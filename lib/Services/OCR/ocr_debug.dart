@@ -14,6 +14,9 @@ class OcrDebugSession {
 
   final Directory directory;
 
+  /// Zuletzt erstellte Debug-Session (für spätere Log-Einträge).
+  static OcrDebugSession? last;
+
   static bool get enabled => kDebugMode;
 
   static Future<OcrDebugSession?> create() async {
@@ -25,7 +28,9 @@ class OcrDebugSession {
           .replaceAll(RegExp(r'[:.]'), '-');
       final dir = Directory(path.join(appDir.path, 'ocr_debug', ts));
       await dir.create(recursive: true);
-      return OcrDebugSession._(dir);
+      final session = OcrDebugSession._(dir);
+      last = session;
+      return session;
     } catch (_) {
       return null;
     }

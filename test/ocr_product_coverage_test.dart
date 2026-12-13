@@ -75,24 +75,27 @@ void main() {
         await OcrSpellchecker.loadDictionaries(['de', 'en', 'fr', 'es']);
     final checker = OcrSpellchecker(dictionaries: dicts, primaryLanguage: 'de');
 
-    // OCR-typische Einzelzeichen-Fehler erzeugen.
+    // OCR-typische Einzelzeichen-Fehler erzeugen (nur erlaubte
+    // Verwechslungen: l/I/1, O/0, S/5, B/8, rn/m, ii/u, e/c, u/v).
     String corrupt(String word) {
       final idx = word.length ~/ 2;
       final ch = word[idx];
       const map = {
-        'a': '4', 'e': '3', 'i': '1', 'o': '0', 's': '5', 'b': '8',
-        'm': 'rn', 'u': '0', 'n': 'ii',
+        'i': '1', 'l': '1', 'o': '0', 's': '5', 'b': '8',
+        'm': 'rn', 'u': 'ii', 'e': 'c', 'v': 'u', 'c': 'e',
       };
       final repl = map[ch];
       if (repl != null) return word.replaceRange(idx, idx + 1, repl);
-      return word.replaceRange(idx, idx + 1, 'x');
+      return word; // nicht verfälschbar ohne nicht-erlaubte Verwechslung
     }
 
     var fixed = 0;
+    var total = 0;
     final failures = <String>[];
     for (final p in _products) {
       final bad = corrupt(p);
       if (bad == p) continue;
+      total++;
       final res = checker.correctToken(bad);
       if (res.corrected.toLowerCase() == p.toLowerCase()) {
         fixed++;
@@ -101,12 +104,12 @@ void main() {
       }
     }
     // ignore: avoid_print
-    print('1-Fehler-Korrektur: $fixed/${_products.length} '
-        '(${(fixed / _products.length * 100).toStringAsFixed(1)}%)');
+    print('1-Fehler-Korrektur: $fixed/$total '
+        '(${(fixed / total * 100).toStringAsFixed(1)}%)');
     if (failures.isNotEmpty) {
       // ignore: avoid_print
       print('Fehlgeschlagen: ${failures.take(20).toList()}');
     }
-    expect(fixed / _products.length, greaterThanOrEqualTo(0.85));
+    expect(fixed / total, greaterThanOrEqualTo(0.85));
   });
 }

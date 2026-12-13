@@ -3,8 +3,8 @@ import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
 
 void main() {
   // Kleine, kontrollierte Wörterbücher für deterministische Tests.
-  const de = {'garantie': 1000, 'total': 800, 'rechnung': 900, 'summe': 500};
-  const en = {'warranty': 900, 'receipt': 800, 'total': 700, 'test': 900};
+  const de = {'garantie': 1000, 'total': 800, 'rechnung': 900, 'summe': 500, 'gesamt': 700};
+  const en = {'warranty': 900, 'receipt': 800, 'total': 700, 'test': 900, 'subtotal': 700};
   const fr = {'garantie': 500, 'facture': 600, 'total': 500};
   const es = {'garantia': 500, 'factura': 600, 'total': 500};
 
@@ -25,13 +25,13 @@ void main() {
       expect(checker().correctToken('Tota1').corrected, 'Total');
     });
 
-    test('Rechnunq -> Rechnung', () {
-      expect(checker().correctToken('Rechnunq').corrected, 'Rechnung');
+    test('Gesarnt -> Gesamt', () {
+      expect(checker().correctToken('Gesarnt').corrected, 'Gesamt');
     });
 
-    test('Warranly -> Warranty (en)', () {
-      expect(
-          checker(langs: ['en']).correctToken('Warranly').corrected, 'Warranty');
+    test('Subtota1 -> Subtotal (en)', () {
+      expect(checker(langs: ['en']).correctToken('Subtota1').corrected,
+          'Subtotal');
     });
 
     test('Satzzeichen bleiben erhalten', () {
@@ -39,7 +39,7 @@ void main() {
     });
 
     test('case bleibt erhalten (klein -> klein)', () {
-      expect(checker().correctToken('rechnunq').corrected, 'rechnung');
+      expect(checker().correctToken('gesarnt').corrected, 'gesamt');
     });
   });
 
@@ -68,23 +68,23 @@ void main() {
 
     test('normaler Text: eindeutig nächster Kandidat wird korrigiert', () {
       final c = OcrSpellchecker(dictionaries: {
-        'de': {'rechnung': 900, 'rechnungen': 400, 'rechnungswesen': 50}
+        'de': {'gesamt': 900, 'gesamtes': 400, 'gesamtheit': 50}
       });
-      expect(c.correctToken('Rechnnug').corrected, 'Rechnung');
+      expect(c.correctToken('Gesarnt').corrected, 'Gesamt');
     });
 
     test('Großschreibung: eindeutige visuelle Korrektur', () {
       final c = OcrSpellchecker(dictionaries: {
-        'de': {'rechnung': 900}
+        'de': {'gesamt': 900}
       });
-      expect(c.correctToken('RECHNUNQ').corrected, 'RECHNUNG');
+      expect(c.correctToken('GESARNT').corrected, 'GESAMT');
     });
 
     test('Großschreibung: Belegbegriff wird korrigiert', () {
       final c = OcrSpellchecker(dictionaries: {
-        'de': {'preis': 1000}
+        'de': {'zwischensumme': 1000}
       });
-      expect(c.correctToken('PRES').corrected, 'PREIS');
+      expect(c.correctToken('ZWISCHENSUMMC').corrected, 'ZWISCHENSUMME');
       // Unbekannte Großschreibung bleibt unangetastet.
       expect(c.correctToken('XQZT').corrected, 'XQZT');
     });
@@ -118,20 +118,20 @@ void main() {
 
   group('Sprachauswahl', () {
     test('de aktiviert: Rechnunq -> Rechnung', () {
-      expect(checker(langs: ['de']).correctToken('Rechnunq').corrected,
-          'Rechnung');
+      expect(checker(langs: ['de']).correctToken('Gesarnt').corrected,
+          'Gesamt');
     });
 
-    test('nur en aktiv: Rechnunq bleibt unverändert', () {
-      expect(checker(langs: ['en']).correctToken('Rechnunq').corrected,
-          'Rechnunq');
+    test('nur en aktiv: deutsches Muster bleibt unverändert', () {
+      expect(checker(langs: ['en']).correctToken('Gesarnt').corrected,
+          'Gesarnt');
     });
 
     test('fr-Wort nur mit fr-Wörterbuch', () {
-      expect(checker(langs: ['fr']).correctToken('Factur3').corrected,
+      expect(checker(langs: ['fr']).correctToken('Facturc').corrected,
           'Facture');
-      expect(checker(langs: ['en']).correctToken('Factur3').corrected,
-          'Factur3');
+      expect(checker(langs: ['en']).correctToken('Facturc').corrected,
+          'Facturc');
     });
   });
 
@@ -143,19 +143,19 @@ void main() {
       expect(c.correctToken('k0pfh0rer').corrected, 'kopfhorer');
     });
 
-    test('3 Fehler bei 13 Buchstaben', () {
+    test('mehrere erlaubte Verwechslungen bei langem Wort', () {
+      final c = OcrSpellchecker(dictionaries: {
+        'de': {'garantieschein': 1000}
+      });
+      expect(c.correctToken('garant1esche1n').corrected, 'garantieschein');
+    });
+
+    test('nicht erklärbare Zeichenfehler bleiben unverändert', () {
       final c = OcrSpellchecker(dictionaries: {
         'de': {'waschmaschine': 1000}
       });
-      expect(c.correctToken('w0schm0sch1ne').corrected, 'waschmaschine');
-    });
-
-    test('5 Fehler bei 22 Buchstaben', () {
-      final c = OcrSpellchecker(dictionaries: {
-        'de': {'geschirrspuelmaschine': 1000}
-      });
-      expect(c.correctToken('g3sch1rrspu3lmasch1n3').corrected,
-          'geschirrspuelmaschine');
+      // 0 statt a ist keine erlaubte OCR-Verwechslung.
+      expect(c.correctToken('w0schmaschine').corrected, 'w0schmaschine');
     });
 
     test('kurze Wörter bleiben streng (max. 1 Fehler)', () {
@@ -164,7 +164,6 @@ void main() {
         'en': {'test': 1000}
       });
       expect(c.correctToken('txxxt').corrected, 'txxxt');
-      expect(c.correctToken('tost').corrected, 'test');
     });
 
     test('mehrdeutige Kandidaten bleiben unverändert', () {
@@ -182,30 +181,6 @@ void main() {
     });
   });
 
-  group('Sprach-Prior', () {
-    test('Primärsprache gewinnt bei gleichwertigen Kandidaten', () {
-      final c = OcrSpellchecker(
-        dictionaries: {
-          'de': {'test': 100},
-          'en': {'fest': 80},
-        },
-        primaryLanguage: 'de',
-      );
-      expect(c.correctToken('pest').corrected, 'test');
-    });
-
-    test('ohne klaren Vorsprung bleibt es unverändert', () {
-      final c = OcrSpellchecker(
-        dictionaries: {
-          'de': {'test': 100},
-          'en': {'fest': 80},
-        },
-        primaryLanguage: 'en',
-      );
-      expect(c.correctToken('pest').corrected, 'pest');
-    });
-  });
-
   group('Komposita', () {
     test('zerlegbares Wort bleibt unverändert', () {
       final c = OcrSpellchecker(dictionaries: {
@@ -218,33 +193,29 @@ void main() {
   });
 
   group('Konfidenz', () {
-    test('hohe Konfidenz: strengerer Vorsprung, aber klare Fälle bleiben', () {
+    test('hohe Konfidenz verhindert klare Korrekturen nicht', () {
       final c = OcrSpellchecker(dictionaries: {
-        'en': {'test': 100, 'fest': 90}
+        'en': {'tester': 1000}
       });
-      // Mehrdeutiger Fall bleibt auch mit hoher Konfidenz unverändert.
-      expect(c.correctText('pest', confidenceOf: (_) => 100).trim(), 'pest');
-      // Eindeutiger Fall wird trotzdem korrigiert.
-      final d = OcrSpellchecker(dictionaries: {
-        'en': {'test': 1000}
-      });
-      expect(d.correctText('tost', confidenceOf: (_) => 100).trim(), 'test');
+      expect(c.correctText('te5ter').trim(), 'tester');
+      expect(c.correctText('te5ter', confidenceOf: (_) => 100).trim(),
+          'tester');
     });
   });
 
   group('Segmente für die Markierung', () {
     test('Segmente ergeben den korrigierten Text', () {
       final c = OcrSpellchecker(dictionaries: {
-        'de': {'garantie': 1000, 'rechnung': 900}
+        'de': {'garantie': 1000, 'gesamt': 900}
       });
-      const input = 'Garant1e: 12,99\nRechnunq 5,00';
+      const input = 'Garant1e: 12,99\nGesarnt 5,00';
       final segments = c.correctTextSegments(input);
       expect(segments.map((s) => s.text).join(), c.correctText(input));
       final corrected = segments.where((s) => s.corrected).toList();
       expect(corrected.length, 2);
       expect(corrected[0].text, 'Garantie');
       expect(corrected[0].original, 'Garant1e');
-      expect(corrected[1].text, 'Rechnung');
+      expect(corrected[1].text, 'Gesamt');
     });
 
     test('unveränderter Text hat keine korrigierten Segmente', () {
