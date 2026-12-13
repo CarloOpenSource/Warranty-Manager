@@ -66,6 +66,16 @@ android {
     }
 }
 
+// Release nur für 64-Bit-ARM ausliefern (OCR-Plugin liefert nur arm64-v8a
+// Native-Libs). Der Debug-Build bleibt unverändert.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+        )
+    }
+}
+
 // Zwingt den Kotlin-Compiler in der App ebenfalls strikt auf JVM 17:
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
