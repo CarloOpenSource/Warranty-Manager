@@ -120,3 +120,8 @@ app.*.map.json
 !**/ios/**/default.mode2v3
 !**/ios/**/default.pbxuser
 !**/ios/**/default.perspectivev3
+
+# Python venv / heruntergeladene OCR-Modelle (nur Entwickler-Tools)
+tool/ocr_models/.venv/
+tool/ocr_models/.cache/
+

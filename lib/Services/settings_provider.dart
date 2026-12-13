@@ -289,6 +289,7 @@ class SettingsProvider with ChangeNotifier {
     _spellcheckEnabled = prefs.getBool('spellcheck_enabled') ?? true;
     _spellcheckLanguages =
         prefs.getStringList('spellcheck_languages') ?? <String>[];
+    _ocrModel = prefs.getString('ocr_model') ?? 'latin';
 
     _useSwipeActions = prefs.getBool('use_swipe_actions') ?? false;
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
@@ -882,6 +883,19 @@ class SettingsProvider with ChangeNotifier {
   bool _spellcheckEnabled = true;
   List<String> _spellcheckLanguages = <String>[];
 
+  // --- OCR-ERKENNUNGSMODELL ---
+  // 'latin' (Standard) oder 'multilingual' (bisheriges Modell).
+  String _ocrModel = 'latin';
+
+  String get ocrModel => _ocrModel;
+
+  Future<void> setOcrModel(String model) async {
+    _ocrModel = model;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ocr_model', model);
+  }
+
   bool get spellcheckEnabled => _spellcheckEnabled;
 
   /// Gespeicherte Sprachen; ist nichts gespeichert, wird die App-Sprache
@@ -929,6 +943,7 @@ class SettingsProvider with ChangeNotifier {
     _useOcr = true;
     _spellcheckEnabled = true;
     _spellcheckLanguages = <String>[];
+    _ocrModel = 'latin';
     _useSwipeActions = false;
     _swipeRightAction = 'edit';
     _swipeLeftAction = 'delete';

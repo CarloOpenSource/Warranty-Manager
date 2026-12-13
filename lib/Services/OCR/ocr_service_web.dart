@@ -4,6 +4,7 @@
 //   import '…/OCR/ocr_service.dart'
 //       if (dart.library.html) '…/OCR/ocr_service_web.dart';
 import 'package:flutter/material.dart' show Rect;
+import 'ocr_spellchecker.dart';
 
 class OcrService {
   OcrService._();
@@ -11,6 +12,9 @@ class OcrService {
 
   /// Nur Debug-Builds: Pfad des letzten OCR-Diagnose-Exports.
   static String? lastDebugDir;
+
+  /// Gewähltes Erkennungsmodell ('latin' | 'multilingual') – Web: Stub.
+  static String ocrModel = 'latin';
 
   /// Konfidenz pro erkannter Zeile der letzten OCR (Web: leer).
   static Map<String, double> lastLineConfidence = const {};
@@ -40,6 +44,10 @@ class OcrService {
 
   /// Marken-/Händlernamen für die Rechtschreibprüfung (Web: leer).
   static Future<Set<String>> protectedBrandWords() async => <String>{};
+
+  /// Debug-Export der Spellcheck-Korrekturen (Web: no-op).
+  static Future<void> logSpellcheckCorrections(
+      Iterable<SpellcheckSegment> segments) async {}
 
   Future<void> warmUp() async {}
 

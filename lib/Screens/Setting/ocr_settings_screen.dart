@@ -51,6 +51,41 @@ class OcrSettingsScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         GroupedCard(
                           items: [
+                            GroupedCardItem(
+                              leading: const Icon(Icons.psychology,
+                                  color: Colors.indigo),
+                              title: Text(getText(lang, 'ocr_model')),
+                              trailing: DropdownButton<String>(
+                                value: settings.ocrModel,
+                                underline: const SizedBox(),
+                                items: [
+                                  DropdownMenuItem(
+                                    value: 'latin',
+                                    child: Text(
+                                        getText(lang, 'ocr_model_latin'),
+                                        style:
+                                            const TextStyle(fontSize: 14)),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'multilingual',
+                                    child: Text(
+                                        getText(lang,
+                                            'ocr_model_multilingual'),
+                                        style:
+                                            const TextStyle(fontSize: 14)),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) settings.setOcrModel(val);
+                                },
+                              ),
+                              dividerAbove: false,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        GroupedCard(
+                          items: [
                             GroupedCardItem.switchTile(
                               switchSecondary: const Icon(
                                 Icons.spellcheck,

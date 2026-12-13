@@ -654,6 +654,7 @@ class _AddScreenState extends State<AddScreen> {
       }
       // Engine vorab initialisieren – Fehler erscheinen sofort und sichtbar.
       try {
+        OcrService.ocrModel = settings.ocrModel;
         await OcrService.instance.warmUp();
       } catch (e) {
         hadError = true;
@@ -736,6 +737,8 @@ class _AddScreenState extends State<AddScreen> {
           }
           correctedText = correctedLines.join('\n');
           spellcheckSegments = segments;
+          // Alle Korrekturen in den Debug-Export schreiben (Original → neu).
+          await OcrService.logSpellcheckCorrections(segments);
           _ocrLog(
               'Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
               '(${settings.spellcheckLanguages.join(", ")}) – '

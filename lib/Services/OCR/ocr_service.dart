@@ -10,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'entity_extractor_regex.dart';
 import 'ocr_debug.dart';
 import 'ocr_engine.dart';
+import 'ocr_spellchecker.dart';
 import 'receipt_cleanup.dart';
 
 /// Offline OCR Service (on-device, via PaddleOCR/PP-OCRv5 + ONNX Runtime).
@@ -40,11 +41,17 @@ class OcrService {
 
   // ── PaddleOCR-Engine (lazy, gecacht) ──────────────────────────────────
   static PaddleOcrEngine? _engine;
+  static String? _engineModel;
+
+  /// Gewähltes Erkennungsmodell: 'latin' (Standard) oder 'multilingual'.
+  static String ocrModel = 'latin';
 
   static const List<String> _paddleAssets = [
     'det.onnx',
     'rec.onnx',
     'ppocr_keys_v5_utf8.txt',
+    'latin_rec.onnx',
+    'latin_ppocr_keys_utf8.txt',
   ];
 
   /// Kopiert die gebündelten Modelle beim ersten OCR-Aufruf in das
@@ -70,14 +77,24 @@ class OcrService {
   }
 
   Future<OcrEngine> _ensureEngine() async {
-    if (_engine != null) return _engine!;
+    if (_engine != null && _engineModel == ocrModel) return _engine!;
+    if (_engine != null) {
+      // Modellwechsel: alte Engine sauber freigeben.
+      try {
+        await _engine!.dispose();
+      } catch (_) {}
+      _engine = null;
+    }
     final dir = await _ensurePaddleModels();
+    final isLatin = ocrModel == 'latin';
     final engine = PaddleOcrEngine(
       detPath: path.join(dir, 'det.onnx'),
-      recPath: path.join(dir, 'rec.onnx'),
-      dictPath: path.join(dir, 'ppocr_keys_v5_utf8.txt'),
+      recPath: path.join(dir, isLatin ? 'latin_rec.onnx' : 'rec.onnx'),
+      dictPath: path.join(
+          dir, isLatin ? 'latin_ppocr_keys_utf8.txt' : 'ppocr_keys_v5_utf8.txt'),
     );
     _engine = engine;
+    _engineModel = ocrModel;
     return engine;
   }
 
@@ -110,7 +127,7 @@ class OcrService {
       await debug?.logVariant(
         variant: 'paddle',
         psm: '-',
-        language: 'v5-multilingual',
+        language: 'v5-$ocrModel',
         durationMs: sw.elapsedMilliseconds,
         score: result.score,
         text: result.text,
@@ -134,7 +151,7 @@ class OcrService {
             await debug?.logVariant(
               variant: 'cleaned',
               psm: '-',
-              language: 'v5-multilingual',
+              language: 'v5-$ocrModel',
               durationMs: cleanedSw.elapsedMilliseconds,
               score: cleaned.score,
               text: cleaned.text,
@@ -169,6 +186,7 @@ class OcrService {
         await _engine?.dispose();
       } catch (_) {}
       _engine = null;
+      _engineModel = null;
     }
   }
 
@@ -217,6 +235,19 @@ class OcrService {
       out.add(m.toLowerCase());
     }
     return out;
+  }
+
+  /// Schreibt Spellcheck-Korrekturen in den Debug-Export (nur Debug-Builds).
+  static Future<void> logSpellcheckCorrections(
+      Iterable<SpellcheckSegment> segments) async {
+    final session = OcrDebugSession.last;
+    if (session == null) return;
+    final corrections = segments.where((s) => s.corrected).toList();
+    if (corrections.isEmpty) return;
+    await session.log('Spellcheck: ${corrections.length} Korrekturen');
+    for (final s in corrections) {
+      await session.log('  "${s.original}" -> "${s.text}" (${s.reason})');
+    }
   }
 
   /// Parses recognized text into the warranty-relevant fields.
@@ -309,5 +340,6 @@ class OcrService {
   Future<void> dispose() async {
     await _engine?.dispose();
     _engine = null;
+    _engineModel = null;
   }
 }
