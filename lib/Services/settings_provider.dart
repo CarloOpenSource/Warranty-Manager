@@ -250,20 +250,38 @@ class SettingsProvider with ChangeNotifier {
       );
       // Gebündelte Open-Source-Lizenzen (offline in der App enthalten).
       try {
-        final tesseract = await rootBundle
-            .loadString('assets/licenses/TESSERACT_LICENSE.txt');
-        yield LicenseEntryWithLineBreaks(['Tesseract OCR'], tesseract);
+        final onnx =
+            await rootBundle.loadString('assets/licenses/ONNXRUNTIME_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(['ONNX Runtime'], onnx);
       } catch (_) {}
       try {
-        final leptonica = await rootBundle
-            .loadString('assets/licenses/LEPTONICA_LICENSE.txt');
-        yield LicenseEntryWithLineBreaks(['Leptonica'], leptonica);
+        final onnxThirdParty = await rootBundle
+            .loadString('assets/licenses/ONNXRUNTIME_THIRDPARTY.txt');
+        yield LicenseEntryWithLineBreaks(
+            ['ONNX Runtime (Drittanbieter)'], onnxThirdParty);
+      } catch (_) {}
+      try {
+        final opencv =
+            await rootBundle.loadString('assets/licenses/OPENCV_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(['OpenCV'], opencv);
+      } catch (_) {}
+      try {
+        final paddleocr = await rootBundle
+            .loadString('assets/licenses/PADDLEOCR_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(
+            ['PaddleOCR / PP-OCRv5-Modelle'], paddleocr);
+      } catch (_) {}
+      try {
+        final freqWords = await rootBundle
+            .loadString('assets/licenses/FREQUENCYWORDS_LICENSE.txt');
+        yield LicenseEntryWithLineBreaks(
+            ['FrequencyWords (Wortlisten)'], freqWords);
       } catch (_) {}
       try {
         final noto =
             await rootBundle.loadString('assets/licenses/NOTO_OFL.txt');
         yield LicenseEntryWithLineBreaks(['Noto Sans'], noto);
-      } catch (_) {}
+      } catch (_) {} 
     });
   }
 

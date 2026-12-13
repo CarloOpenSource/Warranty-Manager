@@ -23,7 +23,7 @@ class ReceiptCleanup {
       final bytes = File(sourcePath).readAsBytesSync();
       var decoded = img.decodeImage(bytes);
       if (decoded == null) return null;
-      // EXIF-Orientierung anwenden (Leptonica/Tesseract wertet sie nicht aus).
+      // EXIF-Orientierung anwenden (die native OCR wertet sie nicht aus).
       decoded = img.bakeOrientation(decoded);
 
       // Arbeitskopie auf max. 2000 px lange Seite begrenzen.
