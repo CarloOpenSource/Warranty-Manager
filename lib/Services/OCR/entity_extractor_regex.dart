@@ -233,11 +233,11 @@ class EntityExtractorRegex {
 
   // ── Gesamtanalyse ────────────────────────────────────────────────────
 
-  ReceiptExtraction extract(String text) {
+  ReceiptExtraction extract(String text, {bool documentMode = false}) {
     if (text.trim().isEmpty) return const ReceiptExtraction();
 
     final products = extractProducts(text);
-    final merchant = extractMerchant(text) ?? '';
+    final merchant = extractMerchant(text, documentMode: documentMode) ?? '';
     final date = extractDate(text) ?? '';
     final total = extractAmount(text) ?? '';
     var manufacturer = extractManufacturer(text) ?? '';
@@ -285,7 +285,7 @@ class EntityExtractorRegex {
 
   // ── Händler ──────────────────────────────────────────────────────────
 
-  String? extractMerchant(String text) {
+  String? extractMerchant(String text, {bool documentMode = false}) {
     final lines = text
         .split(RegExp(r'\r?\n'))
         .map((l) => l.trim())
@@ -358,8 +358,12 @@ class EntityExtractorRegex {
 
     // 3) Rechtsform in den Kopfzeilen (Adresszeilen wie "9127 SL Peterzell"
     //    zählen nicht – sie beginnen mit einer Postleitzahl).
-    for (final line in headLines) {
+    //    Im Dokument-Modus wird der ganze Text geprüft (Firmenblock steht
+    //    bei Rechnungen oft unten).
+    final legalLines = documentMode ? lines : headLines;
+    for (final line in legalLines) {
       if (RegExp(r'^\d').hasMatch(line.trim())) continue;
+      if (_isDateLine(line)) continue;
       if (_hasLegalForm(fold(line))) {
         return _cleanMerchant(line);
       }
@@ -1117,6 +1121,8 @@ class EntityExtractorRegex {
       'payback', 'aktion', 'kassier', 'che-', 'zu zahlen', 'zu bezahlen',
       'a payer', 'amount due', 'grand total', 'balance', 'endsumme',
       'gesamtsumme', 'endtotal', 'importe total', 'total a pagar',
+      'rechnungsbetrag', 'zahlbar', 'zahlbetrag', 'gesamtbetrag',
+      'montant total', 'total factura', 'bezahlt', 'paid',
     ];
     return words.any((w) {
       final fw = fold(w);

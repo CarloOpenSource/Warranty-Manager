@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:image/image.dart' as img;
 import 'entity_extractor_regex.dart';
+import 'layout_product_extractor.dart';
 import 'ocr_debug.dart';
 import 'ocr_engine.dart';
 import 'ocr_spellchecker.dart';
@@ -268,6 +269,9 @@ class OcrService {
   /// konservative Rechtschreibprüfung.
   static Map<String, double> lastLineConfidence = const {};
 
+  /// Erkannte Zeilen mit Position der letzten OCR (für die Layout-Auswertung).
+  static List<LayoutLine> lastLines = const [];
+
   /// Dreht das Bild gemäß EXIF-Orientierung (die OCR-Engine wertet EXIF
   /// nicht aus – ein Handyfoto wäre sonst seitwärts). Nur wenn nötig:
   /// ohne Drehung bleiben die Original-Bytes erhalten.
@@ -289,7 +293,8 @@ class OcrService {
   }
 
   /// Runs OCR on the given image path and returns the recognized text.
-  Future<String> recognizeText(String imagePath) async {
+  Future<String> recognizeText(String imagePath,
+      {bool cleanReceipt = true}) async {
     final debug = await OcrDebugSession.create();
     if (debug != null) lastDebugDir = debug.directory.path;
     final sw = Stopwatch()..start();
@@ -318,7 +323,7 @@ class OcrService {
       // Full-Scan mit Hintergrund/Störtext: Beleg-Bereich zuschneiden und
       // kontrast-normalisieren, wenn die Qualität nicht gut ist. Nur
       // übernehmen, wenn es messbar besser wird.
-      if (result.score < 0.6 && sw.elapsedMilliseconds < 12000) {
+      if (cleanReceipt && result.score < 0.6 && sw.elapsedMilliseconds < 12000) {
         try {
           final tempDir = await getTemporaryDirectory();
           final cleanedPath =
@@ -356,6 +361,18 @@ class OcrService {
         for (final l in result.lines)
           if (l.confidence != null) l.text.trim(): l.confidence!,
       };
+      lastLines = [
+        for (final l in result.lines)
+          if (l.bbox != null)
+            LayoutLine(
+              l.text,
+              left: l.bbox!.left,
+              top: l.bbox!.top,
+              right: l.bbox!.right,
+              bottom: l.bbox!.bottom,
+              confidence: l.confidence,
+            ),
+      ];
       return result.text;
     } catch (e) {
       await debug?.log('ERROR paddle: $e');
@@ -374,7 +391,8 @@ class OcrService {
 
   /// Crops a region from [sourcePath] given normalized rect (0..1) and runs OCR.
   /// Die Koordinaten beziehen sich auf das angezeigte (EXIF-korrigierte) Bild.
-  Future<String> recognizeRegion(String sourcePath, Rect region) async {
+  Future<String> recognizeRegion(String sourcePath, Rect region,
+      {bool cleanReceipt = true}) async {
     try {
       final bytes = await File(sourcePath).readAsBytes();
       var decoded = img.decodeImage(bytes);
@@ -394,9 +412,9 @@ class OcrService {
       final outPath = path.join(tempDir.path,
           'ocr_crop_${DateTime.now().millisecondsSinceEpoch}.png');
       await File(outPath).writeAsBytes(img.encodePng(cropped));
-      return await recognizeText(outPath);
+      return await recognizeText(outPath, cleanReceipt: cleanReceipt);
     } catch (_) {
-      return await recognizeText(sourcePath);
+      return await recognizeText(sourcePath, cleanReceipt: cleanReceipt);
     }
   }
 
@@ -436,13 +454,13 @@ class OcrService {
   /// Returns a map with keys: name, woGekauft, preis, hersteller, kaufDatum,
   /// kategorie, garantieMonate, seriennummer, qualitaet.
   static Future<Map<String, String>> parseFields(String text,
-      {String languageCode = 'de'}) async {
+      {String languageCode = 'de', bool documentMode = false}) async {
     await _ensureDataLoaded();
     final extractor = EntityExtractorRegex(
       stores: _stores,
       manufacturers: _manufacturers,
     );
-    final extraction = extractor.extract(text);
+    final extraction = extractor.extract(text, documentMode: documentMode);
 
     // Produktname: ersten Kandidaten nehmen, der nicht nur die Marke ist.
     String name = '';

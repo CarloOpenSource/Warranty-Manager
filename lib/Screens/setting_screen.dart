@@ -17,6 +17,7 @@ import 'Setting/gesture_settings_screen.dart';
 import 'currency_selection_screen.dart';
 import 'spellcheck_languages_screen.dart';
 import 'Setting/ocr_settings_screen.dart';
+import 'Setting/update_settings_screen.dart';
 import 'Setting/notification_settings_screen.dart'; 
 import '../Services/settings_provider.dart';
 import 'Setting/color_settings_screen.dart';
@@ -279,6 +280,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           );
                         },
                       ),
+
+                    // 6c. Updates
+                    GroupedCardItem(
+                      leading: Icon(Icons.system_update,
+                          color: settings.appButtonColor),
+                      title: Text(getText(lang, 'updates')),
+                      subtitle: Text(getText(lang, 'updates_desc')),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const UpdateSettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
 
                     // 7. Kalender-Einstellungen
                     GroupedCardItem(

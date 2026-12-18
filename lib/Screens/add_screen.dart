@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
 import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+import 'package:garantiemanager/Services/OCR/layout_product_extractor.dart';
 import '../Services/Helpers/app_messenger.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
@@ -567,7 +568,7 @@ class _AddScreenState extends State<AddScreen> {
       ),
     );
     if (modus == null) return;
-    await _analysiereFotoModus(bildPfad, modus);
+    await _analysiereFotoModus(bildPfad, modus, dokument: _dokumentErkennung);
     return;
   }
 
@@ -641,7 +642,11 @@ class _AddScreenState extends State<AddScreen> {
   /// alle weiteren Scans blockiert.
   DateTime? _analyseStart;
 
-  Future<void> _analysiereFotoModus(String bildPfad, String modus) async {
+  /// Dokument-Modus im Add-Screen (Rechnung statt Kassenbon).
+  bool _dokumentErkennung = false;
+
+  Future<void> _analysiereFotoModus(String bildPfad, String modus,
+      {bool dokument = false}) async {
     if (_analyseStart != null) {
       if (DateTime.now().difference(_analyseStart!) <
           const Duration(minutes: 2)) {
@@ -707,10 +712,12 @@ class _AddScreenState extends State<AddScreen> {
         _ocrLog('Region gewählt: ${region.width.toStringAsFixed(2)} x '
             '${region.height.toStringAsFixed(2)}');
         _zeigeLadeOverlay(lang);
-        text = await OcrService.instance.recognizeRegion(bildPfad, region);
+        text = await OcrService.instance
+            .recognizeRegion(bildPfad, region, cleanReceipt: !dokument);
       } else {
         _zeigeLadeOverlay(lang);
-        text = await OcrService.instance.recognizeText(bildPfad);
+        text = await OcrService.instance
+            .recognizeText(bildPfad, cleanReceipt: !dokument);
       }
       _ocrLog('OCR-Text: ${text.trim().length} Zeichen');
 
@@ -774,9 +781,32 @@ class _AddScreenState extends State<AddScreen> {
       }
 
       final candidates = await OcrService.extractCandidates(correctedText);
-      final parsed =
-          await OcrService.parseFields(correctedText, languageCode: lang);
-      _ocrLog('Kandidaten=${candidates.length}, erkannte Felder='
+
+      // Layout-Auswertung zusätzlich: Name und Preis über die Position
+      // paaren (hilft besonders bei mehrspaltigen Rechnungen).
+      final layoutCandidates =
+          LayoutProductExtractor.extract(OcrService.lastLines);
+      final mergedCandidates = <Map<String, String>>[];
+      final seenNames = <String>{};
+      for (final c in [...layoutCandidates, ...candidates]) {
+        final n = (c['name'] ?? '').trim();
+        if (n.isEmpty) continue;
+        if (!seenNames.add(n.toLowerCase())) continue;
+        mergedCandidates.add(c);
+      }
+      if (mergedCandidates.isEmpty) {
+        mergedCandidates.add({'name': '', 'preis': '', 'hersteller': ''});
+      }
+
+      final parsed = await OcrService.parseFields(correctedText,
+          languageCode: lang, documentMode: dokument);
+      // Layout-Treffer als Name nutzen, wenn der Text-Parser keinen hat.
+      if ((parsed['name'] ?? '').isEmpty &&
+          (mergedCandidates.first['name'] ?? '').isNotEmpty) {
+        parsed['name'] = mergedCandidates.first['name']!;
+      }
+      _ocrLog('Kandidaten=${candidates.length} '
+          '(Layout: ${layoutCandidates.length}), erkannte Felder='
           '${parsed.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList()}');
 
       if (!mounted) {
@@ -792,14 +822,14 @@ class _AddScreenState extends State<AddScreen> {
       dialogOpened = true;
       final choice =
           await _zeigeOcrErgebnisDialog(
-              lang, parsed, candidates, rawText, spellcheckSegments);
+              lang, parsed, mergedCandidates, rawText, spellcheckSegments);
       _ocrLog('Dialog-Ergebnis: '
           '${choice == null ? "abgelehnt" : choice == "retry" ? "erneut analysieren" : "übernommen"}');
       if (choice == null) return; // abgelehnt
       if (choice == 'retry') {
         // Guard freigeben, sonst würde der erneute Aufruf ignoriert.
         _analyseStart = null;
-        await _analysiereFotoModus(bildPfad, modus);
+        await _analysiereFotoModus(bildPfad, modus, dokument: dokument);
         return;
       }
       final g = choice as Map<String, String>;
@@ -2281,6 +2311,33 @@ class _AddScreenState extends State<AddScreen> {
                             ),
                           ],
                           const SizedBox(height: 8),
+                          // Dokument-Modus: links normaler Beleg, rechts Dokument.
+                          if (!kIsWeb && settings.useOcr && settings.documentModeEnabled)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: SegmentedButton<bool>(
+                                  segments: [
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text(getText(lang, 'document_mode_receipt')),
+                                      icon: const Icon(Icons.receipt_long, size: 16),
+                                    ),
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text(getText(lang, 'document_mode_document')),
+                                      icon: const Icon(Icons.description, size: 16),
+                                    ),
+                                  ],
+                                  selected: {_dokumentErkennung},
+                                  onSelectionChanged: (selection) {
+                                    setState(() =>
+                                        _dokumentErkennung = selection.first);
+                                  },
+                                ),
+                              ),
+                            ),
                           if (!kIsWeb && settings.useOcr)
                             DragTarget<String>(
                               onWillAcceptWithDetails: (details) => true,

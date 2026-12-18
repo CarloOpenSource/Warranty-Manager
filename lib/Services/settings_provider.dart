@@ -308,6 +308,9 @@ class SettingsProvider with ChangeNotifier {
     _spellcheckLanguages =
         prefs.getStringList('spellcheck_languages') ?? <String>[];
     _ocrModel = prefs.getString('ocr_model') ?? 'multilingual';
+    _documentModeEnabled = prefs.getBool('document_mode_enabled') ?? false;
+    _updateCheckMode = prefs.getString('update_check_mode') ?? 'auto';
+    _updateChannel = prefs.getString('update_channel') ?? 'stable';
 
     _useSwipeActions = prefs.getBool('use_swipe_actions') ?? false;
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
@@ -905,6 +908,41 @@ class SettingsProvider with ChangeNotifier {
   // 'latin' (Standard) oder 'multilingual' (bisheriges Modell).
   String _ocrModel = 'multilingual';
 
+  // Dokument-Modus (Rechnung/Kaufbeleg statt Kassenbon) in den OCR-Optionen.
+  bool _documentModeEnabled = false;
+
+  bool get documentModeEnabled => _documentModeEnabled;
+
+  Future<void> setDocumentModeEnabled(bool value) async {
+    _documentModeEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('document_mode_enabled', value);
+  }
+
+  // --- UPDATES ---
+  // 'off' | 'browser' (nur Releases-Seite öffnen) | 'auto' (In-App installieren)
+  String _updateCheckMode = 'auto';
+  // 'stable' | 'beta'
+  String _updateChannel = 'stable';
+
+  String get updateCheckMode => _updateCheckMode;
+  String get updateChannel => _updateChannel;
+
+  Future<void> setUpdateCheckMode(String mode) async {
+    _updateCheckMode = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('update_check_mode', mode);
+  }
+
+  Future<void> setUpdateChannel(String channel) async {
+    _updateChannel = channel;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('update_channel', channel);
+  }
+
   String get ocrModel => _ocrModel;
 
   Future<void> setOcrModel(String model) async {
@@ -962,6 +1000,9 @@ class SettingsProvider with ChangeNotifier {
     _spellcheckEnabled = true;
     _spellcheckLanguages = <String>[];
     _ocrModel = 'multilingual';
+    _documentModeEnabled = false;
+    _updateCheckMode = 'auto';
+    _updateChannel = 'stable';
     _useSwipeActions = false;
     _swipeRightAction = 'edit';
     _swipeLeftAction = 'delete';

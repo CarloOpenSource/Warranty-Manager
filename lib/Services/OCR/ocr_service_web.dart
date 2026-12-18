@@ -4,6 +4,7 @@
 //   import '…/OCR/ocr_service.dart'
 //       if (dart.library.html) '…/OCR/ocr_service_web.dart';
 import 'package:flutter/material.dart' show Rect;
+import 'layout_product_extractor.dart';
 import 'ocr_spellchecker.dart';
 
 class OcrService {
@@ -19,12 +20,20 @@ class OcrService {
   /// Konfidenz pro erkannter Zeile der letzten OCR (Web: leer).
   static Map<String, double> lastLineConfidence = const {};
 
-  Future<String> recognizeText(String imagePath) async => '';
-  Future<String> recognizeRegion(String sourcePath, Rect region) async => '';
+  /// Erkannte Zeilen mit Position (Web: leer).
+  static List<LayoutLine> lastLines = const [];
+
+  Future<String> recognizeText(String imagePath,
+          {bool cleanReceipt = true}) async =>
+      '';
+  Future<String> recognizeRegion(String sourcePath, Rect region,
+          {bool cleanReceipt = true}) async =>
+      '';
 
   static Future<Map<String, String>> parseFields(
     String text, {
     String languageCode = 'de',
+    bool documentMode = false,
   }) async =>
       {
         'name': '',

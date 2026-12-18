@@ -12,6 +12,8 @@ import 'Screens/add_screen.dart';
 import 'Screens/detail_screen.dart';
 import 'Screens/expiry_screen.dart';
 import 'Screens/setting_screen.dart';
+import 'Screens/Setting/update_settings_screen.dart';
+import 'Services/update_service.dart';
 import 'Screens/splash_screen.dart';
 import 'Services/notification_service.dart';
 import 'Services/settings_provider.dart';
@@ -342,6 +344,8 @@ class _HomeScreenState extends State<HomeScreen> {
       await _processPendingNotificationTap();
     });
 
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdates());
+
     _suchController.addListener(() {
       if (mounted && _suchText != _suchController.text) {
         setState(() {
@@ -349,6 +353,17 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     });
+  }
+
+  /// Prüft beim Start (nur wenn aktiviert und online) auf Updates.
+  Future<void> _checkForUpdates() async {
+    try {
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
+      if (settings.updateCheckMode == 'off') return;
+      final result = await UpdateService.check(
+          includeBeta: settings.updateChannel == 'beta');
+      if (result != null && mounted) setState(() {});
+    } catch (_) {}
   }
 
   /// Öffnet bei Bedarf den Detail-Screen, wenn die App durch einen
@@ -1251,6 +1266,51 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
+                            // Update-Hinweis direkt unter dem App-Namen.
+                            if (UpdateService.hasUpdate)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: _isTutorialActive
+                                      ? null
+                                      : () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const UpdateSettingsScreen(),
+                                            ),
+                                          );
+                                        },
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange
+                                          .withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                          color: Colors.orange
+                                              .withValues(alpha: 0.4)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.system_update,
+                                            size: 16, color: Colors.orange),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          getText(lang, 'update_available'),
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                             SizedBox(
                               key: _filterKey,
                               width: double.infinity,

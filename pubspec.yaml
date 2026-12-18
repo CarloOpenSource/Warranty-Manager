@@ -77,9 +77,6 @@ dependencies:
   device_preview: ^1.2.0
   connectivity_plus: ^7.3.2
   flutter_paddle_ocr_v5: ^0.0.3
-  
-
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

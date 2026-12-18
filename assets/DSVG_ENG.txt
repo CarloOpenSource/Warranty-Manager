@@ -41,7 +41,8 @@ This Privacy Policy applies to the mobile application com.warrantymanager.ch2026
     You may revoke granted permissions at any time via your device's system settings. Without these permissions, only the respective feature (photo capture, calendar event or reminders) is unavailable; all other App functions remain unaffected.
 
 4. No Cookies, No Tracking, No Analytics/Advertising SDKs (App)
-    The App itself does not use cookies, tracking technologies, or third-party analytics or advertising SDKs. The App does not perform any profiling or automated decision-making within the meaning of Art. 22 GDPR. The App has no INTERNET permission. It only reads the connection status (ACCESS_NETWORK_STATE permission; no data is transmitted) to decide whether to open the online version of this Privacy Policy in the browser or show the local version in the App.
+    The App itself does not use cookies, tracking technologies, or third-party analytics or advertising SDKs. The App does not perform any profiling or automated decision-making within the meaning of Art. 22 GDPR. The App uses the INTERNET permission exclusively for the optional update check via GitHub (see below); otherwise no network access takes place. It reads the connection status (ACCESS_NETWORK_STATE permission; no data is transmitted) to decide whether to open the online version of this Privacy Policy in the browser or show the local version in the App.
+    If the update check is enabled in the settings, the App queries the public GitHub release API at startup to see whether a new version is available. No App data or user identifiers are transmitted; the downloaded update file comes from GitHub.
     For the website hosted via Google Sites (Section 2), Google may, according to its own information, set technically necessary cookies. Please refer to Google's privacy policy for further details.
 
 5. Distribution Channels

@@ -44,6 +44,18 @@ class OcrSettingsScreen extends StatelessWidget {
                             },
                             dividerAbove: false,
                           ),
+                          if (settings.useOcr)
+                            GroupedCardItem.switchTile(
+                              switchSecondary: const Icon(Icons.description,
+                                  color: Colors.indigo),
+                              title: Text(getText(lang, 'document_mode')),
+                              subtitle:
+                                  Text(getText(lang, 'document_mode_desc')),
+                              value: settings.documentModeEnabled,
+                              onChanged: (bool value) {
+                                settings.setDocumentModeEnabled(value);
+                              },
+                            ),
                         ],
                       ),
                       // Rechtschreib-Einstellungen nur, wenn OCR aktiv ist.
