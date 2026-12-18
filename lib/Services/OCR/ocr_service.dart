@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -36,6 +36,164 @@ class OcrService {
       _storesCache ??= <Map<String, dynamic>>[];
       _manufacturersCache ??= <String>[];
     }
+    // Erweiterte Listen nach dem Laden der Dateien
+    await _extendDataLoaded();
+  }
+
+  /// Erweiterte Händler- und Hersteller-Listen nach Basis-Daten-Ladung.
+  static Future<void> _extendDataLoaded() async {
+    // Zusätzliche häufige Händler hinzufügen
+    final additionalStores = [
+      {'name': 'Amazon', 'variants': ['amazon', 'amzn', 'amazon.de', 'amazon.co.uk']},
+      {'name': 'MediaMarkt', 'variants': ['mediamarkt', 'media markt', 'media-markt', 'medlamarkt', 'mm']},
+      {'name': 'Saturn', 'variants': ['saturn', 'saturn.de', 'saturn.ch']},
+      {'name': 'Apple', 'variants': ['apple', 'apple.de', 'apple.com', 'appel']},
+      {'name': 'IKEA', 'variants': ['ikea', 'ikéa', 'ikéa.de']},
+      {'name': 'Mediamarkt', 'variants': ['mediamarkt', 'media market', 'media-markt', 'mm']},
+      {'name': 'Conrad', 'variants': ['conrad', 'conrad.de']},
+      {'name': 'Expert', 'variants': ['expert', 'expert.de', 'expert.ch']},
+      {'name': 'Euronics', 'variants': ['euronics', 'euronic', 'euronics.de']},
+      {'name': 'Notebooksbilliger', 'variants': ['notebooksbilliger', 'nbg', 'nbg.de']},
+      {'name': 'Thalia', 'variants': ['thalia', 'thalia.ch']},
+      {'name': 'Staples', 'variants': ['staples', 'staples.de']},
+      {'name': 'Smyths Toys', 'variants': ['smyths toys', 'smyths', 'smythstoys']},
+      {'name': 'Fust', 'variants': ['fust', 'fust.ch']},
+      {'name': 'Interdiscount', 'variants': ['interdiscount', 'inter discount', 'interdiscount.ch']},
+      {'name': 'Brack', 'variants': ['brack.ch', 'brack elektronik']},
+      {'name': 'Microspot', 'variants': ['microspot']},
+      {'name': 'Manor', 'variants': ['manor', 'manor.ch']},
+      {'name': 'REWE', 'variants': ['rewe', 'rewe markt', 'rewe-markt', 'rewe.de']},
+      {'name': 'Edeka', 'variants': ['edeka', 'edeka markt', 'edeka.de']},
+      {'name': 'Kaufland', 'variants': ['kaufland', 'kaufland stiftung']},
+      {'name': 'Penny', 'variants': ['penny', 'penny markt']},
+      {'name': 'Netto', 'variants': ['netto marken-discount', 'netto marken discount']},
+      {'name': 'Norma', 'variants': ['norma']},
+      {'name': 'Denner', 'variants': ['denner']},
+      {'name': 'Volg', 'variants': ['volg']},
+      {'name': 'Famila', 'variants': ['famila']},
+      {'name': 'Globus', 'variants': ['globus']},
+      {'name': 'Aldi', 'variants': ['aldi', 'aldi sued', 'aldi süd', 'aldi nord']},
+      {'name': 'Lidl', 'variants': ['lidl']},
+      {'name': 'Migros', 'variants': ['migros']},
+      {'name': 'Coop', 'variants': ['coop', 'für mich und dich', 'fur mich und dich', 'for mich und dich']},
+      {'name': 'dm', 'variants': ['dm-drogerie markt', 'dm drogerie markt', 'dm-drogeriemarkt']},
+      {'name': 'Rossmann', 'variants': ['rossmann']},
+      {'name': 'Müller', 'variants': ['mueller', 'muller', 'müller']},
+      {'name': 'Budni', 'variants': ['budni']},
+      {'name': 'Obi', 'variants': ['obi']},
+      {'name': 'Hagebau', 'variants': ['hagebau']},
+      {'name': 'Toom', 'variants': ['toom']},
+      {'name': 'Hornbach', 'variants': ['hornbach']},
+      {'name': 'Bauhaus', 'variants': ['bauhaus']},
+      {'name': 'Poco', 'variants': ['poco']},
+      {'name': 'Roller', 'variants': ['roller']},
+      {'name': 'Segmüller', 'variants': ['segmueller', 'segmuller', 'segmüller']},
+      {'name': 'H&M', 'variants': ['h&m', 'h & m']},
+      {'name': 'Zara', 'variants': ['zara']},
+      {'name': 'C&A', 'variants': ['c&a', 'c & a', 'c and a']},
+      {'name': 'Deichmann', 'variants': ['deichmann']},
+      {'name': 'Decathlon', 'variants': ['decathlon']},
+      {'name': 'Intersport', 'variants': ['intersport']},
+      {'name': 'Foot Locker', 'variants': ['foot locker', 'footlocker']},
+      {'name': 'Snipes', 'variants': ['snipes']},
+      {'name': 'TK Maxx', 'variants': ['tk maxx', 'tkmaxx']},
+      {'name': 'Aral', 'variants': ['aral']},
+      {'name': 'Shell', 'variants': ['shell']},
+      {'name': 'TotalEnergies', 'variants': ['totalenergies', 'total energies']},
+      {'name': 'Esso', 'variants': ['esso']},
+      {'name': 'Agip', 'variants': ['agip']},
+      {'name': 'OMV', 'variants': ['omv']},
+      {'name': 'Medimops', 'variants': ['medimops']},
+      {'name': 'Walmart', 'variants': ['walmart']},
+      {'name': 'Target', 'variants': ['target']},
+      {'name': 'Best Buy', 'variants': ['best buy', 'bestbuy']},
+      {'name': 'Costco', 'variants': ['costco']},
+      {'name': 'Home Depot', 'variants': ['home depot', 'homedepot']},
+      {'name': "Lowe's", 'variants': ["lowe's", 'lowes']},
+      {'name': 'Tesco', 'variants': ['tesco']},
+      {'name': "Sainsbury's", 'variants': ["sainsbury's", 'sainsburys']},
+      {'name': 'Asda', 'variants': ['asda']},
+      {'name': 'Morrisons', 'variants': ['morrisons']},
+      {'name': 'Waitrose', 'variants': ['waitrose']},
+      {'name': 'Marks & Spencer', 'variants': ['marks & spencer', 'marks and spencer', 'm&s']},
+      {'name': 'John Lewis', 'variants': ['john lewis']},
+      {'name': 'Argos', 'variants': ['argos']},
+      {'name': 'Currys', 'variants': ['currys']},
+      {'name': 'Boots', 'variants': ['boots']},
+      {'name': 'Superdrug', 'variants': ['superdrug']},
+      {'name': 'Carrefour', 'variants': ['carrefour']},
+      {'name': 'Auchan', 'variants': ['auchan']},
+      {'name': 'Leclerc', 'variants': ['leclerc', 'e.leclerc']},
+      {'name': 'Monoprix', 'variants': ['monoprix']},
+      {'name': 'Fnac', 'variants': ['fnac']},
+      {'name': 'Darty', 'variants': ['darty']},
+      {'name': 'Boulanger', 'variants': ['boulanger']},
+      {'name': 'Mercadona', 'variants': ['mercadona']},
+      {'name': 'El Corte Inglés', 'variants': ['el corte ingles', 'el corte inglés', 'corte ingles']},
+      {'name': 'Soriana', 'variants': ['soriana']},
+      {'name': 'Palacio de Hierro', 'variants': ['palacio de hierro']},
+      {'name': 'Falabella', 'variants': ['falabella']},
+      {'name': 'Ripley', 'variants': ['ripley']},
+      {'name': 'Cencosud', 'variants': ['cencosud']},
+      {'name': 'Lider', 'variants': ['lider']},
+      {'name': 'Tottus', 'variants': ['tottus']},
+      {'name': 'Woolworths', 'variants': ['woolworths']},
+      {'name': 'Coles', 'variants': ['coles']},
+      {'name': 'JB Hi-Fi', 'variants': ['jb hi-fi', 'jb hifi', 'jbhi-fi']},
+      {'name': 'Harvey Norman', 'variants': ['harvey norman']},
+      {'name': 'Officeworks', 'variants': ['officeworks']},
+      {'name': 'Bunnings', 'variants': ['bunnings']},
+      {'name': 'Leroy Merlin', 'variants': ['leroy merlin']},
+      {'name': 'PcComponentes', 'variants': ['pccomponentes', 'pc componentes']},
+    ];
+
+    for (final store in additionalStores) {
+      final nameValue = store['name'];
+      if (nameValue is! String) continue;
+      final lowerStoreName = nameValue.toLowerCase();
+      final exists = _stores.any((s) {
+        final name = s['name'];
+        if (name is! String) return false;
+        return name.toLowerCase() == lowerStoreName;
+      });
+      if (!exists) {
+        _stores.add(store);
+      }
+    }
+
+    // Erweiterte Hersteller-Liste
+    // Hersteller-Liste (kann bei Fehler empty sein)
+    final additionalManufacturers = [
+      'samsung', 'apple', 'sony', 'bosch', 'logitech', 'nintendo', 'dyson',
+      'lg', 'panasonic', 'philips', 'siemens', 'whirlpool', 'miele', 'aeg',
+      'electrolux', 'delonghi', 'braun', 'rowenta', 'krups', 'moulinex',
+      'tefal', 'ninja', 'kitchenaid', 'hp', 'dell', 'lenovo', 'asus', 'acer',
+      'msi', 'canon', 'nikon', 'gopro', 'garmin', 'fitbit', 'xiaomi', 'huawei',
+      'oppo', 'oneplus', 'google', 'microsoft', 'intel', 'amd', 'nvidia',
+      'sage', 'smeg', 'neff', 'gaggenau', 'constructa', 'beko', 'grundig',
+      'sharp', 'toshiba', 'hitachi', 'mitsubishi', 'daikin', 'fujitsu', 'jvc',
+      'pioneer', 'yamaha', 'denon', 'marantz', 'onkyo', 'bose', 'sennheiser',
+      'jbl', 'sonos', 'osram', 'ledvance', 'makita', 'dewalt', 'milwaukee',
+      'hilti', 'festool', 'metabo', 'einhell', 'ryobi', 'black+decker',
+      'stanley', 'stihl', 'husqvarna', 'gardena', 'karcher', 'nilfisk',
+      'vileda', 'leifheit', 'wmf', 'zwilling', 'fissler', 'weber',
+      'outdoorchef', 'campingaz', 'coleman', 'tp-link', 'netgear', 'linksys',
+      'avm', 'devolo', 'd-link', 'belkin', 'razer', 'steelseries', 'corsair',
+      'hyperx', 'kingston', 'sandisk', 'western digital', 'seagate', 'crucial',
+      'noctua', 'be quiet', 'seasonic',
+      'sanyo', 'harman', 'klipsch', 'facom', 'wiha', 'wera', 'knipex', 'silit',
+      'rösle', 'napoleon', 'broil king', 'char-broil', 'signify', 'fritz',
+      'g.skill', 'evga', 'gigabyte', 'zotac', 'palit', 'pny', 'sapphire',
+      'powercolor', 'xfx', 'asrock', 'biostar',
+      'bauknecht', 'v-zug', 'liebherr', 'jura', 'nespresso', 'gorenje', 'hisense',
+      'tcl', 'epson', 'brother', 'medion', 'vorwerk',
+    ];
+
+    for (final man in additionalManufacturers) {
+      if (!_manufacturers.contains(man)) {
+        _manufacturers.add(man);
+      }
+    }
   }
 
   static List<Map<String, dynamic>> get _stores => _storesCache ?? <Map<String, dynamic>>[];
@@ -56,9 +214,6 @@ class OcrService {
     'latin_ppocr_keys_utf8.txt',
   ];
 
-  /// Kopiert die gebündelten Modelle beim ersten OCR-Aufruf in das
-  /// App-Verzeichnis (absolute Pfade werden vom Plugin benötigt) und hält
-  /// sie aktuell (Größenvergleich bei jedem Start).
   Future<String> _ensurePaddleModels() async {
     final appDir = await getApplicationDocumentsDirectory();
     final modelDir = Directory(path.join(appDir.path, 'paddle'));

@@ -691,6 +691,12 @@ class _AddScreenState extends State<AddScreen> {
       }
       _ocrLog('Start: modus=$modus, bild=$bildPfad');
 
+      // Wörterbücher parallel zur OCR laden – vermeidet die Pause nach der
+      // Erkennung (erster Scan: Laden dauert einen Moment).
+      final dictionariesFuture = settings.spellcheckEnabled
+          ? OcrSpellchecker.loadDictionaries(settings.spellcheckLanguages)
+          : null;
+
       String text = '';
       if (modus == 'region') {
         final region = await _waehleBereich(bildPfad);
@@ -701,18 +707,10 @@ class _AddScreenState extends State<AddScreen> {
         _ocrLog('Region gewählt: ${region.width.toStringAsFixed(2)} x '
             '${region.height.toStringAsFixed(2)}');
         _zeigeLadeOverlay(lang);
-        try {
-          text = await OcrService.instance.recognizeRegion(bildPfad, region);
-        } finally {
-          _schliesseLadeOverlay();
-        }
+        text = await OcrService.instance.recognizeRegion(bildPfad, region);
       } else {
         _zeigeLadeOverlay(lang);
-        try {
-          text = await OcrService.instance.recognizeText(bildPfad);
-        } finally {
-          _schliesseLadeOverlay();
-        }
+        text = await OcrService.instance.recognizeText(bildPfad);
       }
       _ocrLog('OCR-Text: ${text.trim().length} Zeichen');
 
@@ -730,8 +728,7 @@ class _AddScreenState extends State<AddScreen> {
       List<SpellcheckSegment>? spellcheckSegments;
       if (settings.spellcheckEnabled) {
         try {
-          final dictionaries = await OcrSpellchecker.loadDictionaries(
-              settings.spellcheckLanguages);
+          final dictionaries = await dictionariesFuture!;
           final checker = OcrSpellchecker(
             dictionaries: dictionaries,
             protectedWords: await OcrService.protectedBrandWords(),
@@ -789,6 +786,9 @@ class _AddScreenState extends State<AddScreen> {
         return;
       }
       checkDialog = true;
+      // Overlay erst schließen, wenn alles fertig ist – Dialog direkt danach,
+      // damit kein leerer Moment entsteht.
+      _schliesseLadeOverlay();
       dialogOpened = true;
       final choice =
           await _zeigeOcrErgebnisDialog(
@@ -852,6 +852,8 @@ class _AddScreenState extends State<AddScreen> {
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
     } finally {
       _analyseStart = null;
+      // Sicherheitsnetz: Overlay immer schließen (idempotent).
+      _schliesseLadeOverlay();
       if (checkDialog && !dialogOpened && !hadError) {
         // Overlay ist geschlossen, aber der Review-Dialog wurde nie geöffnet.
         _ocrLog('Sicherheitsnetz: Dialog nicht geöffnet -> Fehlermeldung');

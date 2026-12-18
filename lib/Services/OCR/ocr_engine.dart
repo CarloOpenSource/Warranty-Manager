@@ -53,10 +53,13 @@ class PaddleOcrEngine implements OcrEngine {
         dict: dictPath,
       ),
       cpuThreadNum: 4,
-      // PP-OCRv5 mobile: Standardwerte der PaddleOCR-Pipeline.
-      detDbThresh: 0.3,
-      detDbBoxThresh: 0.6,
-      detDbUnclipRatio: 1.5,
+      // PP-OCRv5 mobile: Optimierte Werte für bessere Erkennungsqualität.
+      // detDbThresh: Detektions-Schwelle (0.2–0.3, niedriger = mehr False Positives)
+      detDbThresh: 0.25,
+      // detDbBoxThresh: Box-Bestimmungs-Schwelle (0.5–0.7, niedriger = größere Boxen)
+      detDbBoxThresh: 0.55,
+      // detDbUnclipRatio: Box-Ausdehnungs-Verhältnis (1.0–2.0)
+      detDbUnclipRatio: 1.6,
     );
     _ocr = engine;
     return engine;
@@ -149,13 +152,18 @@ double scoreOcrText(String text, List<OcrLine> lines) {
   if (lower.contains('€') || lower.contains('chf') || lower.contains('eur')) {
     signals++;
   }
-  final signalScore = (signals / 4).clamp(0.0, 1.0);
+  // Erweiterte Signal-Erkennung
+  if (RegExp(r'[0-9]{1,3}(?:[.,][0-9]{2,3})?').hasMatch(trimmed)) signals++;
+  if (RegExp(r'(name|produkt|produktname|bezeichnung|description)').hasMatch(trimmed)) signals++;
+  if (RegExp(r'(garantie|garant|warranty|garantía)').hasMatch(lower)) signals++;
+  if (RegExp(r'(seriennummer|serial|modell)').hasMatch(lower)) signals++;
+  final signalScore = (signals / 6).clamp(0.0, 1.0);
 
   final lengthScore = (trimmed.length / 200).clamp(0.0, 1.0);
 
-  return (0.40 * confidence +
-          0.30 * plausibility +
+  return (0.35 * confidence +
+          0.25 * plausibility +
           0.20 * signalScore +
-          0.10 * lengthScore)
+          0.20 * lengthScore)
       .clamp(0.0, 1.0);
 }

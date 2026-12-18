@@ -83,6 +83,7 @@ class EntityExtractorRegex {
   }
 
   /// Zeichen, die OCR typischerweise verwechselt (Ziffer → Buchstabe).
+  /// Erweiterte Matrix mit zusätzlichen häufigen OCR-Fehlern.
   static const Map<String, String> _ocrConfusions = {
     '0': 'o',
     '1': 'l',
@@ -94,6 +95,17 @@ class EntityExtractorRegex {
     '7': 't',
     '8': 'b',
     '9': 'g',
+    // Zusätzliche häufige OCR-Verwechslungen
+    '|': 'i',
+    'I': 'l',
+    '}': 'c',
+    '{': 'c',
+    ')': 'b',
+    '(': 'b',
+    '[': '(',
+    ']': ')',
+    '_': 'l',
+    '-': '-',
   };
 
   /// Monatsnamen/-kürzel (de/en/fr/es) über die ersten 3 Buchstaben.
@@ -108,6 +120,9 @@ class EntityExtractorRegex {
     'datum', 'date', 'kaufdatum', 'kauf', 'bought', 'purchase', 'fecha',
     'achat', 'bestelldatum', 'order date', 'rechnungsdatum', 'invoice date',
     'fecha de compra', 'lieferdatum',
+    'datum:', 'date:', 'kaufdatum:', 'kauf:',
+    'rechnungsdatum:', 'invoice date:',
+    'zu zahlen', 'betrag zu zahlen',
   ];
 
   static const List<String> _totalKeywords = [
@@ -115,6 +130,10 @@ class EntityExtractorRegex {
     'net à payer', 'a payer', 'à payer', 'importe', 'total a pagar',
     'a pagar', 'amount due', 'grand total', 'balance', 'endtotal',
     'zwischensumme', 'subtotal', 'sous-total', 'endpreis', 'betrag',
+    'sous-total', 'total tva', 'total taxe', 'total imposto',
+    'total iva', 'imposto total', 'taxe totale', 'total a pagar',
+    'costo total', 'costo final', 'precio final', 'precio total',
+    'sum total', 'total sum', 'overall total',
   ];
 
   // ── Normalisierung ────────────────────────────────────────────────────
@@ -982,6 +1001,10 @@ class EntityExtractorRegex {
     'bar', 'bargeld', 'cash', 'karte', 'card', 'ec-karte', 'maestro',
     'visa', 'mastercard', 'twint', 'apple pay', 'google pay',
     'ruckgeld', 'wechselgeld', 'change', 'monnaie', 'cambio', 'especes',
+    'prix total', 'total price', 'total amount',
+    'costo total', 'precio total', 'prezzo totale',
+    'coût total', 'totaal bedrag', 'kokonaisuus',
+    'custo total', 'total acumulado', '總額', '小計', '小計 subtotal',
   ];
 
   /// Datumszeile (strikt oder mit Datums-Schlüsselwort + toleranter Form).
@@ -1055,7 +1078,14 @@ class EntityExtractorRegex {
     'iban', 'uid', 'che-', 'kasse', 'kassen',
     'trinkgeld', 'tip', 'danke', 'merci', 'gracias', 'thank you',
     'auf wiedersehen', 'a bientot', 'hasta luego',
-  ];
+    // Zusätzliche Ausschlusswörter
+    'barcode', 'ean', 'gtin', 'seriennummer', 'serial', 'modell',
+    'modellnummer', 'artikelnummer', 'articlenr', 'ean code',
+    'pzn', 'mpn', 'upc', 'sku', 'skunummer',
+    'postfach', 'postal', 'adresse', 'street', 'straße',
+    'unternehmen', 'company', 'firma', 'business',
+    'kontakt', 'contact', 'info', 'hotline', 'service',
+];
 
   /// Zeile besteht (nahezu) nur aus einem Preis.
   static bool _isPurePriceLine(String line) {
@@ -1156,6 +1186,9 @@ class EntityExtractorRegex {
   static const List<String> _priceLabelKeywords = [
     'preis', 'price', 'prix', 'precio', 'total', 'summe', 'betrag',
     'montant', 'importe', 'amount', 'gesamt',
+    'subtotal', 'subtotal', 'zwischensumme', 'sous-total',
+    'endbetrag', 'endprice', 'end total', 'betalningskrav',
+    'pay now', 'to pay', 'belopp', 'sum', 'totalbelopp',
   ];
 
   /// Sieht wie eine Produktbezeichnung aus (kein Müll, kein Datum, kein Preis).

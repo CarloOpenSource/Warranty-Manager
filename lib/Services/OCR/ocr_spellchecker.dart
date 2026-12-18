@@ -112,6 +112,11 @@ class OcrSpellchecker {
     'hülle', 'etui', 'coque', 'funda', 'stativ', 'trépied', 'tripode',
     'speicherkarte', 'datenträger', 'stick', 'hub', 'dockingstation',
     'fernbedienung', 'remote', 'télécommande', 'mando',
+    'grafikkarte', 'videokarte', 'gpu', 'prozessor', 'cpu',
+    'mutterplatine', 'mainboard', 'netzteil', 'nahrungsgeraet',
+    'kühlflüssigkeit', 'thermalpaste', 'lautsprecherbox', 'aktivbox',
+    'dreher', 'plattenspieler', 'tonabnehmer', 'cd-speler', 'dvd-speler',
+    'blu-ray', 'usb-stick', 'speicherkarte', 'hauptplatine',
     // ── Möbel ────────────────────────────────────────────────────────
     'sofa', 'couch', 'sessel', 'fauteuil', 'sillón', 'sillon', 'stuhl',
     'chair', 'chaise', 'silla', 'tisch', 'table', 'mesa', 'schreibtisch',
@@ -126,7 +131,7 @@ class OcrSpellchecker {
     'garderobe', 'esstisch', 'küchenzeile', 'kuechenzeile', 'hocker',
     'tabouret', 'banco', 'bank', 'truhe', 'boxspringbett', 'hochbett',
     'wickelkommode', 'nachttisch', 'chevet', 'mesita', 'kleiderschrank',
-    'vitrine', 'vitrina',
+    'vitrine', 'vitrina', 'regalunit', 'drehmoebel', 'eckregal',
     // ── Haushalt ────────────────────────────────────────────────────
     'staubsauger', 'vacuum', 'aspirateur', 'aspiradora', 'waschmaschine',
     'washing', 'lave-linge', 'lavadora', 'trockner', 'tumbler',
@@ -152,7 +157,24 @@ class OcrSpellchecker {
     'pfanne', 'pan', 'poêle', 'sartén', 'sarten', 'messer', 'knife',
     'couteau', 'cuchillo', 'gabel', 'fork', 'fourchette', 'tenedor',
     'löffel', 'loeffel', 'spoon', 'cuillère', 'cuchara', 'teller', 'plate',
-    'assiette', 'plato', 'tasse', 'cup', 'taza',
+    'assiette', 'plato', 'tasse', 'cup', 'taza', 'wasserkocher',
+    // ── Kleine Geräte / Küchengeräte ────────────────────────────────
+    'kaffeemaschine', 'espresso', 'cappuccino', 'melkapparaat',
+    'koffeemaschine', 'frenchpress', 'stempelkanne', 'waterkoker',
+    'kettle', 'bouilloire', 'handfilter', 'pour-over', 'caffettiera',
+    'stöv', 'kaffeebereiter', 'brygger', 'cafetera italiana',
+    // ── Werkzeuge ────────────────────────────────────────────────────
+    'bohrmaschine', 'schraubendreher', 'hammer', 'säge', 'beitelsatz',
+    'zangen', 'schraubenschlüssel', 'schrauber', 'werkzeugkasten',
+    'werkzeugsatz', 'bohrer', 'fräse', 'trockner', 'bügelfläche',
+    // ── Sport & Freizeit ────────────────────────────────────────────
+    'fahrrad', 'rad', 'e-bike', 'mountainbike', 'crossbike',
+    'fußball', 'ball', 'tor', 'trikot', 'schuhe', 'sneakers',
+    'laufschuhe', 'radschuhe', 'handschuhe', 'tormittel',
+    'gewichtheben', 'hantel', 'bankdrücken', 'kettlebell',
+    // ── Spielzeug ────────────────────────────────────────────────────
+    'puzzle', 'bausteine', 'legostein', 'puppen', 'puppenspiel',
+    'spielzeugauto', 'auto', 'zug', 'zugset', 'spiel figures',
   ];
 
   // ── Domänenbegriffe (Belege/Garantie) mit hoher Gewichtung ───────────

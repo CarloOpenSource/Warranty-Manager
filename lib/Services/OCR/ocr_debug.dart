@@ -75,4 +75,40 @@ class OcrDebugSession {
           .writeAsString(text);
     } catch (_) {}
   }
+
+  /// Loggt detaillierte OCR-Qualitätsinformationen für Diagnosezwecke.
+  Future<void> logQualityMetrics({
+    required double rawScore,
+    required int lineCount,
+    required double avgConfidence,
+    required int plausibleTokenCount,
+    required int implausibleTokenCount,
+  }) async {
+    await log('quality_metrics='
+        'rawScore=${rawScore.toStringAsFixed(3)},'
+        'lineCount=$lineCount,'
+        'avgConf=${avgConfidence.toStringAsFixed(2)},'
+        'plausible=$plausibleTokenCount,'
+        'implausible=$implausibleTokenCount');
+  }
+
+  /// Loggt erkannte Entitäten aus der Extraktion.
+  Future<void> logExtractionResults({
+    required String merchant,
+    required String date,
+    required String total,
+    required String manufacturer,
+    required int productCount,
+    required int warrantyMonths,
+    required String serial,
+  }) async {
+    await log('extraction_results='
+        'merchant=$merchant,'
+        'date=$date,'
+        'total=$total,'
+        'manufacturer=$manufacturer,'
+        'products=$productCount,'
+        'warranty=$warrantyMonths,'
+        'serial=$serial');
+  }
 }
