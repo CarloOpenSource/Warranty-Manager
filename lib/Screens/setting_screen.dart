@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
+import '../Services/Helpers/app_version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -69,11 +70,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<String> _getAppVersion() async {
     try {
       final PackageInfo packageInfo = await PackageInfo.fromPlatform();
-      final version = packageInfo.version;
-      if (version.isNotEmpty) return version;
-      return '1.0.1';
+      return displayVersion(packageInfo);
     } catch (e) {
-      return '1.0.1';
+      return 'V1.0.1';
     }
   }
 
@@ -245,7 +244,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
 
-                    // 6. Wischgesten
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── Verhalten & Benachrichtigungen ────────────
+                Text(
+                  getText(lang, 'behavior'),
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: settings.appButtonColor),
+                ),
+                const SizedBox(height: 8),
+                GroupedCard(
+                  items: [
+                    // Wischgesten
                     GroupedCardItem(
                       leading: const Icon(Icons.swipe, color: Colors.teal),
                       title: Text(getText(lang, 'swipe_actions')),
@@ -260,9 +274,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         );
                       },
+                      dividerAbove: false,
                     ),
 
-                    // 6b. OCR & Rechtschreibprüfung (eine Kachel)
+                    // OCR & Rechtschreibprüfung (eine Kachel)
                     if (!kIsWeb)
                       GroupedCardItem(
                         leading: const Icon(Icons.document_scanner,
@@ -281,24 +296,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
 
-                    // 6c. Updates
-                    GroupedCardItem(
-                      leading: Icon(Icons.system_update,
-                          color: settings.appButtonColor),
-                      title: Text(getText(lang, 'updates')),
-                      subtitle: Text(getText(lang, 'updates_desc')),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const UpdateSettingsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-
-                    // 7. Kalender-Einstellungen
+                    // Kalender-Einstellungen
                     GroupedCardItem(
                       leading: Icon(Icons.calendar_month,
                           color: settings.appButtonColor),
@@ -316,7 +314,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // 8. Benachrichtigungen
+                    // Benachrichtigungen
                     GroupedCardItem(
                       leading: Icon(Icons.notifications_active,
                           color: settings.appButtonColor),
@@ -423,7 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         future: _getAppVersion(),
                         builder: (context, snapshot) {
                           final versionText = snapshot.hasData
-                              ? 'V${snapshot.data}'
+                              ? '${snapshot.data}'
                               : getText(lang, 'loading');
                           return Text(
                             versionText,
@@ -434,6 +432,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
                       onTap: () => _onVersionTap(context, settings, lang),
+                    ),
+                    GroupedCardItem(
+                      leading: Icon(Icons.system_update,
+                          color: settings.appButtonColor),
+                      title: Text(getText(lang, 'updates')),
+                      subtitle: Text(getText(lang, 'updates_desc')),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const UpdateSettingsScreen(),
+                          ),
+                        );
+                      },
                     ),
                     GroupedCardItem(
                       leading: const Icon(Icons.security,
@@ -459,7 +472,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         showLicensePage(
                           context: context,
                           applicationName: getText(lang, 'app_title'),
-                          applicationVersion: 'V$version',
+                          applicationVersion: version,
                           applicationIcon: Padding(
                             padding: const EdgeInsets.all(16.0),
                             child: Image.asset('assets/logo.png',

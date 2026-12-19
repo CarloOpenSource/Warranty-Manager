@@ -574,6 +574,27 @@ class _AddScreenState extends State<AddScreen> {
 
   Route<void>? _ladeRoute;
 
+  /// Entfernt Zeilen mit sehr niedriger OCR-Konfidenz (< 25) – dort steht
+  /// fast nur Zeichensalat, der den Parser verwirrt.
+  String _filterLowConfidence(String text) {
+    final conf = OcrService.lastLineConfidence;
+    if (conf.isEmpty) return text;
+    final kept = <String>[];
+    var removed = 0;
+    for (final line in text.split('\n')) {
+      final c = conf[line.trim()];
+      if (c != null && c < 25) {
+        removed++;
+        continue;
+      }
+      kept.add(line);
+    }
+    if (removed > 0) {
+      _ocrLog('$removed Zeilen mit niedriger Konfidenz entfernt');
+    }
+    return kept.join('\n');
+  }
+
   void _ocrLog(String message) {
     if (kDebugMode) debugPrint('[OCR] $message');
   }
@@ -720,6 +741,7 @@ class _AddScreenState extends State<AddScreen> {
             .recognizeText(bildPfad, cleanReceipt: !dokument);
       }
       _ocrLog('OCR-Text: ${text.trim().length} Zeichen');
+      text = _filterLowConfidence(text);
 
       final hasText = text.trim().isNotEmpty;
       if (!hasText) {

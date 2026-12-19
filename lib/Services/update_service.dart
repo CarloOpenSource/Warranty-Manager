@@ -109,12 +109,30 @@ class UpdateService {
     for (var i = 0; i < 3; i++) {
       if (l[i] != c[i]) return l[i] > c[i];
     }
-    return false;
+    // Gleiche Basisversion: Beta-Index vergleichen. So werden auch neue
+    // Beta-Versionen erkannt (V1.4Beta3 > V1.4Beta2), eine Beta aber nie
+    // gegenüber derselben stabilen Version angeboten.
+    return _betaIndex(latestTag) > _betaIndex(currentVersion);
+  }
+
+  /// Index einer Vorabversion ("V1.4Beta2" → 2). Stabile Version = 999.
+  static int _betaIndex(String version) {
+    final lower = version.toLowerCase();
+    final m = RegExp(r'(?:beta|alpha|rc|pre)[ .\-_]*(\d+)').firstMatch(lower);
+    if (m != null) return int.tryParse(m.group(1)!) ?? 0;
+    if (RegExp(r'beta|alpha|rc|pre|dev').hasMatch(lower)) return 0;
+    return 999;
   }
 
   static List<int> _parse(String version) {
+    // Suffixe wie "Beta2", "-rc1", "alpha" abschneiden: V1.4Beta2 ist 1.4.0,
+    // nicht 1.4.2 – die Zahl hinter "Beta" ist keine Patch-Version.
+    final base = version
+        .toLowerCase()
+        .split(RegExp(r'beta|alpha|rc|pre|dev|hotfix'))
+        .first;
     final nums = RegExp(r'\d+')
-        .allMatches(version)
+        .allMatches(base)
         .take(3)
         .map((m) => int.parse(m.group(0)!))
         .toList();

@@ -43,13 +43,13 @@ class ReceiptCleanup {
 
       // Kleine Maske (Breite ~400) für Projektion und Ecken-Erkennung.
       const maskWidth = 400;
-      final small = img.copyResize(
+      var small = img.copyResize(
         work.clone(),
         width: maskWidth,
         height: math.max(1, (work.height * maskWidth / work.width).round()),
       );
-      final sw = small.width;
-      final sh = small.height;
+      var sw = small.width;
+      var sh = small.height;
 
       // Luminanz einmal in ein Byte-Array extrahieren (schnellere Schleifen).
       final lum = Uint8List(sw * sh);
@@ -57,7 +57,26 @@ class ReceiptCleanup {
       for (final p in small) {
         lum[li++] = p.r.toInt().clamp(0, 255);
       }
-      final threshold = _otsu(small) * 255.0;
+      var threshold = _otsu(small) * 255.0;
+
+      // Schräglage schätzen und korrigieren (nur wenn deutlich).
+      final skew = _estimateSkew(lum, sw, sh, threshold);
+      if (skew.abs() >= 1.0) {
+        work = img.copyRotate(work,
+            angle: -skew, interpolation: img.Interpolation.linear);
+        small = img.copyResize(
+          work.clone(),
+          width: maskWidth,
+          height: math.max(1, (work.height * maskWidth / work.width).round()),
+        );
+        sw = small.width;
+        sh = small.height;
+        var li2 = 0;
+        for (final p in small) {
+          lum[li2++] = p.r.toInt().clamp(0, 255);
+        }
+        threshold = _otsu(small) * 255.0;
+      }
 
       final rowHits = List<int>.filled(sh, 0);
       final colHits = List<int>.filled(sw, 0);
@@ -193,6 +212,42 @@ class ReceiptCleanup {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Schätzt die Schräglage (Grad, -8..8) über die Peakedness der
+  /// Zeilen-Projektion der hellen Pixel.
+  static double _estimateSkew(
+      Uint8List lum, int w, int h, double threshold) {
+    final points = <int>[];
+    for (var i = 0; i < lum.length; i++) {
+      if (lum[i] > threshold) points.add(i);
+    }
+    if (points.length < 100) return 0;
+
+    final hist = List<int>.filled(h + w, 0);
+    var bestAngle = 0.0;
+    var bestScore = -1.0;
+    for (var a = -8.0; a <= 8.0; a += 1.0) {
+      final rad = a * math.pi / 180;
+      final sin = math.sin(rad);
+      final cos = math.cos(rad);
+      hist.fillRange(0, hist.length, 0);
+      for (final p in points) {
+        final x = p % w;
+        final y = p ~/ w;
+        final y2 = ((y * cos - x * sin).round() + w).clamp(0, hist.length - 1);
+        hist[y2]++;
+      }
+      var score = 0.0;
+      for (final v in hist) {
+        if (v > 0) score += v * v;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestAngle = a;
+      }
+    }
+    return bestAngle;
   }
 
   /// Längster zusammenhängender Bereich, in dem das Profil über einem

@@ -323,7 +323,7 @@ class OcrService {
       // Full-Scan mit Hintergrund/Störtext: Beleg-Bereich zuschneiden und
       // kontrast-normalisieren, wenn die Qualität nicht gut ist. Nur
       // übernehmen, wenn es messbar besser wird.
-      if (cleanReceipt && result.score < 0.6 && sw.elapsedMilliseconds < 12000) {
+      if (cleanReceipt && result.score < 0.8 && sw.elapsedMilliseconds < 12000) {
         try {
           final tempDir = await getTemporaryDirectory();
           final cleanedPath =

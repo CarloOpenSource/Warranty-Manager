@@ -58,6 +58,28 @@ class OcrSettingsScreen extends StatelessWidget {
                             ),
                         ],
                       ),
+                      // Erklärung Beleg vs. Dokument.
+                      if (settings.useOcr)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                              top: 8, left: 4, right: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  getText(
+                                      lang, 'document_mode_info_receipt'),
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.grey)),
+                              const SizedBox(height: 4),
+                              Text(
+                                  getText(
+                                      lang, 'document_mode_info_document'),
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.grey)),
+                            ],
+                          ),
+                        ),
                       // Rechtschreib-Einstellungen nur, wenn OCR aktiv ist.
                       if (settings.useOcr) ...[
                         const SizedBox(height: 12),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../Services/Helpers/grouped_card.dart';
+import '../../Services/Helpers/app_version.dart';
 import '../../Services/settings_provider.dart';
 import '../../Services/update_service.dart';
 
@@ -31,7 +32,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   Future<void> _loadVersion() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      if (mounted) setState(() => _currentVersion = info.version);
+      if (mounted) setState(() => _currentVersion = displayVersion(info));
     } catch (_) {}
   }
 
@@ -71,7 +72,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${getText(lang, 'update_current_version')}: V$_currentVersion\n'
+            Text('${getText(lang, 'update_current_version')}: $_currentVersion\n'
                 '${getText(lang, 'update_new_version')}: V${info.version}'),
             if (info.isBeta) ...[
               const SizedBox(height: 8),
@@ -207,7 +208,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                         leading: Icon(Icons.smartphone,
                             color: settings.appButtonColor),
                         title: Text(getText(lang, 'update_current_version')),
-                        trailing: Text('V$_currentVersion',
+                        trailing: Text(_currentVersion,
                             style: const TextStyle(fontWeight: FontWeight.bold)),
                         dividerAbove: false,
                       ),
