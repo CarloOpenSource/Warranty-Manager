@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
-# Prüft die vier Release-APKs (Universal + drei ABI-Splits) auf ihre nativen
-# Bibliotheken und versionCodes.
+# Prüft Universal- und ABI-Split-APKs auf native Bibliotheken und versionCodes.
 #
-# Aufruf (aus dem Projekt-Root oder direkt):
 #   bash tool/verify_apks.sh [APK-Ordner]
 #
-# Erwartet die APKs aus:
-#   flutter build apk --release --split-per-abi
-#   flutter build apk --release            (Universal)
-#
-# Beendet sich mit Fehlercode 1, wenn eine Prüfung fehlschlägt.
+# Erwartet die APKs aus `flutter build apk --release --split-per-abi` und
+# `flutter build apk --release`. Exit-Code 1 bei einem Fehler.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -27,7 +22,7 @@ for f in "$UNIVERSAL" "$ARM64" "$V7A" "$X64"; do
 done
 [ "$FAIL" -eq 0 ] || exit 1
 
-# aapt für die versionCodes finden (PATH, SDK oder android/local.properties).
+# aapt steckt je nach Installation nur im SDK, nicht im PATH.
 AAPT="${AAPT:-$(command -v aapt 2>/dev/null || true)}"
 if [ -z "$AAPT" ]; then
   SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -53,7 +48,6 @@ forbids() {
   fi
 }
 
-# ── Universal-APK: alle drei ABIs mit Flutter-Libs ──────────────────────
 for abi in arm64-v8a armeabi-v7a x86_64; do
   requires "$UNIVERSAL" "^lib/$abi/libflutter\.so$" "libflutter.so für $abi"
   requires "$UNIVERSAL" "^lib/$abi/libapp\.so$" "libapp.so für $abi"
@@ -61,27 +55,23 @@ done
 forbids "$UNIVERSAL" '^lib/(armeabi-v7a|x86_64)/lib(Native|onnxruntime)' \
   "OCR-Bibliothek in Nicht-arm64-ABI"
 
-# ── arm64-Split: Flutter + OCR ───────────────────────────────────────────
 for lib in libflutter.so libapp.so libNative.so libonnxruntime.so; do
   requires "$ARM64" "^lib/arm64-v8a/$lib$" "$lib für arm64-v8a"
 done
 forbids "$ARM64" '^lib/(armeabi-v7a|x86_64)/' "Native Lib einer fremden ABI"
 
-# ── 32-bit-ARM-Split: Flutter, kein OCR ─────────────────────────────────
 for lib in libflutter.so libapp.so; do
   requires "$V7A" "^lib/armeabi-v7a/$lib$" "$lib für armeabi-v7a"
 done
 forbids "$V7A" '^lib/(arm64-v8a|x86_64)/' "Native Lib einer fremden ABI"
 forbids "$V7A" 'lib(Native|onnxruntime)' "OCR-Bibliothek"
 
-# ── x86_64-Split: Flutter, kein OCR ─────────────────────────────────────
 for lib in libflutter.so libapp.so; do
   requires "$X64" "^lib/x86_64/$lib$" "$lib für x86_64"
 done
 forbids "$X64" '^lib/(arm64-v8a|armeabi-v7a)/' "Native Lib einer fremden ABI"
 forbids "$X64" 'lib(Native|onnxruntime)' "OCR-Bibliothek"
 
-# ── Tabelle ─────────────────────────────────────────────────────────────
 vc() {
   [ -n "$AAPT" ] || { echo "-"; return; }
   "$AAPT" dump badging "$1" 2>/dev/null | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p"
@@ -101,7 +91,6 @@ for apk in "$UNIVERSAL" "$ARM64" "$V7A" "$X64"; do
     "$(abis_of "$apk")" "$(ocr_of "$apk")"
 done
 
-# ── versionCodes prüfen ─────────────────────────────────────────────────
 if [ -n "$AAPT" ]; then
   U_CODE=$(vc "$UNIVERSAL")
   if [ -z "$U_CODE" ]; then

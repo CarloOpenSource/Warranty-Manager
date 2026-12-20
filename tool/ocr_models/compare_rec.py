@@ -1,9 +1,3 @@
-# Vergleicht das bisherige mehrsprachige PP-OCRv5-Rec-Modell mit dem Latin-Modell.
-#
-# Rendert Testzeilen mit NotoSans, preprocessed wie das Plugin
-# (Höhe 48, Seitenverhältnis, Normalisierung mean=0.5/scale=0.5) und dekodiert
-# per Greedy-CTC (Index 0 = Blank, Zeichenliste 1-basiert, Leerzeichen am Ende).
-#
 # Aufruf:
 #   tool\ocr_models\.venv\Scripts\python.exe tool\ocr_models\compare_rec.py
 import os
@@ -22,7 +16,6 @@ LATIN_DICT = os.path.join(
     ROOT, "tool", "ocr_models", ".cache", "latin_PP-OCRv5_mobile_rec",
     "ppocr_keys_latin_utf8.txt")
 
-# Testzeilen (Grundwahrheit) – Sonderzeichen aus DE/FR/ES.
 LINES = [
     "Gesamtsumme 12,99 €",
     "Größe 42 – Müller & Söhne",
@@ -74,7 +67,6 @@ SPECIAL_CHARS = ["Ñ", "ñ", "î", "ï", "œ", "Œ", "ÿ", "ß", "ä", "ö", "ü
 def load_dict(path):
     with open(path, encoding="utf-8") as f:
         chars = f.read().split("\n")
-    # Leerzeichen wird vom Plugin am Ende ergänzt (useSpaceChar).
     return chars + [" "]
 
 
@@ -92,7 +84,7 @@ def render(text, to_blur=False):
 
 
 def preprocess(img):
-    # Auf Höhe 48 skalieren, Seitenverhältnis beibehalten (wie crnn_resize_img).
+    # Wie crnn_resize_img: Höhe 48, Seitenverhältnis, mean/scale 0.5.
     target_h = 48
     scale = target_h / img.height
     target_w = min(3200, max(1, int(round(img.width * scale))))
@@ -103,7 +95,7 @@ def preprocess(img):
 
 
 def decode(pred, chars):
-    # pred: [1, T, C] – Greedy-CTC
+    # pred [1, T, C], Greedy-CTC: Index 0 = Blank, Zeichenliste 1-basiert.
     out = []
     last = 0
     for t in range(pred.shape[1]):
