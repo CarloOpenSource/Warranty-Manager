@@ -2,22 +2,38 @@
 
 A modern, privacy-focused Flutter application designed to help you organize and track all your product warranties, purchase receipts, and expiration dates in one secure place.
 
-[![License](https://img.shields.io/badge/License-yellow.svg)](https://github.com/CarloOpenSource/Warranty-Manager/blob/main/LICENSE) 
+[![License](https://img.shields.io/github/license/CarloOpenSource/Warranty-Manager)](https://github.com/CarloOpenSource/Warranty-Manager/blob/main/LICENSE) 
 [![Latest Stable Release](https://img.shields.io/github/v/release/CarloOpenSource/Warranty-Manager?label=Stable)](https://github.com/CarloOpenSource/Warranty-Manager/releases/latest)
 
 ## Features
 - **Offline-First:** All your data stays strictly on your local device. No account or cloud login required.
-- **Privacy-Focused:** No tracking, no ads, no external servers.
+- **Privacy-Focused:** No tracking, no ads, no analytics. The app only goes online for the optional features listed under [Privacy](#privacy-policy).
 - **Warranty Tracking:** Easily manage purchase dates, warranty expiration, and receipts.
 - **Receipt & Image Storage:** Keep photos of receipts and products attached directly to each warranty item.
+- **Optional Offline OCR:** Analyze photos of receipts and documents locally on your device, without sending anything to a server. The recognition models are not bundled with the app: you choose during first setup (or later in the settings) whether to download them, and which ones, so the app stays small.
 - **Easy Editing:** Manage, update, or edit existing warranty entries seamlessly.
 - **Multi-Language Support:** Fully localized interface (German, English, French, and Spanish).
 
 ## Download & Installation
 You don't need to build the app from source! 
 1. Head over to the **[Releases Page](https://github.com/CarloOpenSource/Warranty-Manager/releases)**.
-2. Download the latest `.apk` file.
-3. Install it on your Android device.
+2. Download the `.apk` file that matches your device (see the table below).
+3. Install it on your Android device (you may need to allow installing apps from your browser or file manager).
+
+### Which file do I need?
+
+| File | For which devices | Offline OCR |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | Almost all phones and tablets since about 2017 (**recommended**) | Yes |
+| `app-armeabi-v7a-release.apk` | Old 32-bit ARM devices | No |
+| `app-x86_64-release.apk` | Emulators and Chromebooks | No |
+
+Not sure? Choose **arm64-v8a**. If the installation fails with "App not installed", the file does not match your device, and you can safely try another one.
+
+> **Important:** Once installed, stay with the same file for updates. Android does not allow installing a lower version code over a higher one, so switching between the files can force you to uninstall the app (and lose your local data). The built-in updater automatically downloads the file that matches your device, so the safest way to update is to use it.
+
+### Offline OCR models
+The OCR models are published separately in the release tagged [`ocr-models-v1`](https://github.com/CarloOpenSource/Warranty-Manager/releases/tag/ocr-models-v1). You do not need to download them manually: the app offers the download on first start and in the OCR settings, shows the size of each package, and lets you update or delete them at any time.
 
 ## Screenshots
 ### Dark Mode
@@ -62,29 +78,44 @@ You don't need to build the app from source!
    ```bash
    flutter run
    ```
+
+Debug builds (including on `x86_64` emulators) run without OCR, because the native OCR libraries are only available for `arm64-v8a`.
    
 ## Building a Release
 
-Releases are built exclusively for 64-bit ARM (`arm64-v8a`), as the native PaddleOCR libraries on Android are only available for this ABI:
+Releases are built as one APK per CPU architecture:
 
 ```bash
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-The `arm64` restriction is applied automatically during release builds (via packaging excludes in `android/app/build.gradle.kts`) - **do not combine with `--split-per-abi`**. Only the APK is built (no App Bundle/AAB). Debug builds (`flutter run`, including on `x86_64` emulators) remain unaffected.
+This creates three files in `build/app/outputs/flutter-apk/`:
 
-The APK is located at `build/app/outputs/flutter-apk/app-release.apk`.
+- `app-arm64-v8a-release.apk` (includes the native ONNX Runtime/OCR libraries)
+- `app-armeabi-v7a-release.apk` (no OCR)
+- `app-x86_64-release.apk` (no OCR)
 
-**System Requirements:** Android 7.0+ (API 24) and a 64-bit ARM device (`arm64-v8a` – all real phones and tablets, including Samsung). 32-bit devices (`armeabi-v7a`) and `x86_64` emulators are not supported for release builds.
+The OCR models are **not** part of the APK. They are uploaded once as assets of a separate release (`ocr-models-v1`) together with the manifest `ocr_models.json`. See [`tool/ocr_models/README.md`](tool/ocr_models/README.md) for the exact steps. If you use a different tag, adjust the URLs in the manifest and `OcrModelManager.manifestUrl`.
+
+Notes for maintainers:
+- Always publish all three APKs with the same version. Their version codes contain an ABI offset (`+1000` for `armeabi-v7a`, `+2000` for `arm64-v8a`, `+4000` for `x86_64`), so users cannot switch between them without uninstalling.
+- Keep the file names as generated by Flutter. The in-app updater selects the matching asset by name.
+- Only the APK is built (no App Bundle/AAB).
+
+**System Requirements:** Android 7.0+ (API 24). Offline OCR additionally requires a 64-bit ARM device (`arm64-v8a`, which covers practically all current phones and tablets). On 32-bit and `x86_64` devices the app works fully, just without OCR.
 
 ## Roadmap
-- [ ] **Offline AI OCR:** Automatically analyze photos locally to extract and fill in warranty details.
+- [x] **Offline AI OCR:** Analyze photos locally to extract and fill in warranty details (optional model download).
 - [x] **Custom Notification:** Allow users to customize their Notifications.
 - [x] **Calendar Export Integration:** Allow users export purchase and expiration dates.
 - [x] **Custom Accent Color:** Allow users to customize and choose their preferred app theme accent color.
 
 ## Privacy Policy
-Warranty Manager does not collect, store, or transmit any personal data. All information entered into the application remains stored locally on your device.
+Warranty Manager does not collect, store, or transmit any personal data. All information entered into the application, including photos and OCR results, remains stored and processed locally on your device.
+
+The app only connects to the internet for two optional features, both of which download public files from GitHub and send no personal data:
+- checking for and downloading app updates, and
+- downloading the optional OCR models.
 
 #### Full Privacy Policy:
 [Read Privacy Policy on Google Sites](https://sites.google.com/view/privacy-policy-warrantymanager/home)

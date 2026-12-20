@@ -20,21 +20,7 @@ Future<bool> showOcrFirstStartPrompt(
   final lang = settings.languageCode;
 
   if (!OcrModelManager.supportsOcr) {
-    if (!context.mounted) return false;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(getText(lang, 'ocr_setup_unsupported_title')),
-        content: Text(getText(lang, 'ocr_setup_unsupported_desc')),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(getText(lang, 'ocr_setup_use_without')),
-          ),
-        ],
-      ),
-    );
+    await _showUnsupportedDialog(context, lang);
     await settings.setUseOcr(false);
     await settings.setOcrSetupDone(true);
     return false;
@@ -65,6 +51,15 @@ Future<bool> showOcrFirstStartPrompt(
 
   if (choice == 'yes') {
     if (!context.mounted) return false;
+    // ABI passt, aber fehlen die nativen Bibliotheken in dieser APK?
+    if (!await OcrModelManager.canRunOcr()) {
+      if (!context.mounted) return false;
+      await _showUnsupportedDialog(context, lang);
+      await settings.setUseOcr(false);
+      await settings.setOcrSetupDone(true);
+      return false;
+    }
+    if (!context.mounted) return false;
     OcrModelManifest? manifest =
         await OcrModelManager.fetchManifest(forceRefresh: true) ??
             await OcrModelManager.fetchManifest();
@@ -94,6 +89,25 @@ Future<bool> showOcrFirstStartPrompt(
   await settings.setUseOcr(false);
   await settings.setOcrSetupDone(true);
   return false;
+}
+
+/// Hinweis, wenn OCR auf diesem Gerät/dieser APK nicht verfügbar ist.
+Future<void> _showUnsupportedDialog(BuildContext context, String lang) async {
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      title: Text(getText(lang, 'ocr_setup_unsupported_title')),
+      content: Text(getText(lang, 'ocr_setup_unsupported_desc')),
+      actions: [
+        ElevatedButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(getText(lang, 'ocr_setup_use_without')),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Hinweis ohne Internet. Rückgabe: 'retry' oder 'later'.

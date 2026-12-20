@@ -187,12 +187,23 @@ class OcrModelManager {
   static final Map<String, InstalledOcrPackage> _installed = {};
 
   /// OCR wird nur auf arm64 (Android) und iOS unterstützt.
+  ///
+  /// Entscheidend ist die ABI des laufenden Prozesses – ein arm64-Gerät kann
+  /// die App als 32-bit-Prozess ausführen, dann fehlen die OCR-Bibliotheken.
   static bool get supportsOcr {
     if (kIsWeb) return false;
-    if (Platform.isAndroid) return isAndroidArm64;
+    if (Platform.isAndroid) return currentProcessAbi.isArm64;
     if (Platform.isIOS) return true;
     // Windows/Linux/macOS: kein OCR-Plugin vorhanden.
     return false;
+  }
+
+  /// Wie [supportsOcr], prüft zusätzlich, ob die nativen OCR-Bibliotheken in
+  /// dieser APK wirklich geladen werden können (Probe-Load in try/catch).
+  static Future<bool> canRunOcr() async {
+    if (!supportsOcr) return false;
+    if (!Platform.isAndroid) return true;
+    return probeNativeOcrLibraries();
   }
 
   static Future<Directory> modelsDir() async {

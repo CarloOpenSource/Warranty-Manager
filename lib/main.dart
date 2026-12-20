@@ -21,6 +21,7 @@ import 'Services/notification_service.dart';
 import 'Services/settings_provider.dart';
 import 'Services/startup_check.dart';
 import 'Services/Helpers/smooth_animations.dart';
+import 'Services/Helpers/abi_helper.dart';
 import 'Services/Helpers/app_messenger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +36,9 @@ void notificationTapBackground(NotificationResponse notificationResponse) {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService().init();
+
+  // ABI des laufenden Prozesses für OCR-/Update-Entscheidungen ermitteln.
+  await detectProcessAbi();
 
   final List<String> missingFiles = await StartupCheck.findMissingFiles();
 

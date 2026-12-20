@@ -18,6 +18,15 @@ class OcrSettingsScreen extends StatelessWidget {
       bool value) async {
     if (value) {
       if (!OcrModelManager.supportsOcr) return;
+      if (!await OcrModelManager.canRunOcr()) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(
+              content:
+                  Text(getText(settings.languageCode, 'ocr_unsupported_device'))));
+        return;
+      }
       final hasModels = await OcrModelManager.hasBaseModels();
       if (!context.mounted) return;
       if (!hasModels) {

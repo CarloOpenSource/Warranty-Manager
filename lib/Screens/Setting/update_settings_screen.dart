@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../Services/Helpers/grouped_card.dart';
+import '../../Services/Helpers/abi_helper.dart';
 import '../../Services/Helpers/app_version.dart';
 import '../../Services/OCR/ocr_model_manager.dart';
 import '../../Services/settings_provider.dart';
@@ -21,6 +23,9 @@ class UpdateSettingsScreen extends StatefulWidget {
 
 class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   String _currentVersion = '';
+  int _currentBuild = 0;
+  ProcessAbi _processAbi = ProcessAbi.unknown;
+  bool? _nativeOcrAvailable;
   bool _checking = false;
   bool _downloading = false;
   bool _ocrInstalled = false;
@@ -36,13 +41,27 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   Future<void> _loadVersion() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      if (mounted) setState(() => _currentVersion = displayVersion(info));
+      final code = int.tryParse(info.buildNumber) ?? 0;
+      if (mounted) {
+        setState(() {
+          _currentVersion = displayVersion(info);
+          _currentBuild = UpdateService.buildNumberFromVersionCode(code);
+          _processAbi = currentProcessAbi;
+        });
+      }
     } catch (_) {}
   }
 
   Future<void> _loadOcrState() async {
     final installed = await OcrModelManager.hasBaseModels();
-    if (mounted) setState(() => _ocrInstalled = installed);
+    final native =
+        OcrModelManager.supportsOcr ? await OcrModelManager.canRunOcr() : false;
+    if (mounted) {
+      setState(() {
+        _ocrInstalled = installed;
+        _nativeOcrAvailable = native;
+      });
+    }
   }
 
   void _showMessage(String text) {
@@ -62,9 +81,9 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
   }
 
-  Future<void> _openRelease(UpdateInfo info) async {
+  Future<void> _openRelease(UpdateInfo? info) async {
     try {
-      await launchUrl(Uri.parse(info.releaseUrl),
+      await launchUrl(Uri.parse(info?.releaseUrl ?? UpdateService.releasePageUrl),
           mode: LaunchMode.externalApplication);
     } catch (_) {}
   }
@@ -72,6 +91,10 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   Future<void> _downloadAndInstall(
       UpdateInfo info, SettingsProvider settings) async {
     final lang = settings.languageCode;
+    if (info.apkUrl == null) {
+      _showMessage(getText(lang, 'update_no_compatible_apk'));
+      return;
+    }
     // Bestätigung VOR jeder Installation (Beta zusätzlich mit Warnung).
     final confirmed = await showDialog<bool>(
       context: context,
@@ -81,8 +104,14 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${getText(lang, 'update_current_version')}: $_currentVersion\n'
-                '${getText(lang, 'update_new_version')}: V${info.version}'),
+            Text('${getText(lang, 'update_current_version')}: $_currentVersion '
+                '(${getText(lang, 'build')} $_currentBuild)\n'
+                '${getText(lang, 'update_new_version')}: V${info.version}'
+                '${info.buildNumber == null ? '' : ' (${getText(lang, 'build')} ${info.buildNumber})'}'),
+            const SizedBox(height: 8),
+            Text('${getText(lang, 'apk_matching')}: '
+                '${info.apkName ?? '-'}'
+                '${info.apkSizeLabel.isEmpty ? '' : ' · ${info.apkSizeLabel}'}'),
             if (info.isBeta) ...[
               const SizedBox(height: 8),
               Text(getText(lang, 'update_beta_warning'),
@@ -108,15 +137,29 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
       _downloading = true;
       _progress = 0;
     });
-    final path = await UpdateService.downloadApk(info, onProgress: (p) {
+    final result = await UpdateService.downloadApk(info, onProgress: (p) {
       if (mounted) setState(() => _progress = p);
     });
     if (!mounted) return;
     setState(() => _downloading = false);
-    if (path == null) {
-      _showMessage(getText(lang, 'update_download_failed'));
+    if (!result.isSuccess) {
+      _showMessage(_downloadErrorText(lang, result.error));
       return;
     }
+    final path = result.path!;
+
+    // Heruntergeladene APK gegen die installierte Build-Nummer prüfen
+    // (versionCode enthält bei Split-APKs den ABI-Offset).
+    final code = await apkVersionCode(path);
+    if (!mounted) return;
+    if (code > 0) {
+      final candidateBuild = UpdateService.buildNumberFromVersionCode(code);
+      if (candidateBuild < _currentBuild) {
+        _showMessage(getText(lang, 'update_download_older'));
+        return;
+      }
+    }
+
     // Öffnet den System-Installer (Nutzer bestätigt dort erneut).
     try {
       await const MethodChannel('com.warrantymanager.ch2026/install')
@@ -124,6 +167,69 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     } catch (_) {
       if (mounted) _showMessage(getText(lang, 'update_download_failed'));
     }
+  }
+
+  String _downloadErrorText(String lang, ApkDownloadError error) {
+    switch (error) {
+      case ApkDownloadError.noCompatibleAsset:
+        return getText(lang, 'update_no_compatible_apk');
+      case ApkDownloadError.sizeMismatch:
+        return getText(lang, 'update_download_incomplete');
+      case ApkDownloadError.checksumMismatch:
+        return getText(lang, 'update_download_checksum_failed');
+      case ApkDownloadError.storage:
+        return getText(lang, 'update_download_storage_failed');
+      case ApkDownloadError.http:
+      case ApkDownloadError.none:
+        return getText(lang, 'update_download_failed');
+    }
+  }
+
+  /// Übersetzter Name der Prozess-ABI.
+  String _abiLabel(String lang, ProcessAbi abi) {
+    switch (abi) {
+      case ProcessAbi.arm64V8a:
+        return getText(lang, 'abi_arm64');
+      case ProcessAbi.armeabiV7a:
+        return getText(lang, 'abi_arm32');
+      case ProcessAbi.x86_64:
+        return getText(lang, 'abi_x86_64');
+      case ProcessAbi.x86:
+        return getText(lang, 'abi_x86');
+      case ProcessAbi.unknown:
+        return getText(lang, 'abi_unknown');
+    }
+  }
+
+  /// Name der APK, die zu diesem Gerät passt (aus dem Release oder erwartet).
+  String _matchingApkName(UpdateInfo? update) {
+    if (update?.apkName != null) return update!.apkName!;
+    final abiName = _processAbi.apkAssetName;
+    if (abiName != null) return abiName;
+    if (_processAbi.isArm64) return 'app-release.apk';
+    return '-';
+  }
+
+  String _ocrStatusText(String lang) {
+    if (kIsWeb) {
+      return '${getText(lang, 'ocr_status_unsupported')} '
+          '(${getText(lang, 'ocr_reason_web')})';
+    }
+    if (!OcrModelManager.supportsOcr) {
+      if (_processAbi != ProcessAbi.unknown) {
+        return '${getText(lang, 'ocr_status_unsupported')} '
+            '(${getText(lang, 'ocr_reason_abi')}: '
+            '${_abiLabel(lang, _processAbi)})';
+      }
+      return '${getText(lang, 'ocr_status_unsupported')} '
+          '(${getText(lang, 'ocr_reason_platform')})';
+    }
+    if (_nativeOcrAvailable == null) return getText(lang, 'loading');
+    if (_nativeOcrAvailable == false) {
+      return '${getText(lang, 'ocr_status_unsupported')} '
+          '(${getText(lang, 'ocr_reason_libs')})';
+    }
+    return getText(lang, 'ocr_status_supported');
   }
 
   /// Prüft das OCR-Manifest und lädt Updates für installierte Pakete.
@@ -299,17 +405,75 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                             const TextStyle(fontSize: 12, color: Colors.orange),
                       ),
                     ),
+                  // ── Geräte-Info ────────────────────────────────────
                   const SizedBox(height: 12),
-                  if (showAppUpdates)
+                  GroupedCard(
+                    items: [
+                      GroupedCardItem(
+                        leading: Icon(Icons.phone_android,
+                            color: settings.appButtonColor),
+                        title: Text(getText(lang, 'abi_device')),
+                        trailing: Text(
+                          _abiLabel(lang, _processAbi),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        dividerAbove: false,
+                      ),
+                      GroupedCardItem(
+                        leading: const Icon(Icons.archive_outlined,
+                            color: Colors.blueGrey),
+                        title: Text(getText(lang, 'apk_matching')),
+                        subtitle: Text(
+                          '${_matchingApkName(update)}'
+                          '${update == null || update.apkSizeLabel.isEmpty ? '' : ' · ${update.apkSizeLabel}'}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      GroupedCardItem(
+                        leading: const Icon(Icons.document_scanner,
+                            color: Colors.indigo),
+                        title: Text(getText(lang, 'ocr_device_status')),
+                        subtitle: Text(
+                          _ocrStatusText(lang),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_processAbi == ProcessAbi.unknown) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      getText(lang, 'abi_unknown_hint'),
+                      style: const TextStyle(fontSize: 12, color: Colors.orange),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      getText(lang, 'abi_unknown_explain'),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _openRelease(update),
+                        icon: const Icon(Icons.open_in_browser, size: 16),
+                        label: Text(getText(lang, 'update_open_browser')),
+                      ),
+                    ),
+                  ],
+                  // ── App-Update ─────────────────────────────────────
+                  if (showAppUpdates) ...[
+                    const SizedBox(height: 12),
                     GroupedCard(
                       items: [
                         GroupedCardItem(
                           leading: Icon(Icons.smartphone,
                               color: settings.appButtonColor),
                           title: Text(getText(lang, 'update_current_version')),
-                          trailing: Text(_currentVersion,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          trailing: Text(
+                              '$_currentVersion · '
+                              '${getText(lang, 'build')} $_currentBuild',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold)),
                           dividerAbove: false,
                         ),
                         if (update != null)
@@ -317,7 +481,9 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                             leading: const Icon(Icons.new_releases,
                                 color: Colors.green),
                             title: Text(getText(lang, 'update_new_version')),
-                            trailing: Text('V${update.version}',
+                            trailing: Text(
+                                'V${update.version}'
+                                '${update.buildNumber == null ? '' : ' · ${getText(lang, 'build')} ${update.buildNumber}'}',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: Colors.green)),
@@ -337,28 +503,39 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                         ),
                       ],
                     ),
-                  if (showAppUpdates && update != null) ...[
-                    const SizedBox(height: 12),
-                    if (settings.updateCheckMode == 'auto' &&
-                        update.apkUrl != null)
-                      ElevatedButton.icon(
-                        onPressed: _downloading
-                            ? null
-                            : () => _downloadAndInstall(update, settings),
-                        icon: const Icon(Icons.download),
-                        label: Text(_downloading
-                            ? '${getText(lang, 'update_downloading')} '
-                                '${(_progress * 100).round()} %'
-                            : getText(lang, 'update_download_install')),
+                    if (update != null) ...[
+                      const SizedBox(height: 12),
+                      if (update.apkUrl == null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            getText(lang, 'update_no_compatible_apk'),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.orange),
+                          ),
+                        ),
+                      if (settings.updateCheckMode == 'auto' &&
+                          update.apkUrl != null)
+                        ElevatedButton.icon(
+                          onPressed: _downloading
+                              ? null
+                              : () => _downloadAndInstall(update, settings),
+                          icon: const Icon(Icons.download),
+                          label: Text(_downloading
+                              ? '${getText(lang, 'update_downloading')} '
+                                  '${(_progress * 100).round()} %'
+                              : '${getText(lang, 'update_download_install')}'
+                                  '${update.apkSizeLabel.isEmpty ? '' : ' (${update.apkSizeLabel})'}'),
+                        ),
+                      if (settings.updateCheckMode == 'auto' &&
+                          update.apkUrl != null)
+                        const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _openRelease(update),
+                        icon: const Icon(Icons.open_in_browser),
+                        label: Text(getText(lang, 'update_open_browser')),
                       ),
-                    if (settings.updateCheckMode == 'auto' &&
-                        update.apkUrl != null)
-                      const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => _openRelease(update),
-                      icon: const Icon(Icons.open_in_browser),
-                      label: Text(getText(lang, 'update_open_browser')),
-                    ),
+                    ],
                   ],
                   // ── OCR-Modelle ────────────────────────────────────
                   if (showOcrUpdates && OcrModelManager.supportsOcr) ...[
