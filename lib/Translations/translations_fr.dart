@@ -546,6 +546,7 @@ const Map<String, String> translationsFr = {
   'ocr_download_canceled': 'Téléchargement annulé.',
   'ocr_download_no_internet': 'Pas de connexion Internet. Vérifie ta connexion et réessaie.',
   'ocr_download_checksum_failed': 'Le fichier téléchargé est corrompu (somme de contrôle incorrecte). Réessaie.',
+  'ocr_download_incomplete': 'Le paquet de modèles sélectionné est incomplet après le téléchargement. Réessaie.',
   'ocr_download_storage_failed': 'Espace de stockage insuffisant ou erreur d’écriture. Libère de l’espace et réessaie.',
   'ocr_delete_model': 'Supprimer le modèle ?',
   'ocr_delete_model_text': 'Les fichiers seront supprimés de l’appareil. L’OCR ne sera plus disponible jusqu’à la réinstallation du modèle.',

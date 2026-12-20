@@ -296,6 +296,9 @@ String ocrErrorMessage(String lang, Object? error) {
   if (error is OcrChecksumException) {
     return getText(lang, 'ocr_download_checksum_failed');
   }
+  if (error is OcrIncompleteException) {
+    return getText(lang, 'ocr_download_incomplete');
+  }
   if (error is OcrStorageException) {
     return getText(lang, 'ocr_download_storage_failed');
   }
@@ -374,6 +377,10 @@ class _OcrDownloadDialogState extends State<_OcrDownloadDialog> {
           },
           isCanceled: () => _canceled,
         );
+        // Nie stillschweigend „fertig": alle Dateien müssen vorhanden sein.
+        if (!await OcrModelManager.isPackageInstalled(widget.packages[i])) {
+          throw const OcrIncompleteException();
+        }
       }
       _finish(const _DownloadOutcome.success());
     } on OcrDownloadCanceled {
@@ -403,7 +410,8 @@ class _OcrDownloadDialogState extends State<_OcrDownloadDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(package.name, style: const TextStyle(fontSize: 13)),
+            Text('${package.name} (${index + 1}/${widget.packages.length})',
+                style: const TextStyle(fontSize: 13)),
             const SizedBox(height: 12),
             LinearProgressIndicator(value: _progress),
             const SizedBox(height: 6),

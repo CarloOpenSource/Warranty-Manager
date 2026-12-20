@@ -71,7 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<String> _getAppVersion() async {
     try {
       final PackageInfo packageInfo = await PackageInfo.fromPlatform();
-      return displayVersion(packageInfo);
+      return displayVersionWithBuild(packageInfo);
     } catch (e) {
       return 'V1.0.1';
     }

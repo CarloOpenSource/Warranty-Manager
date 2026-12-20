@@ -121,6 +121,11 @@ class OcrChecksumException implements Exception {
   const OcrChecksumException(this.fileName);
 }
 
+/// Download war unvollständig (Dateien fehlen oder haben die falsche Größe).
+class OcrIncompleteException implements Exception {
+  const OcrIncompleteException();
+}
+
 /// Schreibfehler / zu wenig Speicherplatz.
 class OcrStorageException implements Exception {
   final Object cause;
