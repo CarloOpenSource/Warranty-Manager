@@ -60,7 +60,6 @@ const Map<String, String> translationsDe = {
   'unknown': 'Unbekannt',
   'loading': 'Lade...',
 
-  // ── Kachel-Bilder (NEU) ──
   'tile_images': 'Kachel-Bilder',
   'tile_images_hint': 'Optional: 1–2 Bilder für die Startseite',
   'tile_images_info': 'Diese Bilder erscheinen in der Startseite. Ohne Auswahl werden die Kassenbon-Fotos genutzt.',
@@ -323,7 +322,6 @@ const Map<String, String> translationsDe = {
   'import_partial_images': 'Fehlende Fotos im Backup: ',
   'import_partial_files': 'Dateien, die nicht entpackt oder kopiert werden konnten: ',
 
-  // Kalender-Einstellungen
   'calendar_settings': 'Kalender-Einstellungen',
   'calendar_settings_desc': 'Wann Garantien im Kalender erscheinen',
   'auto_add_to_calendar': 'Automatisch zum Kalender hinzufügen',
@@ -356,7 +354,6 @@ const Map<String, String> translationsDe = {
   'auto_add_disabled_hint': 'Wähle zuerst eine Kalender-App aus.',
   'auto_update_disabled_hint': 'Aktiviere zuerst „Automatisch hinzufügen".',
 
-  // Sync-Texte
   'sync_all_now': 'Alle Einträge jetzt synchronisieren',
   'ics_export_failed': 'ICS-Export fehlgeschlagen',
   'sync_failed': 'Synchronisation fehlgeschlagen',
@@ -367,7 +364,6 @@ const Map<String, String> translationsDe = {
   'copy': 'Kopieren',
   'copied_to_clipboard': 'In Zwischenablage kopiert',
 
-  // Benachrichtigungen (Custom Template)
   'notif_settings': 'Benachrichtigungen',
   'notif_settings_desc': 'Erscheinungsbild deiner Benachrichtigungen',
   'notif_preview': 'Vorschau',
@@ -415,7 +411,6 @@ const Map<String, String> translationsDe = {
   'tile_preview_hint': 'Tippe auf den Stern, um ein Foto als Vorschau auf der Startseite zu markieren.',
   'tile_preview_max': 'Maximal 2 Vorschau-Bilder wählbar!',
 
-  // ── NEU: Trennzeichen & Längen-Warnung ──
   'notif_sep_title': 'Trennzeichen',
   'notif_sep_desc': 'Wird zwischen den Bausteinen der Benachrichtigung eingefügt.',
   'notif_sep_dot': 'Punkt',
@@ -424,7 +419,6 @@ const Map<String, String> translationsDe = {
   'notif_sep_custom_helper': 'Leerzeichen zählen mit',
   'notif_too_long': 'Achtung: Die Benachrichtigung ist sehr lang ({count} Zeichen). Android zeigt höchstens {max} Zeichen an, möglicherweise wird sie nicht vollständig angezeigt.',
 
-  // ── Bildbearbeitung (Crop) ──
   'edit_image': 'Bild bearbeiten',
   'crop': 'Zuschneiden',
   'brightness': 'Helligkeit',
@@ -460,7 +454,6 @@ const Map<String, String> translationsDe = {
   'load_error': 'Fehler beim Laden',
   'save_error': 'Fehler beim Speichern',
 
-  // ── Offline OCR ──
   'ocr_use': 'Offline OCR verwenden',
   'ocr_desc': 'Texte auf Fotos lokal analysieren (ohne Internet)',
   'ocr_settings_title': 'OCR & Rechtschreibprüfung',
@@ -530,7 +523,6 @@ const Map<String, String> translationsDe = {
   'manufacturer_hint': 'z. B. Samsung, Apple...',
   'drag_to_analyze': 'Foto hierher ziehen zum Analysieren',
 
-  // ── OCR-Modelle (separater Download) ──
   'download': 'Herunterladen',
   'retry': 'Erneut versuchen',
   'ocr_setup_title': 'Offline-OCR verwenden?',
@@ -584,7 +576,6 @@ const Map<String, String> translationsDe = {
   'update_ocr_installed_desc': 'Modelle installiert – Updates einzeln prüfen',
   'update_ocr_none_installed': 'Keine OCR-Modelle installiert',
 
-  // ── Geräte-ABI / APK-Auswahl ──
   'build': 'Build',
   'abi_device': 'Dein Gerät',
   'abi_arm64': 'arm64-v8a (64-bit)',

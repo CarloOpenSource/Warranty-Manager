@@ -37,12 +37,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService().init();
 
-  // ABI des laufenden Prozesses für OCR-/Update-Entscheidungen ermitteln.
   await detectProcessAbi();
 
   final List<String> missingFiles = await StartupCheck.findMissingFiles();
 
-  // ── Orientierungen ────────────────────────────────────────────────────
   // Erlaubt:
   //   • portraitUp      → Handy aufrecht (Standard)
   //   • landscapeLeft   → Handy nach links gedreht (90°)
@@ -63,7 +61,6 @@ void main() async {
     DeviceOrientation.landscapeRight,
   ]);
 
-  // ── System-UI-Modus ───────────────────────────────────────────────────
   // edgeToEdge: App zeichnet hinter Status- und Nav-Bar, das OS blendet
   // die Leisten mit Transparenz ein. SafeArea sorgt dafür, dass Inhalte
   // nicht darunter liegen. Verhindert, dass die System-Bars nach einer
@@ -86,7 +83,6 @@ void main() async {
 class MyApp extends StatelessWidget {
   final List<String> missingFiles;
 
-  // ── Systemweite Textskalierung ──────────────────────────────────────────
   // Die System-Einstellung des Nutzers (Barrierefreiheit → Schriftgröße) wird
   // in der gesamten App respektiert, aber auf den Bereich
   // [kMinTextScaleFactor, kMaxTextScaleFactor] begrenzt.
@@ -143,7 +139,6 @@ class MyApp extends StatelessWidget {
         final double scaleX = data.size.width / designSize.width;
         final double scaleY = data.size.height / designSize.height;
 
-        // ── Systemweite Begrenzung der Schriftgröße ─────────────────────
         // Der System-TextScaler wird hart auf den erlaubten Bereich geklemmt.
         // Da wir den gesamten `child` (inkl. Navigator) in diese MediaQuery
         // wickeln, gilt das Clamping systemweit: für alle Screens, Dialoge,
@@ -197,7 +192,6 @@ class MyApp extends StatelessWidget {
         );
         return DevicePreview.appBuilder(context, scaledWidget);
       },
-      // =====================================================
 
       theme: settings.applyCustomColors(
         ThemeData(
@@ -209,7 +203,6 @@ class MyApp extends StatelessWidget {
           // im Dark Mode) ────────────────────────────────────────────────────
           splashColor: Colors.grey.withValues(alpha: 0.18),
           highlightColor: Colors.grey.withValues(alpha: 0.10),
-          // ── Ripple-Effekt: weich, abgerundet, passt sich der Form an ────
           // InkSparkle ist der moderne Ripple (Material 3), der sich an die
           // clipBehavior der umgebenden Card/Container anpasst.
           // Fallback auf InkRipple für ältere Android-Versionen.
@@ -223,13 +216,11 @@ class MyApp extends StatelessWidget {
               side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
             ),
           ),
-          // ListTile-Ripple ebenfalls weich und abgerundet
           listTileTheme: const ListTileThemeData(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
             ),
           ),
-          // Einheitliche Button-Form
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               elevation: 2,
@@ -247,7 +238,6 @@ class MyApp extends StatelessWidget {
           primarySwatch: Colors.blue,
           scaffoldBackgroundColor: const Color(0xFF121212),
           cardColor: const Color(0xFF1E1E1E),
-          // ── identisch wie Light-Theme ────────────────────────────────────
           splashColor: Colors.grey.withValues(alpha: 0.18),
           highlightColor: Colors.grey.withValues(alpha: 0.10),
           splashFactory: InkSparkle.splashFactory,
@@ -1296,7 +1286,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
-                            // Update-Hinweis direkt unter dem App-Namen.
                             if (UpdateService.hasUpdate)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
@@ -1588,9 +1577,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   borderRadius: radius,
                                                   child: Stack(
                                                     children: [
-                                                      // Unterlage: füllt die
-                                                      // komplette Fläche hinter
-                                                      // der Card.
                                                       Positioned.fill(
                                                         child: ColoredBox(
                                                           color: aktiveRichtung ==
@@ -1749,7 +1735,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child:
               Icon(Icons.add, color: settings.onAppButtonColor, size: 28),
         ),
-        // ── Bottom-AppBar ────────────────────────────────────────────────
         // SafeArea liegt INNERHALB der BottomAppBar, damit die
         // CircularNotchedRectangle-Aussparung exakt mittig bleibt und der
         // FAB (centerDocked) sauber in der Aussparung sitzt – auch im

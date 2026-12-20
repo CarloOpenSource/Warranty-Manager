@@ -185,7 +185,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
   }
 
-  /// Übersetzter Name der Prozess-ABI.
   String _abiLabel(String lang, ProcessAbi abi) {
     switch (abi) {
       case ProcessAbi.arm64V8a:
@@ -201,7 +200,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
   }
 
-  /// Name der APK, die zu diesem Gerät passt (aus dem Release oder erwartet).
   String _matchingApkName(UpdateInfo? update) {
     if (update?.apkName != null) return update!.apkName!;
     final abiName = _processAbi.apkAssetName;
@@ -232,7 +230,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     return getText(lang, 'ocr_status_supported');
   }
 
-  /// Prüft das OCR-Manifest und lädt Updates für installierte Pakete.
   Future<void> _updateOcrModels(SettingsProvider settings) async {
     final lang = settings.languageCode;
     final manifest = await OcrModelManager.fetchManifest(forceRefresh: true);
@@ -405,7 +402,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                             const TextStyle(fontSize: 12, color: Colors.orange),
                       ),
                     ),
-                  // ── Geräte-Info ────────────────────────────────────
                   const SizedBox(height: 12),
                   GroupedCard(
                     items: [
@@ -460,7 +456,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                       ),
                     ),
                   ],
-                  // ── App-Update ─────────────────────────────────────
                   if (showAppUpdates) ...[
                     const SizedBox(height: 12),
                     GroupedCard(
@@ -537,7 +532,6 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                       ),
                     ],
                   ],
-                  // ── OCR-Modelle ────────────────────────────────────
                   if (showOcrUpdates && OcrModelManager.supportsOcr) ...[
                     const SizedBox(height: 12),
                     GroupedCard(

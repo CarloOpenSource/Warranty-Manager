@@ -228,7 +228,6 @@ class OcrModelManager {
     return p;
   }
 
-  // ── Manifest ─────────────────────────────────────────────────────────
 
   /// Lädt das Manifest (mit lokalem Cache für Offline-Fälle).
   static Future<OcrModelManifest?> fetchManifest(
@@ -263,7 +262,6 @@ class OcrModelManager {
     }
   }
 
-  // ── Installations-Status ─────────────────────────────────────────────
 
   /// Alle Dateien eines Pakets vorhanden (Größe geprüft – die Prüfsumme
   /// wurde beim Download bereits verifiziert)?
@@ -341,7 +339,6 @@ class OcrModelManager {
     return false;
   }
 
-  // ── Metadaten ────────────────────────────────────────────────────────
 
   static Future<File> _metaFile() async {
     final dir = await modelsDir();
@@ -392,7 +389,6 @@ class OcrModelManager {
     modelsRevision++;
   }
 
-  // ── Löschen ──────────────────────────────────────────────────────────
 
   /// Löscht alle Dateien eines Pakets.
   static Future<void> deletePackage(OcrModelPackage p) async {
@@ -427,7 +423,6 @@ class OcrModelManager {
     modelsRevision++;
   }
 
-  // ── Download ─────────────────────────────────────────────────────────
 
   /// Lädt alle Dateien eines Pakets mit Fortschritt und SHA-256-Prüfung.
   ///
@@ -525,7 +520,6 @@ class OcrModelManager {
           onProgress: onProgress, isCanceled: isCanceled);
     }
 
-    // Dateien, deren Prüfsumme sich geändert hat, zuerst entfernen.
     for (final f in p.files) {
       final known = installed.fileHashes[f.name];
       if (known != null && known != f.sha256) {
@@ -552,7 +546,6 @@ class OcrModelManager {
     return result;
   }
 
-  // ── Migration aus der alten APK ──────────────────────────────────────
 
   /// Übernimmt Modelle, die eine frühere App-Version aus den APK-Assets in
   /// den Dokumente-Ordner (`paddle/`) entpackt hat. Danach wird der alte

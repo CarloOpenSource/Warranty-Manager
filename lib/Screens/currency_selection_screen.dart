@@ -79,7 +79,6 @@ class _CurrencySelectionScreenState extends State<CurrencySelectionScreen> {
                 style: const TextStyle(fontSize: 14, color: Colors.grey),
               ),
             ),
-            // Standard-Währung
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: DropdownButtonFormField<String>(

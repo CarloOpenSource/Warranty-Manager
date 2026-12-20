@@ -120,7 +120,6 @@ class OcrSettingsScreen extends StatelessWidget {
                             ),
                         ],
                       ),
-                      // Erklärung Beleg vs. Dokument.
                       if (supported && settings.useOcr)
                         Padding(
                           padding:
@@ -176,7 +175,6 @@ class OcrSettingsScreen extends StatelessWidget {
                           ],
                         ),
                       ],
-                      // Rechtschreib-Einstellungen nur, wenn OCR aktiv ist.
                       if (supported && settings.useOcr) ...[
                         const SizedBox(height: 12),
                         GroupedCard(

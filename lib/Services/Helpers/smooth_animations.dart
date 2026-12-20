@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-// ── Feineinstellungen für alle Seitenübergänge ───────────────────────────
 const Duration _vorwaertsDauer = Duration(milliseconds: 300);
 const Duration _rueckwaertsDauer = Duration(milliseconds: 240);
 const Curve _vorwaertsKurve = Curves.fastOutSlowIn;

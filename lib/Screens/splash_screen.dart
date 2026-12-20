@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart'; // Für compute()
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:path_provider/path_provider.dart';           
 import '../main.dart'; 
@@ -14,7 +14,6 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  // Text unten im Splash Screen (hier zentral änderbar)
   static const String _markenText = 'CarloOpenSource';
 
   @override
@@ -28,13 +27,11 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initializeApp() async {
-    // Starte eine Zeitmessung
     final stopwatch = Stopwatch()..start();
 
     List<Map<String, String>> preloadedListe = [];
     String preloadedDocPath = '';
 
-    // Lade die nötigen Hintergrunddaten asynchron, ohne den UI-Thread zu blockieren
     try {
       final prefs = await SharedPreferences.getInstance();
       final directory = await getApplicationDocumentsDirectory();
@@ -62,7 +59,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
       
-    // Sanfter Fade-Übergang zum Hauptbildschirm, wir übergeben direkt die geladenen Daten!
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) => HomeScreen(
@@ -108,7 +104,6 @@ class _SplashScreenState extends State<SplashScreen> {
               ],
             ),
           ),
-          // Leicht gräulicher Text unten, passt sich Dunkel-/Hellmodus an
           Positioned(
             left: 0,
             right: 0,

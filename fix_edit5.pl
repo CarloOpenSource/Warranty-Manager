@@ -6,7 +6,6 @@ open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;
 
-# Replace the image display stack child (starts at line 315, index 314)
 my $start = 314;
 my $end = -1;
 my $brace_count = 0;

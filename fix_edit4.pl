@@ -6,7 +6,6 @@ open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;
 
-# Find duplicate _restoreOriginal method (the old one)
 my $start = -1;
 my $count = 0;
 for my $i (0..$#lines) {
@@ -20,7 +19,6 @@ for my $i (0..$#lines) {
 }
 die "second _restoreOriginal not found" if $start < 0;
 
-# Find matching closing brace
 my $end = -1;
 my $brace_count = 0;
 for my $i ($start..$#lines) {
@@ -34,7 +32,6 @@ for my $i ($start..$#lines) {
 die "end not found" if $end < 0;
 print "duplicate _restoreOriginal start=$start end=$end\n";
 
-# Remove the duplicate
 splice(@lines, $start, $end - $start + 1, ());
 
 open(my $out, ">:encoding(UTF-8)", $path) or die $!;

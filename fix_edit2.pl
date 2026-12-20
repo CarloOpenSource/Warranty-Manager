@@ -6,7 +6,6 @@ open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;
 
-# Find _applyImageSettings method start
 my $start = -1;
 for my $i (0..$#lines) {
     if ($lines[$i] =~ m{^\s+void _applyImageSettings\(\) \{}) {
@@ -16,7 +15,6 @@ for my $i (0..$#lines) {
 }
 die "start not found" if $start < 0;
 
-# Find matching closing brace
 my $end = -1;
 my $brace_count = 0;
 for my $i ($start..$#lines) {

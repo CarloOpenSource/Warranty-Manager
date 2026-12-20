@@ -90,7 +90,6 @@ class OcrSpellchecker {
   /// Werden mit hoher Gewichtung in alle Wörterbücher übernommen, damit
   /// OCR-Fehler in Produktnamen zuverlässig korrigiert werden.
   static const List<String> productTerms = [
-    // ── Elektronik ────────────────────────────────────────────────────
     'fernseher', 'television', 'televiseur', 'televisor', 'bildschirm',
     'kopfhörer', 'kopfhorer', 'headphones', 'earphones', 'earbuds', 'casque',
     'auriculares', 'lautsprecher', 'speaker', 'enceinte', 'altavoz',
@@ -117,7 +116,6 @@ class OcrSpellchecker {
     'kühlflüssigkeit', 'thermalpaste', 'lautsprecherbox', 'aktivbox',
     'dreher', 'plattenspieler', 'tonabnehmer', 'cd-speler', 'dvd-speler',
     'blu-ray', 'usb-stick', 'speicherkarte', 'hauptplatine',
-    // ── Möbel ────────────────────────────────────────────────────────
     'sofa', 'couch', 'sessel', 'fauteuil', 'sillón', 'sillon', 'stuhl',
     'chair', 'chaise', 'silla', 'tisch', 'table', 'mesa', 'schreibtisch',
     'bürotisch', 'bureau', 'escritorio', 'regal', 'shelf', 'étagère',
@@ -132,7 +130,6 @@ class OcrSpellchecker {
     'tabouret', 'banco', 'bank', 'truhe', 'boxspringbett', 'hochbett',
     'wickelkommode', 'nachttisch', 'chevet', 'mesita', 'kleiderschrank',
     'vitrine', 'vitrina', 'regalunit', 'drehmoebel', 'eckregal',
-    // ── Haushalt ────────────────────────────────────────────────────
     'staubsauger', 'vacuum', 'aspirateur', 'aspiradora', 'waschmaschine',
     'washing', 'lave-linge', 'lavadora', 'trockner', 'tumbler',
     'sèche-linge', 'secadora', 'kühlschrank', 'kuehlschrank', 'fridge',
@@ -158,26 +155,21 @@ class OcrSpellchecker {
     'couteau', 'cuchillo', 'gabel', 'fork', 'fourchette', 'tenedor',
     'löffel', 'loeffel', 'spoon', 'cuillère', 'cuchara', 'teller', 'plate',
     'assiette', 'plato', 'tasse', 'cup', 'taza', 'wasserkocher',
-    // ── Kleine Geräte / Küchengeräte ────────────────────────────────
     'kaffeemaschine', 'espresso', 'cappuccino', 'melkapparaat',
     'koffeemaschine', 'frenchpress', 'stempelkanne', 'waterkoker',
     'kettle', 'bouilloire', 'handfilter', 'pour-over', 'caffettiera',
     'stöv', 'kaffeebereiter', 'brygger', 'cafetera italiana',
-    // ── Werkzeuge ────────────────────────────────────────────────────
     'bohrmaschine', 'schraubendreher', 'hammer', 'säge', 'beitelsatz',
     'zangen', 'schraubenschlüssel', 'schrauber', 'werkzeugkasten',
     'werkzeugsatz', 'bohrer', 'fräse', 'trockner', 'bügelfläche',
-    // ── Sport & Freizeit ────────────────────────────────────────────
     'fahrrad', 'rad', 'e-bike', 'mountainbike', 'crossbike',
     'fußball', 'ball', 'tor', 'trikot', 'schuhe', 'sneakers',
     'laufschuhe', 'radschuhe', 'handschuhe', 'tormittel',
     'gewichtheben', 'hantel', 'bankdrücken', 'kettlebell',
-    // ── Spielzeug ────────────────────────────────────────────────────
     'puzzle', 'bausteine', 'legostein', 'puppen', 'puppenspiel',
     'spielzeugauto', 'auto', 'zug', 'zugset', 'spiel figures',
   ];
 
-  // ── Domänenbegriffe (Belege/Garantie) mit hoher Gewichtung ───────────
   static const List<String> domainTerms = [
     // Deutsch
     'garantie', 'garantieschein', 'rechnung', 'quittung', 'kasse', 'kassenbon',
@@ -431,7 +423,6 @@ class OcrSpellchecker {
   /// Erlaubte (gewichtete) Fehlerzahl je Wortlänge: 4–7 → 1 … 20+ → 5.
   static int _maxErrorsFor(int length) => (length ~/ 4).clamp(1, 5);
 
-  // ── Kandidatensuche ─────────────────────────────────────────────────
 
   List<_Hit> _search(String lower, int maxErrors) {
     final found = <String, _Hit>{};
@@ -503,7 +494,6 @@ class OcrSpellchecker {
     return found;
   }
 
-  // ── Gewichtete Damerau-Levenshtein (banded, Early Exit) ─────────────
 
   /// Substitutionskosten: häufige OCR-Verwechslungen sind billig.
   static double _substitutionCost(String a, String b) {
@@ -557,7 +547,6 @@ class OcrSpellchecker {
     return prev[n];
   }
 
-  // ── Visuelle OCR-Verwechslungen ─────────────────────────────────────
 
   static const Map<String, List<String>> _confusions = {
     '0': ['o'],
@@ -609,7 +598,6 @@ class OcrSpellchecker {
     return variants;
   }
 
-  // ── Groß-/Kleinschreibung erhalten ───────────────────────────────────
 
   static String _applyCase(String original, String corrected) {
     if (original.isEmpty) return corrected;

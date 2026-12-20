@@ -18,7 +18,6 @@ class _NotificationSettingsScreenState
   List<Map<String, String>> _parts = [];
   bool _loaded = false;
 
-  // ── Trennzeichen zwischen den Bausteinen ──
   String _separatorMode = NotificationTemplateHelper.separatorDot;
   String _customSeparator = '';
   final TextEditingController _customSepController = TextEditingController();
@@ -40,7 +39,6 @@ class _NotificationSettingsScreenState
     super.dispose();
   }
 
-  // ── Dummy-Gerät für die Vorschau ──
   Map<String, String> _buildDummyGerat(SettingsProvider settings) {
     final lang = settings.languageCode;
     final now = DateTime.now();
@@ -63,9 +61,6 @@ class _NotificationSettingsScreenState
     };
   }
 
-  // ── Template laden ──
-  // Entfernt alte detailLink-/screenshot-/photoCount-Blöcke
-  // und color-Felder.
   Future<void> _loadTemplate() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final originalTemplate = settings.notifTemplate;
@@ -87,7 +82,6 @@ class _NotificationSettingsScreenState
             NotificationTemplateHelper.defaultTemplate())
         : List<Map<String, String>>.from(cleaned);
 
-    // Trennzeichen-Einstellung laden
     String sepMode = NotificationTemplateHelper.separatorDot;
     String sepCustom = '';
     try {
@@ -124,7 +118,6 @@ class _NotificationSettingsScreenState
     await settings.setNotifTemplate(_parts);
   }
 
-  // ── Trennzeichen speichern / ändern ──
   Future<void> _saveSeparator() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -146,7 +139,6 @@ class _NotificationSettingsScreenState
     _saveSeparator();
   }
 
-  // ── Baustein-Operationen ──
   void _addPart(String type, {String? customText}) {
     // Sicherheitsnetz: Limit für eigene Textbausteine nie überschreiten.
     if (type == NotificationTemplateHelper.typeCustom &&
@@ -205,7 +197,6 @@ class _NotificationSettingsScreenState
     _saveTemplate();
   }
 
-  // ── Bottom Sheet: Baustein hinzufügen ──
   Future<void> _showAddPartSheet() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
@@ -299,7 +290,6 @@ class _NotificationSettingsScreenState
     );
   }
 
-  // ── Dialog: Eigener Text ──
   Future<void> _addCustomText() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
@@ -339,7 +329,6 @@ class _NotificationSettingsScreenState
     }
   }
 
-  // ── Konfigurations-Dialog für einen Baustein ──
   Future<void> _openConfigDialog(int index) async {
     final lang =
         Provider.of<SettingsProvider>(context, listen: false).languageCode;
@@ -372,7 +361,6 @@ class _NotificationSettingsScreenState
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Titel ──
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(
@@ -402,7 +390,6 @@ class _NotificationSettingsScreenState
                       ),
                       const Divider(height: 1),
 
-                      // ── Label-Toggle ──
                       if (canLabel)
                         SwitchListTile(
                           title: Text(getText(lang, 'notif_show_label')),
@@ -413,7 +400,6 @@ class _NotificationSettingsScreenState
                               setSheetState(() => showLabel = v),
                         ),
 
-                      // ── Format-Dropdown ──
                       if (canFormat)
                         ListTile(
                           title: Text(getText(lang, 'notif_format')),
@@ -438,7 +424,6 @@ class _NotificationSettingsScreenState
                           ),
                         ),
 
-                      // ── Custom-Text ──
                       if (isCustom)
                         Padding(
                           padding: const EdgeInsets.all(16),
@@ -456,7 +441,6 @@ class _NotificationSettingsScreenState
                           ),
                         ),
 
-                      // ── Aktions-Buttons ──
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(
@@ -511,7 +495,6 @@ class _NotificationSettingsScreenState
     }
   }
 
-  // ── Vorlage zurücksetzen ──
   Future<void> _resetToDefault() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
@@ -556,7 +539,6 @@ class _NotificationSettingsScreenState
     }
   }
 
-  // ── Icon pro Baustein-Typ ──
   IconData _iconForType(String type) {
     switch (type) {
       case NotificationTemplateHelper.typeName:
@@ -584,7 +566,6 @@ class _NotificationSettingsScreenState
     }
   }
 
-  // ── Vorschautext für einen einzelnen Baustein (Listenzeile) ──
   String _renderPartPreview(
     SettingsProvider settings,
     String lang,
@@ -601,7 +582,6 @@ class _NotificationSettingsScreenState
     return rendered.isEmpty ? '—' : rendered;
   }
 
-  // ── TextSpans für die Vorschau-Karte (einheitliche Textfarbe) ──
   List<TextSpan> _buildPreviewSpans(SettingsProvider settings, String lang) {
     final dummy = _buildDummyGerat(settings);
     final spans = <TextSpan>[];
@@ -635,7 +615,6 @@ class _NotificationSettingsScreenState
       first = false;
     }
 
-    // Fallback wenn keine Bausteine gerendert werden
     if (spans.isEmpty) {
       final dummy2 = _buildDummyGerat(settings);
       final fallback =
@@ -650,7 +629,6 @@ class _NotificationSettingsScreenState
     return spans;
   }
 
-  // ── Build ──
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
@@ -673,7 +651,6 @@ class _NotificationSettingsScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Vorschau ──
                       _buildSectionTitle(
                           getText(lang, 'notif_preview'), settings),
                       const SizedBox(height: 8),
@@ -681,7 +658,6 @@ class _NotificationSettingsScreenState
                       _buildLengthWarning(settings, lang),
                       const SizedBox(height: 24),
 
-                      // ── Bausteine-Header ──
                       Row(
                         children: [
                           _buildSectionTitle(
@@ -721,7 +697,6 @@ class _NotificationSettingsScreenState
                       ),
                       const SizedBox(height: 10),
 
-                      // ── Baustein-Liste ──
                       if (_parts.isEmpty)
                         Card(
                           elevation: 2,
@@ -840,8 +815,6 @@ class _NotificationSettingsScreenState
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                // Nur Bausteine MIT Einstellungen sind
-                                // antippbar. Sonst Hinweis-Snackbar.
                                 onTap: hasSettings
                                     ? () => _openConfigDialog(index)
                                     : () {
@@ -943,7 +916,6 @@ class _NotificationSettingsScreenState
 
                       const SizedBox(height: 10),
 
-                      // ── Baustein hinzufügen ──
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
@@ -966,7 +938,6 @@ class _NotificationSettingsScreenState
 
                       const SizedBox(height: 24),
 
-                      // ── Trennzeichen ──
                       _buildSectionTitle(
                           getText(lang, 'notif_sep_title'),
                           settings),
@@ -981,7 +952,6 @@ class _NotificationSettingsScreenState
 
                       const SizedBox(height: 24),
 
-                      // ── Reset ──
                       Center(
                         child: TextButton.icon(
                           onPressed: _resetToDefault,
@@ -1002,7 +972,6 @@ class _NotificationSettingsScreenState
     );
   }
 
-  // ── Trennzeichen-Auswahl (Punkt / Komma / eigener Text) ──
   Widget _buildSeparatorSelector(SettingsProvider settings, String lang) {
     final options = <String, String>{
       NotificationTemplateHelper.separatorDot:
@@ -1045,7 +1014,6 @@ class _NotificationSettingsScreenState
     );
   }
 
-  // ── Warnung, wenn die Benachrichtigung zu lang wird ──
   Widget _buildLengthWarning(SettingsProvider settings, String lang) {
     final dummy = _buildDummyGerat(settings);
     final length = NotificationTemplateHelper.buildBody(
@@ -1093,7 +1061,6 @@ class _NotificationSettingsScreenState
     );
   }
 
-  // ── Abschnittstitel ──
   Widget _buildSectionTitle(String text, SettingsProvider settings) {
     return Text(
       text,
@@ -1105,7 +1072,6 @@ class _NotificationSettingsScreenState
     );
   }
 
-  // ── Benachrichtigungs-Vorschaukarte ──
   Widget _buildNotificationPreview(SettingsProvider settings, String lang) {
     final dummy = _buildDummyGerat(settings);
     final String title =
@@ -1139,7 +1105,6 @@ class _NotificationSettingsScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── App-Leiste ──
           Row(
             children: [
               Container(
@@ -1170,7 +1135,6 @@ class _NotificationSettingsScreenState
           ),
           const SizedBox(height: 10),
 
-          // ── Benachrichtigungs-Titel ──
           Text(
             title,
             style: const TextStyle(
@@ -1179,7 +1143,6 @@ class _NotificationSettingsScreenState
           ),
           const SizedBox(height: 4),
 
-          // ── Body: einheitliche Textfarbe, linksbündig ──
           AnimatedSwitcher(
   duration: const Duration(milliseconds: 180),
   transitionBuilder: (child, animation) =>

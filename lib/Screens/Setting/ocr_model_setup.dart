@@ -91,7 +91,6 @@ Future<bool> showOcrFirstStartPrompt(
   return false;
 }
 
-/// Hinweis, wenn OCR auf diesem Gerät/dieser APK nicht verfügbar ist.
 Future<void> _showUnsupportedDialog(BuildContext context, String lang) async {
   if (!context.mounted) return;
   await showDialog<void>(
@@ -290,7 +289,6 @@ Future<bool> downloadOcrPackages(
   return false;
 }
 
-/// Übersetzt einen Download-Fehler in eine verständliche Meldung.
 String ocrErrorMessage(String lang, Object? error) {
   if (error is OcrNoInternetException) {
     return getText(lang, 'ocr_download_no_internet');
@@ -339,7 +337,6 @@ Future<bool> showOcrModelsMissingPrompt(
   return showOcrModelSetup(context, settings);
 }
 
-/// Fortschritts-Dialog für einen oder mehrere Paket-Downloads.
 class _OcrDownloadDialog extends StatefulWidget {
   final List<OcrModelPackage> packages;
   final String lang;

@@ -104,7 +104,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── Tutorial neu starten ─────────────────────
                 GroupedCard(
                   items: [
                     GroupedCardItem(
@@ -117,7 +116,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Erscheinungsbild ─────────────────────────
                 Text(
                   getText(lang, 'appearance'),
                   style: TextStyle(
@@ -128,7 +126,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 GroupedCard(
                   items: [
-                    // 1. Dark Mode
                     GroupedCardItem.switchTile(
                       switchSecondary: Icon(
                           isDarkMode ? Icons.dark_mode : Icons.light_mode,
@@ -143,7 +140,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       dividerAbove: false,
                     ),
 
-                    // 2. 12h / 24h
                     GroupedCardItem.switchTile(
                       switchSecondary: const Icon(Icons.access_time,
                           color: Colors.orangeAccent),
@@ -156,7 +152,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // 3. Sortierung
                     GroupedCardItem(
                       leading: const Icon(Icons.sort, color: Colors.deepPurple),
                       title: Text(getText(lang, 'sort_by')),
@@ -167,7 +162,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => _zeigeSortierungsAuswahl(context, settings),
                     ),
 
-                    // 4. Sprache
                     GroupedCardItem(
                       leading: Icon(Icons.language,
                           color: settings.appButtonColor),
@@ -227,7 +221,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // 5. Währung
                     GroupedCardItem(
                       leading:
                           const Icon(Icons.attach_money, color: Colors.green),
@@ -249,7 +242,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Verhalten & Benachrichtigungen ────────────
                 Text(
                   getText(lang, 'behavior'),
                   style: TextStyle(
@@ -260,7 +252,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 GroupedCard(
                   items: [
-                    // Wischgesten
                     GroupedCardItem(
                       leading: const Icon(Icons.swipe, color: Colors.teal),
                       title: Text(getText(lang, 'swipe_actions')),
@@ -278,7 +269,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       dividerAbove: false,
                     ),
 
-                    // OCR & Rechtschreibprüfung (eine Kachel)
                     if (!kIsWeb)
                       GroupedCardItem(
                         leading: const Icon(Icons.document_scanner,
@@ -297,7 +287,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
 
-                    // Kalender-Einstellungen
                     GroupedCardItem(
                       leading: Icon(Icons.calendar_month,
                           color: settings.appButtonColor),
@@ -315,7 +304,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // Benachrichtigungen
                     GroupedCardItem(
                       leading: Icon(Icons.notifications_active,
                           color: settings.appButtonColor),
@@ -336,7 +324,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Farb-Einstellungen (nur wenn freigeschaltet) ──
                 if (settings.colorPickerUnlocked) ...[
                   GroupedCard(
                     items: [
@@ -361,7 +348,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 24),
                 ],
 
-                // ── Datenverwaltung ──────────────────────────
                 Text(
                   getText(lang, 'data_management'),
                   style: TextStyle(
@@ -403,7 +389,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Info ─────────────────────────────────────
                 Text(
                   getText(lang, 'info'),
                   style: TextStyle(
@@ -775,7 +760,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
               final entry = Map<String, dynamic>.from(g);
 
-// Pfad-Felder remappen (bildPfade + kachelPfade)
 String remapDateiname(String p) {
   String fileName = p.trim();
   if (fileName.contains('/')) {
@@ -1029,7 +1013,7 @@ gueltige.add(entry);
                     }
                   }
                 } catch (e) {
-                  // ignorieren
+                  // ignore: empty_catches
                 }
                 await settings.loadSettings();
                 if (context.mounted) {

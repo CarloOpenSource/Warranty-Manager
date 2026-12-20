@@ -64,18 +64,15 @@ class EditScreen extends StatefulWidget {
 class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
   bool _isDark = true;
 
-  // ── Crop ──────────────────────────────────────────────────────────────────
   Rect _cropRect = Rect.zero;
   bool _isCropMode = false;
   _DragHandle? _activeHandle;
 
-  // ── Color & sharpness values ──────────────────────────────────────────────
   double _brightness = 1.0;
   double _contrast = 1.0;
   double _saturation = 1.0;
   double _sharpness = 1.0;
 
-  // Session start values — target for "Reset session"
   double _sessionInitialBrightness = 1.0;
   double _sessionInitialContrast = 1.0;
   double _sessionInitialSaturation = 1.0;
@@ -85,46 +82,37 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
   /// "Reset" restores to these, "Reset to original" goes all the way back.
   List<_TransformOp> _sessionInitialTransforms = [];
 
-  // ── State ─────────────────────────────────────────────────────────────────
   bool _isLoading = true;
   bool _isSaving = false;
   bool _hasChanges = false;
 
-  // ── Display buffer ────────────────────────────────────────────────────────
   Uint8List? _displayBytes;
   int _displayWidth = 0;
   int _displayHeight = 0;
 
-  // ── Working images ────────────────────────────────────────────────────────
   img.Image? _baseDisplayImage;
   img.Image? _lowResBaseImage;
   img.Image? _originalBackup;
   final List<_TransformOp> _transformHistory = [];
 
-  // ── Undo / Redo (this session only) ───────────────────────────────────────
   final List<_EditorSnapshot> _undoStack = [];
   final List<_EditorSnapshot> _redoStack = [];
   _EditorSnapshot? _sliderDragStartSnapshot;
 
-  // ── Layout cache ──────────────────────────────────────────────────────────
   double _renderScale = 1.0;
   double _imageOffsetX = 0.0;
   double _imageOffsetY = 0.0;
 
-  // ── Zoom ──────────────────────────────────────────────────────────────────
   late final TransformationController _zoomController;
   double _currentZoomScale = 1.0;
 
-  // ── Bottom sheet ──────────────────────────────────────────────────────────
   bool _sheetVisible = true;
 
-  // ── Debounce & timers ─────────────────────────────────────────────────────
   Timer? _debounceTimer;
   Timer? _highResTimer;
   int _renderGeneration = 0;
   bool _isSliderDragging = false;
 
-  // ── Constants ─────────────────────────────────────────────────────────────
   static const String _prefsPrefix = 'edit_settings_';
   static const String _pristinePrefsPrefix = 'edit_pristine_backup_';
   static const int _maxDisplayDimension = 1024;
@@ -186,10 +174,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     return res;
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // UNDO / REDO
-  // ─────────────────────────────────────────────────────────────────────────
-
   bool get _canUndo => _undoStack.isNotEmpty && !_isSaving;
   bool get _canRedo => _redoStack.isNotEmpty && !_isSaving;
 
@@ -235,7 +219,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     _highResTimer?.cancel();
     _renderGeneration++;
 
-    // Reconstruct base image from original + snapshot transforms
     img.Image base = img.Image.from(_originalBackup!);
     for (final op in snap.transforms) {
       if (op.rotation != null) {
@@ -285,10 +268,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
         a.sharpness == b.sharpness &&
         a.transforms.length == b.transforms.length;
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // ORIGINAL BACKUP (persistent across sessions)
-  // ─────────────────────────────────────────────────────────────────────────
 
   Future<File> _getOrCreatePristineBackupFile(File currentFile) async {
     try {
@@ -497,10 +476,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // RENDERING
-  // ─────────────────────────────────────────────────────────────────────────
-
   void _rebuildDisplayLowRes() {
     final src = _lowResBaseImage ?? _baseDisplayImage;
     if (src == null) return;
@@ -626,10 +601,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     });
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // SLIDER INTERACTIONS
-  // ─────────────────────────────────────────────────────────────────────────
-
   void _onSliderDragStart() {
     _isSliderDragging = true;
     _sliderDragStartSnapshot = _currentSnapshot();
@@ -673,10 +644,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     _scheduleDisplayUpdate();
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ROTATION
-  // ─────────────────────────────────────────────────────────────────────────
-
   void _applyRotation(int angleDeg) {
     if (_baseDisplayImage == null || _isSaving) return;
     _debounceTimer?.cancel();
@@ -700,10 +667,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
 
   void _rotateLeft() => _applyRotation(90);
   void _rotateRight() => _applyRotation(-90);
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // CROP
-  // ─────────────────────────────────────────────────────────────────────────
 
   void _enterCropMode() {
     _zoomController.value = Matrix4.identity();
@@ -774,10 +737,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     _rebuildDisplayHighResSync();
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ZOOM
-  // ─────────────────────────────────────────────────────────────────────────
-
   void _resetZoom() {
     _zoomController.value = Matrix4.identity();
     _currentZoomScale = 1.0;
@@ -789,10 +748,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     final t = ((_currentZoomScale - 1.0) / 0.35).clamp(0.0, 1.0);
     return _previewMargin * (1.0 - t);
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // RESET
-  // ─────────────────────────────────────────────────────────────────────────
 
   /// Resets all changes made in this session: sliders AND any crops/rotations
   /// applied during this session. Previous sessions' transforms are kept.
@@ -812,7 +767,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     _highResTimer?.cancel();
     _renderGeneration++;
 
-    // Rebuild base image from the persistent original + session-start transforms
     if (_originalBackup != null) {
       img.Image base = img.Image.from(_originalBackup!);
       for (final op in _sessionInitialTransforms) {
@@ -898,10 +852,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // SAVE
-  // ─────────────────────────────────────────────────────────────────────────
-
   Future<void> _saveAndExit() async {
     if (_baseDisplayImage == null || _isSaving) return;
     _debounceTimer?.cancel();
@@ -957,10 +907,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
       }
     }
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // CROP POINTER EVENTS
-  // ─────────────────────────────────────────────────────────────────────────
 
   void _onPanStart(PointerDownEvent d) {
     if (!_isCropMode) return;
@@ -1058,10 +1004,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     return Rect.fromLTRB(l, top, ri, b);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // BACK / DISCARD
-  // ─────────────────────────────────────────────────────────────────────────
-
   Future<bool> _onWillPop() async {
     if (!_hasChanges) return true;
     final r = await showDialog<bool>(
@@ -1083,10 +1025,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     );
     return r ?? false;
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // BUILD
-  // ─────────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -1211,7 +1149,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
                               }),
                       ),
 
-                    // ── Close button (top left) ──────────────────────────────
                     Positioned(
                       top: 0,
                       left: 0,
@@ -1240,7 +1177,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
                       ),
                     ),
 
-                    // ── Undo / Redo / Save (top right) ──────────────────────
                     Positioned(
                       top: 0,
                       right: 0,
@@ -1332,7 +1268,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
                       ),
                     ),
 
-                    // ── Crop toggle button (bottom center) ───────────────────
                     Positioned(
                       bottom: 12,
                       left: 0,
@@ -1398,10 +1333,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
       ),
     );
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // BOTTOM SHEET
-  // ─────────────────────────────────────────────────────────────────────────
 
   static const double _sheetCollapsedH = 24.0;
   double _sheetExpandedH = 190.0;
@@ -1606,10 +1537,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // WIDGET HELPERS
-  // ─────────────────────────────────────────────────────────────────────────
-
   Widget _sectionHeader(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
@@ -1742,10 +1669,6 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// IMAGE PROCESSING (top-level, Isolate-safe)
-// ─────────────────────────────────────────────────────────────────────────────
-
 img.Image _applyImageAdjustments(
   img.Image source, {
   required double brightness,
@@ -1811,10 +1734,6 @@ class _MeasureSizeState extends State<MeasureSize> {
     return widget.child;
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DATA CLASSES
-// ─────────────────────────────────────────────────────────────────────────────
 
 class _PreviewParams {
   final Uint8List baseImageBytes;
@@ -1950,10 +1869,6 @@ class _DragHandle {
   _DragHandle(this.type, this.pos);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CROP PAINTER
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _CropPainter extends CustomPainter {
   final Rect cropRect;
   final Size fullSize;
@@ -1987,7 +1902,6 @@ class _CropPainter extends CustomPainter {
             cropRect.height),
         dim);
 
-    // Crop border
     canvas.drawRect(
       cropRect,
       Paint()
@@ -2014,7 +1928,6 @@ class _CropPainter extends CustomPainter {
       );
     }
 
-    // Handle squares
     final fill = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;
@@ -2043,10 +1956,6 @@ class _CropPainter extends CustomPainter {
   bool shouldRepaint(_CropPainter o) =>
       o.cropRect != cropRect || o.fullSize != fullSize;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// FULLSCREEN IMAGE VIEWER
-// ─────────────────────────────────────────────────────────────────────────────
 
 class BildVollbildResult {
   const BildVollbildResult();

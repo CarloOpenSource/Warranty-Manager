@@ -23,7 +23,6 @@ class UpdateApkAsset {
   });
 }
 
-/// Eine gefundene neue Version.
 class UpdateInfo {
   final String version;
   final String tag;
@@ -56,7 +55,6 @@ class UpdateInfo {
       apkSize <= 0 ? '' : '${(apkSize / 1024 / 1024).toStringAsFixed(1)} MB';
 }
 
-/// Fehler beim Herunterladen einer Update-APK.
 enum ApkDownloadError {
   none,
   noCompatibleAsset,
@@ -66,7 +64,6 @@ enum ApkDownloadError {
   storage,
 }
 
-/// Ergebnis eines APK-Downloads.
 class ApkDownloadResult {
   final String? path;
   final ApkDownloadError error;
@@ -226,7 +223,6 @@ class UpdateService {
     return null;
   }
 
-  /// Enthält der Dateiname einen ABI-Hinweis?
   static bool _looksAbiSpecific(String name) {
     final lower = name.toLowerCase();
     for (final abi in ProcessAbi.values) {
@@ -377,7 +373,6 @@ class UpdateService {
         await sink.close();
       }
 
-      // Größe prüfen.
       if (info.apkSize > 0 && await file.length() != info.apkSize) {
         await _deleteQuietly(file);
         return const ApkDownloadResult.failure(

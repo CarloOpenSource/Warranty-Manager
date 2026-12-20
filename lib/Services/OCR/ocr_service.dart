@@ -23,7 +23,6 @@ class OcrService {
   OcrService._();
   static final OcrService instance = OcrService._();
 
-  // ── Daten aus assets/ocr/*.json (lazy, gecacht) ────────────────────────
   static List<Map<String, dynamic>>? _storesCache;
   static List<String>? _manufacturersCache;
 
@@ -38,13 +37,11 @@ class OcrService {
       _storesCache ??= <Map<String, dynamic>>[];
       _manufacturersCache ??= <String>[];
     }
-    // Erweiterte Listen nach dem Laden der Dateien
     await _extendDataLoaded();
   }
 
   /// Erweiterte Händler- und Hersteller-Listen nach Basis-Daten-Ladung.
   static Future<void> _extendDataLoaded() async {
-    // Zusätzliche häufige Händler hinzufügen
     final additionalStores = [
       {'name': 'Amazon', 'variants': ['amazon', 'amzn', 'amazon.de', 'amazon.co.uk']},
       {'name': 'MediaMarkt', 'variants': ['mediamarkt', 'media markt', 'media-markt', 'medlamarkt', 'mm']},
@@ -163,8 +160,6 @@ class OcrService {
       }
     }
 
-    // Erweiterte Hersteller-Liste
-    // Hersteller-Liste (kann bei Fehler empty sein)
     final additionalManufacturers = [
       'samsung', 'apple', 'sony', 'bosch', 'logitech', 'nintendo', 'dyson',
       'lg', 'panasonic', 'philips', 'siemens', 'whirlpool', 'miele', 'aeg',
@@ -201,7 +196,6 @@ class OcrService {
   static List<Map<String, dynamic>> get _stores => _storesCache ?? <Map<String, dynamic>>[];
   static List<String> get _manufacturers => _manufacturersCache ?? <String>[];
 
-  // ── PaddleOCR-Engine (lazy, gecacht) ──────────────────────────────────
   static PaddleOcrEngine? _engine;
   static String? _engineModel;
 
@@ -291,7 +285,6 @@ class OcrService {
     }
   }
 
-  /// Runs OCR on the given image path and returns the recognized text.
   Future<String> recognizeText(String imagePath,
       {bool cleanReceipt = true}) async {
     final debug = await OcrDebugSession.create();

@@ -36,7 +36,6 @@ class BildCropHelper {
       throw FileSystemException('Bild nicht decodierbar', quelle);
     }
 
-    // Koordinaten auf das Bild clampen.
     int x = crop.left.floor().clamp(0, original.width);
     int y = crop.top.floor().clamp(0, original.height);
     int w = crop.width.floor().clamp(1, original.width - x);

@@ -411,7 +411,6 @@ const Map<String, String> translationsEn = {
   'tile_preview_hint': 'Tap the star to mark a photo as preview on the home screen.',
   'tile_preview_max': 'Maximum 2 preview images selectable!',
 
-  // ── NEW: Separator & length warning ──
   'notif_sep_title': 'Separator',
   'notif_sep_desc': 'Inserted between the parts of the notification.',
   'notif_sep_dot': 'Dot',
@@ -420,7 +419,6 @@ const Map<String, String> translationsEn = {
   'notif_sep_custom_helper': 'Spaces are counted',
   'notif_too_long': 'Warning: The notification is very long ({count} characters). Android shows at most {max} characters, so it may not be displayed completely.',
 
-  // ── Image Editing (Crop) ──
   'edit_image': 'Edit Image',
   'crop': 'Crop',
   'brightness': 'Brightness',
@@ -456,7 +454,6 @@ const Map<String, String> translationsEn = {
   'load_error': 'Load error',
   'save_error': 'Save error',
 
-  // ── Offline OCR ──
   'ocr_use': 'Use offline OCR',
   'ocr_desc': 'Analyze text on photos locally (no internet)',
   'ocr_settings_title': 'OCR & spellcheck',
@@ -526,7 +523,6 @@ const Map<String, String> translationsEn = {
   'manufacturer_hint': 'e.g. Samsung, Apple...',
   'drag_to_analyze': 'Drag photo here to analyze',
 
-  // ── OCR models (separate download) ──
   'download': 'Download',
   'retry': 'Try again',
   'ocr_setup_title': 'Use offline OCR?',
@@ -580,7 +576,6 @@ const Map<String, String> translationsEn = {
   'update_ocr_installed_desc': 'Models installed – check updates individually',
   'update_ocr_none_installed': 'No OCR models installed',
 
-  // ── Device ABI / APK selection ──
   'build': 'Build',
   'abi_device': 'Your device',
   'abi_arm64': 'arm64-v8a (64-bit)',

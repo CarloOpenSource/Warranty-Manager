@@ -76,7 +76,6 @@ class OcrDebugSession {
     } catch (_) {}
   }
 
-  /// Loggt detaillierte OCR-Qualitätsinformationen für Diagnosezwecke.
   Future<void> logQualityMetrics({
     required double rawScore,
     required int lineCount,
@@ -92,7 +91,6 @@ class OcrDebugSession {
         'implausible=$implausibleTokenCount');
   }
 
-  /// Loggt erkannte Entitäten aus der Extraktion.
   Future<void> logExtractionResults({
     required String merchant,
     required String date,

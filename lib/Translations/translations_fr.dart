@@ -411,7 +411,6 @@ const Map<String, String> translationsFr = {
   'tile_preview_hint': 'Touchez l\'étoile pour marquer une photo comme aperçu sur l\'écran principal.',
   'tile_preview_max': 'Maximum 2 images d\'aperçu sélectionnables !',
 
-  // ── NOUVEAU : Séparateur et avertissement de longueur ──
   'notif_sep_title': 'Séparateur',
   'notif_sep_desc': 'Inséré entre les éléments de la notification.',
   'notif_sep_dot': 'Point',
@@ -420,7 +419,6 @@ const Map<String, String> translationsFr = {
   'notif_sep_custom_helper': 'Les espaces sont comptés',
   'notif_too_long': "Attention : la notification est très longue ({count} caractères). Android affiche au maximum {max} caractères, elle risque donc de ne pas s'afficher en entier.",
 
-  // ── Image Editing (Crop) ──
   'edit_image': 'Modifier l\'image',
   'crop': 'Découper',
   'brightness': 'Luminosité',
@@ -456,7 +454,6 @@ const Map<String, String> translationsFr = {
   'image_save_error': "Erreur d'enregistrement",
   'image_load_error': 'Erreur de chargement',
 
-  // ── Offline OCR ──
   'ocr_use': 'Utiliser l\'OCR hors ligne',
   'ocr_desc': 'Analyser le texte des photos localement (sans internet)',
   'ocr_settings_title': 'OCR et correction orthographique',
@@ -526,7 +523,6 @@ const Map<String, String> translationsFr = {
   'manufacturer_hint': 'ex. Samsung, Apple...',
   'drag_to_analyze': 'Glissez la photo ici pour analyser',
 
-  // ── Modèles OCR (téléchargement séparé) ──
   'download': 'Télécharger',
   'retry': 'Réessayer',
   'ocr_setup_title': 'Utiliser l’OCR hors ligne ?',
@@ -580,7 +576,6 @@ const Map<String, String> translationsFr = {
   'update_ocr_installed_desc': 'Modèles installés – vérifier les mises à jour individuellement',
   'update_ocr_none_installed': 'Aucun modèle OCR installé',
 
-  // ── ABI de l’appareil / sélection de l’APK ──
   'build': 'Build',
   'abi_device': 'Ton appareil',
   'abi_arm64': 'arm64-v8a (64-bit)',

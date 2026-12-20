@@ -54,24 +54,19 @@ class SettingsProvider with ChangeNotifier {
   bool _useAmPm = false;
   String _sortOrder = 'a_z';
 
-  // --- OFFLINE OCR ---
   bool _useOcr = true;
 
-  // --- WISCHGESTEN (SWIPE ACTIONS) ---
   bool _useSwipeActions = false;
   String _swipeRightAction = 'edit';
   String _swipeLeftAction = 'delete';
 
-  // --- KALENDER-EINSTELLUNGEN ---
   bool _autoAddToCalendar = false;
   bool _autoUpdateCalendar = false;
   String _preferredCalendarApp = 'system';
   int _defaultReminderMinutes = 1440;
 
-  // >>> NEU: Notification-Template (Bausteine für den Body)
   List<Map<String, String>> _notifTemplate = [];
 
-  // --- DESIGN-VARIABLEN ---
   Color? _primaryColor;
   Color? _tileColor;
   Color? _textColor;
@@ -91,7 +86,6 @@ class SettingsProvider with ChangeNotifier {
   String _buttonAlignment = 'center';
   String _fontFamily = 'default';
 
-  // --- AKZENT- UND BUTTONFARBE ---
   static const int maxSavedColors = 5;
   Color? _accentColor;
   Color? _accentButtonColor;
@@ -105,7 +99,6 @@ class SettingsProvider with ChangeNotifier {
   ];
   bool _colorPickerUnlocked = false;
 
-  // --- GETTER ---
   ThemeMode get themeMode => _themeMode;
   String get languageCode => _languageCode;
   String get currencySymbol => _currencySymbol;
@@ -119,13 +112,11 @@ class SettingsProvider with ChangeNotifier {
   String get swipeRightAction => _swipeRightAction;
   String get swipeLeftAction => _swipeLeftAction;
 
-  // --- KALENDER GETTER ---
   bool get autoAddToCalendar => _autoAddToCalendar;
   bool get autoUpdateCalendar => _autoUpdateCalendar;
   String get preferredCalendarApp => _preferredCalendarApp;
   int get defaultReminderMinutes => _defaultReminderMinutes;
 
-  // >>> NEU: Getter für Notification-Template
   List<Map<String, String>> get notifTemplate =>
       List.unmodifiable(_notifTemplate);
 
@@ -321,13 +312,11 @@ class SettingsProvider with ChangeNotifier {
     _swipeRightAction = prefs.getString('swipe_right_action') ?? 'edit';
     _swipeLeftAction = prefs.getString('swipe_left_action') ?? 'delete';
 
-    // --- KALENDER ---
     _autoAddToCalendar = prefs.getBool('auto_add_to_calendar') ?? false;
     _autoUpdateCalendar = prefs.getBool('auto_update_calendar') ?? false;
     _preferredCalendarApp = prefs.getString('preferred_calendar_app') ?? 'system';
     _defaultReminderMinutes = prefs.getInt('default_reminder_minutes') ?? 1440;
 
-    // >>> NEU: Notification-Template laden
     _notifTemplate = [];
     try {
       final raw = prefs.getString('notif_template');
@@ -409,7 +398,6 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // --- KALENDER SETTER ---
   Future<void> setAutoAddToCalendar(bool value) async {
     _autoAddToCalendar = value;
     if (!value) _autoUpdateCalendar = false;
@@ -440,7 +428,6 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setInt('default_reminder_minutes', minutes);
   }
 
-  // >>> NEU: Notification-Template Setter
   Future<void> setNotifTemplate(List<Map<String, String>> template) async {
     _notifTemplate = List.from(template);
     notifyListeners();
@@ -452,7 +439,6 @@ class SettingsProvider with ChangeNotifier {
     }
   }
 
-  // --- SETTER FÜR WISCHGESTEN ---
   Future<void> setUseSwipeActions(bool value) async {
     _useSwipeActions = value;
     notifyListeners();
@@ -474,7 +460,6 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setString('swipe_left_action', action);
   }
 
-  // --- FARBVERWALTUNG & SETTER ---
   Future<void> setAccentColor(Color? color) async {
     _accentColor = color;
     notifyListeners();
@@ -905,11 +890,9 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('use_ocr', value);
   }
 
-  // --- OCR-RECHTSCHREIBPRÜFUNG ---
   bool _spellcheckEnabled = true;
   List<String> _spellcheckLanguages = <String>[];
 
-  // --- OCR-ERKENNUNGSMODELL ---
   // 'latin' (Standard) oder 'multilingual' (bisheriges Modell).
   String _ocrModel = 'multilingual';
 
@@ -925,7 +908,6 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('document_mode_enabled', value);
   }
 
-  // --- OCR-EINRICHTUNG / ANALYSE-ARTEN ---
   bool _ocrSetupDone = false;
   bool _receiptAnalysisEnabled = true;
   bool _documentAnalysisEnabled = true;
@@ -965,7 +947,6 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setString('update_scope', scope);
   }
 
-  // --- UPDATES ---
   // 'off' | 'browser' (nur Releases-Seite öffnen) | 'auto' (In-App installieren)
   String _updateCheckMode = 'auto';
   // 'stable' | 'beta'

@@ -55,7 +55,6 @@ class EntityExtractorRegex {
     this.manufacturers = const [],
   });
 
-  // ── Muster ────────────────────────────────────────────────────────────
 
   static final RegExp _dateDmy = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
   static final RegExp _dateIso = RegExp(r'(\d{4})-(\d{1,2})-(\d{1,2})');
@@ -95,7 +94,6 @@ class EntityExtractorRegex {
     '7': 't',
     '8': 'b',
     '9': 'g',
-    // Zusätzliche häufige OCR-Verwechslungen
     '|': 'i',
     'I': 'l',
     '}': 'c',
@@ -136,7 +134,6 @@ class EntityExtractorRegex {
     'sum total', 'total sum', 'overall total',
   ];
 
-  // ── Normalisierung ────────────────────────────────────────────────────
 
   /// Kleinschreibung, Akzente/Umlaute gefaltet, Whitespace vereinheitlicht.
   /// Nur für Vergleiche gedacht, nie für die Anzeige.
@@ -231,7 +228,6 @@ class EntityExtractorRegex {
     return s;
   }
 
-  // ── Gesamtanalyse ────────────────────────────────────────────────────
 
   ReceiptExtraction extract(String text, {bool documentMode = false}) {
     if (text.trim().isEmpty) return const ReceiptExtraction();
@@ -283,7 +279,6 @@ class EntityExtractorRegex {
     );
   }
 
-  // ── Händler ──────────────────────────────────────────────────────────
 
   String? extractMerchant(String text, {bool documentMode = false}) {
     final lines = text
@@ -437,7 +432,6 @@ class EntityExtractorRegex {
     return v;
   }
 
-  // ── Datum ────────────────────────────────────────────────────────────
 
   /// Toleranter Schlüsselwort-Treffer: erkennt auch OCR-fehlerhafte
   /// Schreibweisen wie „PRES" → „preis" oder „TOTAI" → „total".
@@ -609,7 +603,6 @@ class EntityExtractorRegex {
     return '$dd.$mm.$yy';
   }
 
-  // ── Betrag / Summe ───────────────────────────────────────────────────
 
   String? extractAmount(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
@@ -700,7 +693,6 @@ class EntityExtractorRegex {
     return bestStr;
   }
 
-  // ── Hersteller ──────────────────────────────────────────────────────
 
   String? extractManufacturer(String text) {
     final normalizedText = _normalizeOcr(text);
@@ -732,7 +724,6 @@ class EntityExtractorRegex {
     return null;
   }
 
-  // ── Produkte ────────────────────────────────────────────────────────
 
   List<ProductCandidate> extractProducts(String text) {
     final lines = text
@@ -742,7 +733,6 @@ class EntityExtractorRegex {
         .toList();
     if (lines.isEmpty) return const [];
 
-    // ── Zonen: Kopf → Artikel → Fuß (Summe/Zahlung/Barcode) ────────────
     final zones = _computeZones(lines);
     final itemStart = zones.itemStart;
     final zoneEnd = zones.zoneEnd;
@@ -1214,7 +1204,6 @@ class EntityExtractorRegex {
     return true;
   }
 
-  // ── Garantiedauer ───────────────────────────────────────────────────
 
   /// Erkennt „2 Jahre Garantie", „24 Monate", „2 years warranty",
   /// „garantie 2 ans", „garantía 2 años" → Monate. Nur bei eindeutigem
@@ -1242,7 +1231,6 @@ class EntityExtractorRegex {
     return null;
   }
 
-  // ── Seriennummer / Modell ──────────────────────────────────────────
 
   String? extractSerial(String text) {
     final patterns = [
@@ -1261,7 +1249,6 @@ class EntityExtractorRegex {
     return null;
   }
 
-  // ── Wort-Vergleich ─────────────────────────────────────────────────
 
   static bool _containsWord(String haystack, String needle) {
     final pattern = RegExp(

@@ -64,7 +64,6 @@ class _DetailScreenState extends State<DetailScreen> {
         builder: (ctx) => BildVollbildScreen(
           bildPfad: bildPfad,
           onImageEdited: () {
-            // Cache evictieren für alle Thumbnails dieses Bildes
             _incrementImageVersion(bildPfad);
           },
         ),

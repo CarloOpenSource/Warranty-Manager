@@ -57,7 +57,6 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
       _loading = false;
     });
 
-    // Auto-Selektion: Nur wenn kein gültiger Anbieter gespeichert ist
     if (!_didAutoSelect && mounted) {
       _didAutoSelect = true;
       final settings = context.read<SettingsProvider>();
@@ -65,12 +64,9 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
       final currentIsIcs = current == 'ics';
       final currentValid = providers.any((p) => p.id == current);
 
-      // Wenn kein gültiger Provider gespeichert ist (und nicht ICS),
-      // automatisch den ersten verfügbaren nehmen
       if (!currentValid && !currentIsIcs && providers.isNotEmpty) {
         await settings.setPreferredCalendarApp(providers.first.id);
       }
-      // Wenn kein Provider vorhanden und kein ICS gesetzt → auf ICS setzen
       else if (!currentValid && !currentIsIcs && providers.isEmpty) {
         await settings.setPreferredCalendarApp('ics');
         await settings.setAutoAddToCalendar(false);
@@ -484,19 +480,15 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
     );
   }
 
-  // ────────────────────────────────────────────────────────────
-  //  Provider-Picker
   //  FIX: ICS-Option immer sichtbar (nicht nur wenn providers.isEmpty
   //       oder selected == 'ics'). Jeder Nutzer soll immer alle
   //       Optionen sehen können.
-  // ────────────────────────────────────────────────────────────
   void _showProviderPicker(SettingsProvider settings, String lang) {
     showDialog<void>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(getText(lang, 'preferred_calendar_app')),
         children: [
-          // ── Erkannte Kalender-Apps ────────────────────────────────────────
           if (_providers.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -526,7 +518,6 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
                 ),
               ),
 
-          // ── ICS-Option: immer sichtbar ────────────────────────────────────
           const Divider(),
           SimpleDialogOption(
             onPressed: () => _confirmIcs(ctx, settings, lang),
@@ -670,9 +661,6 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
     );
   }
 
-  // ────────────────────────────────────────────────────────────
-  //  ICS-Download (Teilen / Speichern)
-  // ────────────────────────────────────────────────────────────
   Future<void> _downloadAllIcs(SettingsProvider settings, String lang) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('gerate_liste');
@@ -772,9 +760,6 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
     }
   }
 
-  // ────────────────────────────────────────────────────────────
-  //  Alle Einträge synchronisieren
-  // ────────────────────────────────────────────────────────────
   Future<void> _syncAllEntries(SettingsProvider settings, String lang) async {
     setState(() => _busy = true);
 

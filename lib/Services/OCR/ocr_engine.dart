@@ -152,7 +152,6 @@ double scoreOcrText(String text, List<OcrLine> lines) {
   if (lower.contains('€') || lower.contains('chf') || lower.contains('eur')) {
     signals++;
   }
-  // Erweiterte Signal-Erkennung
   if (RegExp(r'[0-9]{1,3}(?:[.,][0-9]{2,3})?').hasMatch(trimmed)) signals++;
   if (RegExp(r'(name|produkt|produktname|bezeichnung|description)').hasMatch(trimmed)) signals++;
   if (RegExp(r'(garantie|garant|warranty|garantía)').hasMatch(lower)) signals++;

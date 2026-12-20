@@ -6,7 +6,6 @@ open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;
 
-# Find the duplicate stack start (second "children: [" after the first replacement)
 my $start = -1;
 my $count = 0;
 for my $i (0..$#lines) {
@@ -20,13 +19,11 @@ for my $i (0..$#lines) {
 }
 die "second children not found" if $start < 0;
 
-# Find matching closing braces (need to find the end of the second stack)
 my $end = -1;
 my $brace_count = 0;
 for my $i ($start..$#lines) {
     $brace_count += ($lines[$i] =~ tr/{/{/);
     $brace_count -= ($lines[$i] =~ tr/}/}/);
-    # Look for closing "}," or "}," pattern after the stack content
     if ($brace_count == 0 && $lines[$i] =~ m{^\s+\},\s*$}) {
         $end = $i;
         last;
@@ -35,7 +32,6 @@ for my $i ($start..$#lines) {
 die "end not found" if $end < 0;
 print "duplicate start=$start end=$end\n";
 
-# Remove the duplicate
 splice(@lines, $start, $end - $start + 1, ());
 
 open(my $out, ">:encoding(UTF-8)", $path) or die $!;

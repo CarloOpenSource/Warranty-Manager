@@ -27,7 +27,6 @@ class GestureSettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: GroupedCard(
                   items: [
-                    // Wischgesten Ein/Aus
                     GroupedCardItem.switchTile(
                       switchSecondary: Icon(
                         Icons.swipe,
@@ -42,7 +41,6 @@ class GestureSettingsScreen extends StatelessWidget {
                       dividerAbove: false,
                     ),
 
-                    // Rechte Wischgeste (nur wenn aktiviert)
                     if (settings.useSwipeActions)
                       GroupedCardItem(
                         leading: const Icon(
@@ -85,7 +83,6 @@ class GestureSettingsScreen extends StatelessWidget {
                         ),
                       ),
 
-                    // Linke Wischgeste (nur wenn aktiviert)
                     if (settings.useSwipeActions)
                       GroupedCardItem(
                         leading: const Icon(

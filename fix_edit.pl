@@ -6,7 +6,6 @@ open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;
 
-# Find _loadImage method start
 my $start = -1;
 for my $i (0..$#lines) {
     if ($lines[$i] =~ m{^\s+Future<void> _loadImage\(\) async \{}) {
@@ -16,7 +15,6 @@ for my $i (0..$#lines) {
 }
 die "start not found" if $start < 0;
 
-# Find matching closing brace (first line that is exactly "  }" after start)
 my $end = -1;
 for my $i ($start+1..$#lines) {
     if ($lines[$i] =~ m{^  \}\s*$}) {

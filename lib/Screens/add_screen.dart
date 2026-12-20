@@ -808,7 +808,6 @@ class _AddScreenState extends State<AddScreen> {
           }
           correctedText = correctedLines.join('\n');
           spellcheckSegments = segments;
-          // Alle Korrekturen in den Debug-Export schreiben (Original → neu).
           await OcrService.logSpellcheckCorrections(segments);
           _ocrLog(
               'Spellcheck: ${rawText == correctedText ? "keine Änderung" : "Text korrigiert"} '
@@ -840,7 +839,6 @@ class _AddScreenState extends State<AddScreen> {
 
       final parsed = await OcrService.parseFields(correctedText,
           languageCode: lang, documentMode: dokument);
-      // Layout-Treffer als Name nutzen, wenn der Text-Parser keinen hat.
       if ((parsed['name'] ?? '').isEmpty &&
           (mergedCandidates.first['name'] ?? '').isNotEmpty) {
         parsed['name'] = mergedCandidates.first['name']!;
@@ -925,7 +923,6 @@ class _AddScreenState extends State<AddScreen> {
       // Sicherheitsnetz: Overlay immer schließen (idempotent).
       _schliesseLadeOverlay();
       if (checkDialog && !dialogOpened && !hadError) {
-        // Overlay ist geschlossen, aber der Review-Dialog wurde nie geöffnet.
         _ocrLog('Sicherheitsnetz: Dialog nicht geöffnet -> Fehlermeldung');
         showGlobalSnackBar(getText(lang, 'ocr_failed'));
       }
@@ -1096,7 +1093,6 @@ class _AddScreenState extends State<AddScreen> {
                               constraints: const BoxConstraints(maxHeight: 160),
                               child: SingleChildScrollView(
                                 child: segments != null
-                                    // Korrigierte Wörter gelb markiert.
                                     ? Text.rich(
                                         TextSpan(
                                           style: const TextStyle(
@@ -1131,7 +1127,6 @@ class _AddScreenState extends State<AddScreen> {
                             ),
                           ],
                         ),
-                      // Unkorrigierter OCR-Rohtext (nur wenn korrigiert wurde).
                       if (segments != null &&
                           segments.any((s) => s.corrected) &&
                           rawText.trim().isNotEmpty)
@@ -1154,7 +1149,6 @@ class _AddScreenState extends State<AddScreen> {
                             ),
                           ],
                         ),
-                      // Nur Debug: Zwischenbilder/Rohtext/Score als Diagnose teilen.
                       if (kDebugMode && OcrService.lastDebugDir != null)
                         Align(
                           alignment: Alignment.centerLeft,
@@ -1219,7 +1213,6 @@ class _AddScreenState extends State<AddScreen> {
         builder: (ctx) => BildVollbildScreen(
           bildPfad: bildPfad,
           onImageEdited: () {
-            // Cache evictieren für alle Thumbnails dieses Bildes
             _incrementImageVersion(bildPfad);
           },
         ),
@@ -1362,7 +1355,6 @@ class _AddScreenState extends State<AddScreen> {
     final showReceipt = settings.receiptAnalysisEnabled;
     final showDocument = settings.documentAnalysisEnabled;
     if (!showReceipt && !showDocument) {
-      // Beide Analyse-Arten aus: kein Analyse-Bereich im Add-Screen.
       return const SizedBox.shrink();
     }
     final hint = getText(lang, 'analysis_drop_hint');
@@ -2542,8 +2534,6 @@ class _AddScreenState extends State<AddScreen> {
                             ),
                           ],
                           const SizedBox(height: 8),
-                          // Analyse-Bereiche: geteilt (Dokument/Beleg) sobald
-                          // OCR und Dokument-Modus aktiv sind, sonst wie bisher.
                           if (!kIsWeb && OcrModelManager.supportsOcr && settings.useOcr && settings.documentModeEnabled)
                             _buildAnalysisAreas(settings)
                           else if (!kIsWeb && OcrModelManager.supportsOcr && settings.useOcr)

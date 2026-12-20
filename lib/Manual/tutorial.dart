@@ -9,7 +9,6 @@ import 'package:garantiemanager/Services/Helpers/smooth_animations.dart';
 
 class TutorialHelper {
 
-  // ── Einheitliche Overlay-Animation für alle Tutorial-Schritte ──
   static const Duration _fokusDauer = Duration(milliseconds: 600);
   static const Duration _loesDauer = Duration(milliseconds: 600);
 
@@ -983,7 +982,6 @@ class TutorialHelper {
         tabController.animateTo(step.tabIndex!);
       }
 
-      // Warten, bis das Ziel-Widget gelayoutet ist
       await _warteAufZiel(step.key);
       if (!context.mounted || !isTutorialActive) return;
 
@@ -1213,11 +1211,9 @@ class TutorialHelper {
   }
 }
 
-// ────────────────────────────────────────────────────────────────────────
 // Datenstruktur für einen einzelnen Expiry-Tutorial-Schritt.
 // Liegt am Ende der Datei, damit die Klasse nicht mit den statischen
 // Methoden von TutorialHelper kollidiert.
-// ────────────────────────────────────────────────────────────────────────
 class _ExpiryTutorialStep {
   final String identify;
   final GlobalKey key;

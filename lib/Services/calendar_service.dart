@@ -83,7 +83,7 @@ class CalendarService {
             .toList();
         if (calendars.isNotEmpty) return calendars;
       } catch (e) {
-        //
+        // ignore: empty_catches
       }
       if (attempt < 3) {
         await Future.delayed(Duration(milliseconds: 250 * attempt));
@@ -255,7 +255,7 @@ class CalendarService {
       }
 
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
     return providers;
   }
@@ -288,7 +288,7 @@ class CalendarService {
         ordered.addAll(calendars);
       }
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
     return ordered;
   }
@@ -329,11 +329,11 @@ class CalendarService {
             return CreatedEvent(res!.data!, calendar.id!);
           }
         } catch (e) {
-          //
+          // ignore: empty_catches
         }
       }
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
     return null;
   }
@@ -422,11 +422,11 @@ class CalendarService {
             return CreatedEvent(res!.data!, cal.id!);
           }
         } catch (e) {
-          //
+          // ignore: empty_catches
         }
       }
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
     return null;
   }
@@ -473,16 +473,15 @@ class CalendarService {
             return true;
           }
         } catch (e) {
-          //
+          // ignore: empty_catches
         }
       }
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
     return false;
   }
 
-  // ── ICS-Methoden (unverändert) ─────────────────────────────────
   String buildIcsContent({
     required String title,
     required String description,

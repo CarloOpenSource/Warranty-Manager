@@ -27,7 +27,6 @@ class ReceiptCleanup {
       // EXIF-Orientierung anwenden (die native OCR wertet sie nicht aus).
       decoded = img.bakeOrientation(decoded);
 
-      // Arbeitskopie auf max. 2000 px lange Seite begrenzen.
       final longSide = math.max(decoded.width, decoded.height);
       img.Image work = decoded;
       if (longSide > 2000) {

@@ -82,7 +82,6 @@ class NotificationService {
       await androidPlugin.createNotificationChannel(channel);
     }
 
-    // Prüfen, ob App per Notification-Tap gestartet wurde
     try {
       final launch =
           await _notificationsPlugin.getNotificationAppLaunchDetails();
@@ -308,7 +307,7 @@ class NotificationService {
         payload: id.toString(),
       );
     } catch (e) {
-      //
+      // ignore: empty_catches
     }
   }
 }

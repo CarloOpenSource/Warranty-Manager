@@ -76,9 +76,7 @@ class GroupedCard extends StatelessWidget {
   }
 }
 
-/// Beschreibt einen einzelnen Eintrag in einer [GroupedCard].
 class GroupedCardItem {
-  // ── Standard ListTile ────────────────────────────────────────────────
   final Widget? leading;
   final Widget? title;
   final Widget? subtitle;
@@ -86,7 +84,6 @@ class GroupedCardItem {
   final VoidCallback? onTap;
   final bool dividerAbove;
 
-  // ── Switch-Variante ──────────────────────────────────────────────────
   final bool isSwitchTile;
   final bool? switchValue;
   final ValueChanged<bool>? onSwitchChanged;

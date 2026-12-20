@@ -21,7 +21,6 @@ class NotificationTemplateHelper {
   // typeScreenshot wurde entfernt – kein "Screenshot-Hinweis" mehr.
   static const String typeCustom = 'custom';
 
-  // ── Format-Optionen (nur für daysLeft + duration) ──
   static const String formatAuto = 'auto';
   static const String formatDays = 'days';
   static const String formatWeeks = 'weeks';
@@ -52,12 +51,10 @@ class NotificationTemplateHelper {
   /// Maximale Anzahl eigener Textbausteine (typeCustom) pro Vorlage.
   static const int maxCustomParts = 5;
 
-  /// Zählt, wie viele eigene Textbausteine in der Vorlage vorhanden sind.
   static int countCustomParts(List<Map<String, String>> parts) {
     return parts.where((p) => p['type'] == typeCustom).length;
   }
 
-  // ── Trennzeichen zwischen den Bausteinen ──
   static const String separatorDot = 'dot';
   static const String separatorComma = 'comma';
   static const String separatorCustom = 'custom';
@@ -107,8 +104,6 @@ class NotificationTemplateHelper {
     typeRemarks,
     typeCustom,
   ];
-
-  // ── Optionen pro Baustein-Typ ──
 
   /// Ob der Baustein überhaupt irgendeine Einstellung zum Anpassen bietet.
   /// Wenn false → der Baustein kann nur gelöscht und sortiert werden,
@@ -373,7 +368,6 @@ class NotificationTemplateHelper {
         : text;
   }
 
-  /// Rendert einen einzelnen Baustein in Text.
   static String renderPart({
     required String langCode,
     required Map<String, String> part,
