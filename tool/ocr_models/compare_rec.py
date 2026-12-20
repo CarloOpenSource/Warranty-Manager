@@ -14,8 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = r"C:\CarloDaten\Eigene_APPS\garantiemanager"
 FONT = os.path.join(ROOT, "assets", "fonts", "NotoSans-Regular.ttf")
-OLD_ONNX = os.path.join(ROOT, "assets", "paddle", "rec.onnx")
-OLD_DICT = os.path.join(ROOT, "assets", "paddle", "ppocr_keys_v5_utf8.txt")
+OLD_ONNX = os.path.join(ROOT, "tool", "ocr_models", "models", "rec.onnx")
+OLD_DICT = os.path.join(ROOT, "tool", "ocr_models", "models", "ppocr_keys_v5_utf8.txt")
 LATIN_ONNX = os.path.join(
     ROOT, "tool", "ocr_models", ".cache", "latin_PP-OCRv5_mobile_rec", "latin_rec.onnx")
 LATIN_DICT = os.path.join(

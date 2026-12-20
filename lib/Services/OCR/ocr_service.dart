@@ -13,6 +13,7 @@ import 'entity_extractor_regex.dart';
 import 'layout_product_extractor.dart';
 import 'ocr_debug.dart';
 import 'ocr_engine.dart';
+import 'ocr_model_manager.dart';
 import 'ocr_spellchecker.dart';
 import 'receipt_cleanup.dart';
 
@@ -207,32 +208,8 @@ class OcrService {
   /// Gewähltes Erkennungsmodell: 'latin' (Standard) oder 'multilingual'.
   static String ocrModel = 'latin';
 
-  static const List<String> _paddleAssets = [
-    'det.onnx',
-    'rec.onnx',
-    'ppocr_keys_v5_utf8.txt',
-    'latin_rec.onnx',
-    'latin_ppocr_keys_utf8.txt',
-  ];
-
-  Future<String> _ensurePaddleModels() async {
-    final appDir = await getApplicationDocumentsDirectory();
-    final modelDir = Directory(path.join(appDir.path, 'paddle'));
-    if (!await modelDir.exists()) {
-      await modelDir.create(recursive: true);
-    }
-    for (final name in _paddleAssets) {
-      final target = File(path.join(modelDir.path, name));
-      final data = await rootBundle.load('assets/paddle/$name');
-      if (!await target.exists() ||
-          await target.length() != data.lengthInBytes) {
-        final bytes = data.buffer.asUint8List(
-            data.offsetInBytes, data.lengthInBytes);
-        await target.writeAsBytes(bytes, flush: true);
-      }
-    }
-    return modelDir.path;
-  }
+  /// Prüft, ob ein Basismodell installiert ist (für UI-Entscheidungen).
+  static Future<bool> hasModels() => OcrModelManager.hasBaseModels();
 
   Future<OcrEngine> _ensureEngine() async {
     if (_engine != null && _engineModel == ocrModel) return _engine!;
@@ -243,16 +220,38 @@ class OcrService {
       } catch (_) {}
       _engine = null;
     }
-    final dir = await _ensurePaddleModels();
-    final isLatin = ocrModel == 'latin';
+
+    final detPath = await OcrModelManager.requireFile('det.onnx');
+
+    // Gewähltes Modell; fehlt es, auf das andere installierte zurückfallen.
+    var model = ocrModel;
+    String? recPath;
+    String? dictPath;
+    if (model == 'latin') {
+      recPath = await OcrModelManager.filePath('latin_rec.onnx');
+      dictPath = await OcrModelManager.filePath('latin_ppocr_keys_utf8.txt');
+    }
+    if (recPath == null || dictPath == null) {
+      recPath = await OcrModelManager.filePath('rec.onnx');
+      dictPath = await OcrModelManager.filePath('ppocr_keys_v5_utf8.txt');
+      if (recPath != null && dictPath != null) model = 'multilingual';
+    }
+    if (recPath == null || dictPath == null) {
+      recPath = await OcrModelManager.filePath('latin_rec.onnx');
+      dictPath = await OcrModelManager.filePath('latin_ppocr_keys_utf8.txt');
+      if (recPath != null && dictPath != null) model = 'latin';
+    }
+    if (recPath == null || dictPath == null) {
+      throw const OcrModelMissingException('rec.onnx / latin_rec.onnx');
+    }
+
     final engine = PaddleOcrEngine(
-      detPath: path.join(dir, 'det.onnx'),
-      recPath: path.join(dir, isLatin ? 'latin_rec.onnx' : 'rec.onnx'),
-      dictPath: path.join(
-          dir, isLatin ? 'latin_ppocr_keys_utf8.txt' : 'ppocr_keys_v5_utf8.txt'),
+      detPath: detPath,
+      recPath: recPath,
+      dictPath: dictPath,
     );
     _engine = engine;
-    _engineModel = ocrModel;
+    _engineModel = model;
     return engine;
   }
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'Helpers/abi_helper.dart';
 import 'Helpers/connectivity_helper.dart';
 
 /// Eine gefundene neue Version.
@@ -74,11 +75,26 @@ class UpdateService {
       }
 
       String? apkUrl;
+      final apkAssets = <String, String>{};
       for (final asset in (release['assets'] as List? ?? const [])) {
         final name = (asset['name'] ?? '').toString();
-        if (name.endsWith('.apk')) {
-          apkUrl = asset['browser_download_url']?.toString();
-          break;
+        final url = asset['browser_download_url']?.toString();
+        if (name.endsWith('.apk') && url != null) {
+          apkAssets[name.toLowerCase()] = url;
+          apkUrl ??= url;
+        }
+      }
+      // Pro ABI veröffentlichte APKs: passendes Asset bevorzugen, damit auf
+      // armeabi-v7a/x86_64 nicht versehentlich die arm64-APK geladen wird.
+      if (apkAssets.length > 1) {
+        final abi = _currentAbiKeyword();
+        if (abi != null) {
+          for (final entry in apkAssets.entries) {
+            if (entry.key.contains(abi)) {
+              apkUrl = entry.value;
+              break;
+            }
+          }
         }
       }
 
@@ -99,6 +115,12 @@ class UpdateService {
     } finally {
       client.close();
     }
+  }
+
+  /// Vergleichs-String für ABI-spezifische APK-Namen (z. B. „arm64").
+  static String? _currentAbiKeyword() {
+    if (kIsWeb) return null;
+    return currentAbiKeyword;
   }
 
   /// Vergleicht z. B. „v1.5.0" mit „1.4.0" (Suffixe wie -beta zählen nicht

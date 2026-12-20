@@ -309,6 +309,11 @@ class SettingsProvider with ChangeNotifier {
         prefs.getStringList('spellcheck_languages') ?? <String>[];
     _ocrModel = prefs.getString('ocr_model') ?? 'multilingual';
     _documentModeEnabled = prefs.getBool('document_mode_enabled') ?? false;
+    _ocrSetupDone = prefs.getBool('ocr_setup_done') ?? false;
+    _receiptAnalysisEnabled = prefs.getBool('receipt_analysis_enabled') ?? true;
+    _documentAnalysisEnabled =
+        prefs.getBool('document_analysis_enabled') ?? true;
+    _updateScope = prefs.getString('update_scope') ?? 'all';
     _updateCheckMode = prefs.getString('update_check_mode') ?? 'auto';
     _updateChannel = prefs.getString('update_channel') ?? 'stable';
 
@@ -920,6 +925,46 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('document_mode_enabled', value);
   }
 
+  // --- OCR-EINRICHTUNG / ANALYSE-ARTEN ---
+  bool _ocrSetupDone = false;
+  bool _receiptAnalysisEnabled = true;
+  bool _documentAnalysisEnabled = true;
+  // 'app' (nur Basis-App) | 'ocr' (nur Modelle) | 'all'
+  String _updateScope = 'all';
+
+  bool get ocrSetupDone => _ocrSetupDone;
+  bool get receiptAnalysisEnabled => _receiptAnalysisEnabled;
+  bool get documentAnalysisEnabled => _documentAnalysisEnabled;
+  String get updateScope => _updateScope;
+
+  Future<void> setOcrSetupDone(bool value) async {
+    _ocrSetupDone = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ocr_setup_done', value);
+  }
+
+  Future<void> setReceiptAnalysisEnabled(bool value) async {
+    _receiptAnalysisEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('receipt_analysis_enabled', value);
+  }
+
+  Future<void> setDocumentAnalysisEnabled(bool value) async {
+    _documentAnalysisEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('document_analysis_enabled', value);
+  }
+
+  Future<void> setUpdateScope(String scope) async {
+    _updateScope = scope;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('update_scope', scope);
+  }
+
   // --- UPDATES ---
   // 'off' | 'browser' (nur Releases-Seite öffnen) | 'auto' (In-App installieren)
   String _updateCheckMode = 'auto';
@@ -1001,6 +1046,10 @@ class SettingsProvider with ChangeNotifier {
     _spellcheckLanguages = <String>[];
     _ocrModel = 'multilingual';
     _documentModeEnabled = false;
+    _ocrSetupDone = false;
+    _receiptAnalysisEnabled = true;
+    _documentAnalysisEnabled = true;
+    _updateScope = 'all';
     _updateCheckMode = 'auto';
     _updateChannel = 'stable';
     _useSwipeActions = false;

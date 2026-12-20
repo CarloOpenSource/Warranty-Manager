@@ -110,7 +110,7 @@ class GroupedCardItem {
     required this.title,
     this.subtitle,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required ValueChanged<bool>? onChanged,
     this.dividerAbove = true,
   })  : isSwitchTile = true,
         switchValue = value,

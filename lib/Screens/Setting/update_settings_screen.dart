@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../Services/Helpers/grouped_card.dart';
 import '../../Services/Helpers/app_version.dart';
+import '../../Services/OCR/ocr_model_manager.dart';
 import '../../Services/settings_provider.dart';
 import '../../Services/update_service.dart';
+import 'ocr_model_setup.dart';
 
 /// Update-Einstellungen: Prüf-Modus, Kanal (stabil/Beta) und Installation.
 class UpdateSettingsScreen extends StatefulWidget {
@@ -21,12 +23,14 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   String _currentVersion = '';
   bool _checking = false;
   bool _downloading = false;
+  bool _ocrInstalled = false;
   double _progress = 0;
 
   @override
   void initState() {
     super.initState();
     _loadVersion();
+    _loadOcrState();
   }
 
   Future<void> _loadVersion() async {
@@ -34,6 +38,11 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
       final info = await PackageInfo.fromPlatform();
       if (mounted) setState(() => _currentVersion = displayVersion(info));
     } catch (_) {}
+  }
+
+  Future<void> _loadOcrState() async {
+    final installed = await OcrModelManager.hasBaseModels();
+    if (mounted) setState(() => _ocrInstalled = installed);
   }
 
   void _showMessage(String text) {
@@ -117,11 +126,68 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
   }
 
+  /// Prüft das OCR-Manifest und lädt Updates für installierte Pakete.
+  Future<void> _updateOcrModels(SettingsProvider settings) async {
+    final lang = settings.languageCode;
+    final manifest = await OcrModelManager.fetchManifest(forceRefresh: true);
+    if (!mounted) return;
+    if (manifest == null || manifest.packages.isEmpty) {
+      _showMessage(getText(lang, 'ocr_models_unavailable'));
+      return;
+    }
+    final updates = await OcrModelManager.availableUpdates();
+    if (!mounted) return;
+    if (updates.isEmpty) {
+      _showMessage(getText(lang, 'ocr_models_up_to_date'));
+      await _loadOcrState();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getText(lang, 'ocr_models_update_title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(getText(lang, 'ocr_models_update_desc')),
+            const SizedBox(height: 8),
+            for (final p in updates)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text('• ${p.name} (${p.sizeLabel})',
+                    style: const TextStyle(fontSize: 13)),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(getText(lang, 'cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(getText(lang, 'download')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await downloadOcrPackages(context, settings, updates);
+    await _loadOcrState();
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final lang = settings.languageCode;
     final update = UpdateService.latest;
+
+    final showAppUpdates = settings.updateScope != 'ocr';
+    final showOcrUpdates = settings.updateScope != 'app';
+    final scopeValid = _ocrInstalled || settings.updateScope != 'ocr'
+        ? settings.updateScope
+        : 'all';
 
     return Scaffold(
       appBar: AppBar(title: Text(getText(lang, 'updates'))),
@@ -190,6 +256,38 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                           },
                         ),
                       ),
+                      if (OcrModelManager.supportsOcr)
+                        GroupedCardItem(
+                          leading: Icon(Icons.tune, color: Colors.teal),
+                          title: Text(getText(lang, 'update_scope')),
+                          subtitle: Text(getText(lang, 'update_scope_desc'),
+                              style: const TextStyle(fontSize: 12)),
+                          trailing: DropdownButton<String>(
+                            value: scopeValid,
+                            underline: const SizedBox(),
+                            items: [
+                              DropdownMenuItem(
+                                  value: 'all',
+                                  child: Text(
+                                      getText(lang, 'update_scope_all'),
+                                      style: const TextStyle(fontSize: 14))),
+                              DropdownMenuItem(
+                                  value: 'app',
+                                  child: Text(
+                                      getText(lang, 'update_scope_app'),
+                                      style: const TextStyle(fontSize: 14))),
+                              if (_ocrInstalled)
+                                DropdownMenuItem(
+                                    value: 'ocr',
+                                    child: Text(
+                                        getText(lang, 'update_scope_ocr'),
+                                        style: const TextStyle(fontSize: 14))),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) settings.setUpdateScope(val);
+                            },
+                          ),
+                        ),
                     ],
                   ),
                   if (settings.updateChannel == 'beta')
@@ -202,42 +300,44 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  GroupedCard(
-                    items: [
-                      GroupedCardItem(
-                        leading: Icon(Icons.smartphone,
-                            color: settings.appButtonColor),
-                        title: Text(getText(lang, 'update_current_version')),
-                        trailing: Text(_currentVersion,
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
-                        dividerAbove: false,
-                      ),
-                      if (update != null)
+                  if (showAppUpdates)
+                    GroupedCard(
+                      items: [
                         GroupedCardItem(
-                          leading: const Icon(Icons.new_releases,
-                              color: Colors.green),
-                          title: Text(getText(lang, 'update_new_version')),
-                          trailing: Text('V${update.version}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green)),
+                          leading: Icon(Icons.smartphone,
+                              color: settings.appButtonColor),
+                          title: Text(getText(lang, 'update_current_version')),
+                          trailing: Text(_currentVersion,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          dividerAbove: false,
                         ),
-                      GroupedCardItem(
-                        leading: Icon(Icons.refresh,
-                            color: settings.appButtonColor),
-                        title: Text(getText(lang, 'update_check_now')),
-                        trailing: _checking
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
-                            : null,
-                        onTap: _checking ? null : () => _check(settings),
-                      ),
-                    ],
-                  ),
-                  if (update != null) ...[
+                        if (update != null)
+                          GroupedCardItem(
+                            leading: const Icon(Icons.new_releases,
+                                color: Colors.green),
+                            title: Text(getText(lang, 'update_new_version')),
+                            trailing: Text('V${update.version}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green)),
+                          ),
+                        GroupedCardItem(
+                          leading: Icon(Icons.refresh,
+                              color: settings.appButtonColor),
+                          title: Text(getText(lang, 'update_check_now')),
+                          trailing: _checking
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2))
+                              : null,
+                          onTap: _checking ? null : () => _check(settings),
+                        ),
+                      ],
+                    ),
+                  if (showAppUpdates && update != null) ...[
                     const SizedBox(height: 12),
                     if (settings.updateCheckMode == 'auto' &&
                         update.apkUrl != null)
@@ -258,6 +358,42 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                       onPressed: () => _openRelease(update),
                       icon: const Icon(Icons.open_in_browser),
                       label: Text(getText(lang, 'update_open_browser')),
+                    ),
+                  ],
+                  // ── OCR-Modelle ────────────────────────────────────
+                  if (showOcrUpdates && OcrModelManager.supportsOcr) ...[
+                    const SizedBox(height: 12),
+                    GroupedCard(
+                      items: [
+                        GroupedCardItem(
+                          leading: const Icon(Icons.sd_storage,
+                              color: Colors.indigo),
+                          title: Text(getText(lang, 'ocr_models_title')),
+                          subtitle: Text(
+                            _ocrInstalled
+                                ? getText(lang, 'update_ocr_installed_desc')
+                                : getText(lang, 'update_ocr_none_installed'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: _ocrInstalled
+                              ? IconButton(
+                                  tooltip: getText(
+                                      lang, 'ocr_models_check_updates'),
+                                  icon: Icon(Icons.system_update,
+                                      color: settings.appButtonColor),
+                                  onPressed: () =>
+                                      _updateOcrModels(settings),
+                                )
+                              : null,
+                          onTap: _ocrInstalled
+                              ? null
+                              : () async {
+                                  await showOcrModelSetup(context, settings);
+                                  await _loadOcrState();
+                                },
+                          dividerAbove: false,
+                        ),
+                      ],
                     ),
                   ],
                 ],

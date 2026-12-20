@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
-import 'dart:ffi' show Abi;
 import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,12 +17,14 @@ import 'package:garantiemanager/Screens/edit_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:garantiemanager/Services/OCR/ocr_service.dart'
     if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
+import 'package:garantiemanager/Services/OCR/ocr_model_manager.dart';
 import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
 import 'package:garantiemanager/Services/OCR/layout_product_extractor.dart';
 import '../Services/Helpers/app_messenger.dart';
 import '../Services/Helpers/app_design.dart';
 import 'package:image/image.dart' as img;
 import '../Services/Helpers/snackbar_helper.dart';
+import 'Setting/ocr_model_setup.dart';
 
 class _SettingsTimeLocalizations extends DefaultMaterialLocalizations {
   final String lang;
@@ -568,7 +569,7 @@ class _AddScreenState extends State<AddScreen> {
       ),
     );
     if (modus == null) return;
-    await _analysiereFotoModus(bildPfad, modus, dokument: _dokumentErkennung);
+    await _analysiereFotoModus(bildPfad, modus, dokument: false);
     return;
   }
 
@@ -663,9 +664,6 @@ class _AddScreenState extends State<AddScreen> {
   /// alle weiteren Scans blockiert.
   DateTime? _analyseStart;
 
-  /// Dokument-Modus im Add-Screen (Rechnung statt Kassenbon).
-  bool _dokumentErkennung = false;
-
   Future<void> _analysiereFotoModus(String bildPfad, String modus,
       {bool dokument = false}) async {
     if (_analyseStart != null) {
@@ -699,9 +697,9 @@ class _AddScreenState extends State<AddScreen> {
         _zeigeFehler(getText(lang, 'ocr_disabled'));
         return;
       }
-      // Das PaddleOCR-Plugin liefert Native-Libs nur für arm64-v8a.
-      if (Platform.isAndroid && Abi.current() != Abi.androidArm64) {
-        _ocrLog('Abbruch: nicht unterstützte ABI ${Abi.current()}');
+      // Das OCR-Plugin ist nur auf arm64 verfügbar.
+      if (!OcrModelManager.supportsOcr) {
+        _ocrLog('Abbruch: nicht unterstützte Plattform/ABI');
         _zeigeFehler(getText(lang, 'ocr_unsupported_device'));
         return;
       }
@@ -710,10 +708,30 @@ class _AddScreenState extends State<AddScreen> {
         OcrService.ocrModel = settings.ocrModel;
         await OcrService.instance.warmUp();
       } catch (e) {
-        hadError = true;
-        _ocrLog('Engine-Init fehlgeschlagen: $e');
-        if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
-        return;
+        if (e is OcrModelMissingException && mounted) {
+          // Modelle fehlen (z. B. nach Neuinstallation oder Löschen):
+          // kein Absturz, sondern Nachladen anbieten.
+          _ocrLog('OCR-Modell fehlt: ${e.fileName}');
+          final installed = await showOcrModelsMissingPrompt(context, settings);
+          if (!installed) return;
+          try {
+            await OcrService.instance.dispose();
+            OcrService.ocrModel = settings.ocrModel;
+            await OcrService.instance.warmUp();
+          } catch (e2) {
+            hadError = true;
+            _ocrLog('Engine-Init nach Installation fehlgeschlagen: $e2');
+            if (mounted) {
+              _zeigeFehler('${getText(lang, 'ocr_failed')}: $e2');
+            }
+            return;
+          }
+        } else {
+          hadError = true;
+          _ocrLog('Engine-Init fehlgeschlagen: $e');
+          if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
+          return;
+        }
       }
       _ocrLog('Start: modus=$modus, bild=$bildPfad');
 
@@ -1227,6 +1245,197 @@ class _AddScreenState extends State<AddScreen> {
                 onTap: () { Navigator.of(context).pop(); _fotosAusGalerieWaehlen(); },
               ),
             ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Wählt ein Foto (Kamera/Galerie) und analysiert es direkt im gewünschten
+  /// Modus – [asDocument] true = Dokument, false = Beleg.
+  Future<void> _waehleFotoUndAnalysiere(bool asDocument) async {
+    final lang =
+        Provider.of<SettingsProvider>(context, listen: false).languageCode;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (bc) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: Text(getText(lang, 'camera')),
+              onTap: () => Navigator.of(bc).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(getText(lang, 'gallery')),
+              onTap: () => Navigator.of(bc).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    try {
+      final XFile? picked =
+          await _picker.pickImage(source: source, imageQuality: 80);
+      if (picked == null || !mounted) return;
+      await _analysiereFotoModus(picked.path, 'whole', dokument: asDocument);
+    } catch (_) {
+      // Fehler werden im Analyse-Dialog gemeldet.
+    }
+  }
+
+  /// Ein Analyse-Bereich (Hineinziehen oder Antippen) für Beleg/Dokument.
+  Widget _buildAnalysisDropArea({
+    required bool asDocument,
+    required IconData icon,
+    required String label,
+    required String hint,
+    required SettingsProvider settings,
+  }) {
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) => true,
+      onAcceptWithDetails: (details) {
+        _analysiereFotoModus(details.data, 'whole', dokument: asDocument);
+      },
+      builder: (context, candidateData, rejectedData) {
+        final aktiv = candidateData.isNotEmpty;
+        final accent = settings.appButtonColor;
+        final border = aktiv
+            ? accent
+            : Theme.of(context).dividerColor.withValues(alpha: 0.5);
+        return InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _waehleFotoUndAnalysiere(asDocument),
+          child: Container(
+            width: double.infinity,
+            height: 64,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: aktiv
+                  ? accent.withValues(alpha: 0.18)
+                  : Colors.grey.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: border),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 18, color: aktiv ? accent : Colors.grey),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: aktiv ? accent : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Analyse-Bereiche im Dokument-Modus: links Dokument, rechts Beleg.
+  /// Ist nur eine Analyse-Art aktiviert, wird sie in voller Breite gezeigt.
+  Widget _buildAnalysisAreas(SettingsProvider settings) {
+    final lang = settings.languageCode;
+    final showReceipt = settings.receiptAnalysisEnabled;
+    final showDocument = settings.documentAnalysisEnabled;
+    if (!showReceipt && !showDocument) {
+      // Beide Analyse-Arten aus: kein Analyse-Bereich im Add-Screen.
+      return const SizedBox.shrink();
+    }
+    final hint = getText(lang, 'analysis_drop_hint');
+    final documentArea = _buildAnalysisDropArea(
+      asDocument: true,
+      icon: Icons.description,
+      label: getText(lang, 'analysis_document_drop'),
+      hint: hint,
+      settings: settings,
+    );
+    final receiptArea = _buildAnalysisDropArea(
+      asDocument: false,
+      icon: Icons.receipt_long,
+      label: getText(lang, 'analysis_receipt_drop'),
+      hint: hint,
+      settings: settings,
+    );
+    if (showReceipt && showDocument) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: documentArea),
+          const SizedBox(width: 8),
+          Expanded(child: receiptArea),
+        ],
+      );
+    }
+    return showDocument ? documentArea : receiptArea;
+  }
+
+  /// Bisheriger einzelner Analyse-Bereich (OCR an, Dokument-Modus aus).
+  Widget _buildLegacyAnalysisArea(SettingsProvider settings) {
+    final lang = settings.languageCode;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) => true,
+      onAcceptWithDetails: (details) {
+        _analysiereFoto(details.data);
+      },
+      builder: (context, candidateData, rejectedData) {
+        final aktiv = candidateData.isNotEmpty;
+        return Container(
+          width: double.infinity,
+          height: 44,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: aktiv
+                ? settings.appButtonColor.withValues(alpha: 0.18)
+                : Colors.grey.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: aktiv
+                  ? settings.appButtonColor
+                  : Theme.of(context).dividerColor.withValues(alpha: 0.5),
+            ),
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.document_scanner,
+                    size: 18,
+                    color: aktiv ? settings.appButtonColor : Colors.grey),
+                const SizedBox(width: 6),
+                Text(
+                  getText(lang, 'drag_to_analyze'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color:
+                        aktiv ? settings.appButtonColor : Colors.grey,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -2333,75 +2542,12 @@ class _AddScreenState extends State<AddScreen> {
                             ),
                           ],
                           const SizedBox(height: 8),
-                          // Dokument-Modus: links normaler Beleg, rechts Dokument.
-                          if (!kIsWeb && settings.useOcr && settings.documentModeEnabled)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: SegmentedButton<bool>(
-                                  segments: [
-                                    ButtonSegment(
-                                      value: false,
-                                      label: Text(getText(lang, 'document_mode_receipt')),
-                                      icon: const Icon(Icons.receipt_long, size: 16),
-                                    ),
-                                    ButtonSegment(
-                                      value: true,
-                                      label: Text(getText(lang, 'document_mode_document')),
-                                      icon: const Icon(Icons.description, size: 16),
-                                    ),
-                                  ],
-                                  selected: {_dokumentErkennung},
-                                  onSelectionChanged: (selection) {
-                                    setState(() =>
-                                        _dokumentErkennung = selection.first);
-                                  },
-                                ),
-                              ),
-                            ),
-                          if (!kIsWeb && settings.useOcr)
-                            DragTarget<String>(
-                              onWillAcceptWithDetails: (details) => true,
-                              onAcceptWithDetails: (details) {
-                                _analysiereFoto(details.data);
-                              },
-                              builder: (context, candidateData, rejectedData) {
-                                final aktiv = candidateData.isNotEmpty;
-                                return Container(
-                                  width: double.infinity,
-                                  height: 44,
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  decoration: BoxDecoration(
-                                    color: aktiv
-                                        ? settings.appButtonColor.withValues(alpha: 0.18)
-                                        : Colors.grey.withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: aktiv ? settings.appButtonColor : Colors.grey.shade300,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.document_scanner,
-                                            size: 18,
-                                            color: aktiv ? settings.appButtonColor : Colors.grey),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          getText(lang, 'drag_to_analyze'),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: aktiv ? settings.appButtonColor : Colors.grey,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                          // Analyse-Bereiche: geteilt (Dokument/Beleg) sobald
+                          // OCR und Dokument-Modus aktiv sind, sonst wie bisher.
+                          if (!kIsWeb && OcrModelManager.supportsOcr && settings.useOcr && settings.documentModeEnabled)
+                            _buildAnalysisAreas(settings)
+                          else if (!kIsWeb && OcrModelManager.supportsOcr && settings.useOcr)
+                            _buildLegacyAnalysisArea(settings),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(

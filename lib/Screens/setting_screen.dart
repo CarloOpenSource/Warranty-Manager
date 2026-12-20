@@ -18,6 +18,7 @@ import 'Setting/gesture_settings_screen.dart';
 import 'currency_selection_screen.dart';
 import 'spellcheck_languages_screen.dart';
 import 'Setting/ocr_settings_screen.dart';
+import '../Services/OCR/ocr_model_manager.dart';
 import 'Setting/update_settings_screen.dart';
 import 'Setting/notification_settings_screen.dart'; 
 import '../Services/settings_provider.dart';
@@ -1214,6 +1215,9 @@ gueltige.add(entry);
   }
 
   String _ocrSettingsSummary(String lang, SettingsProvider settings) {
+    if (!OcrModelManager.supportsOcr) {
+      return getText(lang, 'ocr_unsupported_device');
+    }
     final parts = <String>[
       settings.useOcr
           ? getText(lang, 'ocr_summary_on')

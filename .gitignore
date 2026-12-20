@@ -125,3 +125,5 @@ app.*.map.json
 tool/ocr_models/.venv/
 tool/ocr_models/.cache/
 
+tool/ocr_models/models/
+

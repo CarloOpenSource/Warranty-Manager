@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "id": "base_latin",
+      "name": "Basis + Lateinische Sprachen (DE/EN/FR/ES)",
+      "languages": ["de", "en", "fr", "es"],
+      "version": "1.0.0",
+      "requires": null,
+      "files": [
+        {
+          "name": "det.onnx",
+          "size": 4826518,
+          "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+          "url": "https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/det.onnx"
+        },
+        {
+          "name": "latin_rec.onnx",
+          "size": 8044961,
+          "sha256": "1f27d03318999284f9f0adb61fd3c6817d4f08b865f06760e93e00d389f3c05e",
+          "url": "https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/latin_rec.onnx"
+        },
+        {
+          "name": "latin_ppocr_keys_utf8.txt",
+          "size": 2615,
+          "sha256": "c3ab00106e4a4d151a8575b1129b91901a68a35b79a81fd63faab00418b87d75",
+          "url": "https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/latin_ppocr_keys_utf8.txt"
+        }
+      ]
+    },
+    {
+      "id": "multilingual",
+      "name": "Erweitert: Mehrsprachig/Asiatisch",
+      "languages": ["zh", "ja", "ko", "ar", "ru", "hi", "th", "tr"],
+      "version": "1.0.0",
+      "requires": "base_latin",
+      "files": [
+        {
+          "name": "rec.onnx",
+          "size": 16534782,
+          "sha256": "da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092",
+          "url": "https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/rec.onnx"
+        },
+        {
+          "name": "ppocr_keys_v5_utf8.txt",
+          "size": 74011,
+          "sha256": "17665d27ed39f0deb82007859992d626d3105d0ee4578c120b7c72138dc04d05",
+          "url": "https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ppocr_keys_v5_utf8.txt"
+        }
+      ]
+    }
+  ]
+}

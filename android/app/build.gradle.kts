@@ -66,14 +66,25 @@ android {
     }
 }
 
-// Release nur für 64-Bit-ARM ausliefern (OCR-Plugin liefert nur arm64-v8a
-// Native-Libs). abiFilters im Buildtype hat keine Wirkung (Flutter mergt
-// eigene Filter) – daher Packaging-Excludes nur für Release.
-// Der Debug-Build bleibt unverändert.
+// OCR läuft nur auf arm64-v8a (die native OCR-Bibliothek wird nur für diese
+// ABI gebaut). Die Releases werden pro ABI erstellt – für armeabi-v7a/x86
+// werden deshalb NUR die OCR-Bibliotheken ausgeschlossen, nicht die
+// Flutter-Bibliotheken (libflutter.so/libapp.so), sonst wäre der Build für
+// diese ABI nicht lauffähig. Auf anderen ABIs läuft die App ohne OCR.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.packaging.jniLibs.excludes.addAll(
-            listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+            listOf(
+                "lib/armeabi-v7a/libNative.so",
+                "lib/armeabi-v7a/libonnxruntime.so",
+                "lib/armeabi-v7a/libonnxruntime4j_jni.so",
+                "lib/x86/libNative.so",
+                "lib/x86/libonnxruntime.so",
+                "lib/x86/libonnxruntime4j_jni.so",
+                "lib/x86_64/libNative.so",
+                "lib/x86_64/libonnxruntime.so",
+                "lib/x86_64/libonnxruntime4j_jni.so",
+            )
         )
     }
 }

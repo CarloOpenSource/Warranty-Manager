@@ -13,6 +13,8 @@ import 'Screens/detail_screen.dart';
 import 'Screens/expiry_screen.dart';
 import 'Screens/setting_screen.dart';
 import 'Screens/Setting/update_settings_screen.dart';
+import 'Screens/Setting/ocr_model_setup.dart';
+import 'Services/OCR/ocr_model_manager.dart';
 import 'Services/update_service.dart';
 import 'Screens/splash_screen.dart';
 import 'Services/notification_service.dart';
@@ -360,6 +362,8 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       if (settings.updateCheckMode == 'off') return;
+      // Update-Umfang „Nur OCR-Modelle": keine App-Update-Prüfung.
+      if (settings.updateScope == 'ocr') return;
       final result = await UpdateService.check(
           includeBeta: settings.updateChannel == 'beta');
       if (result != null && mounted) setState(() {});
@@ -404,6 +408,19 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+
+    // Einmalige Migration: Modelle, die die alte APK-Version aus den Assets
+    // entpackt hatte, in den neuen Modellordner übernehmen – so bleibt OCR
+    // bei bestehenden Nutzern ohne erneuten Download erhalten.
+    if (!settings.ocrSetupDone) {
+      final migrated = await OcrModelManager.migrateLegacyModels();
+      if (migrated) {
+        await settings.setOcrSetupDone(true);
+      }
+    }
+
     final bool isFirstStart = prefs.getBool('is_first_start') ?? true;
 
     if (isFirstStart) {
@@ -412,7 +429,6 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
 
         final String osLang = Platform.localeName.split('_')[0].toLowerCase();
-        final settings = Provider.of<SettingsProvider>(context, listen: false);
 
         if (['de', 'en', 'fr', 'es'].contains(osLang)) {
           await settings.setLanguage(osLang);
@@ -420,6 +436,8 @@ class _HomeScreenState extends State<HomeScreen> {
           await _zeigeSprachAuswahl();
         }
 
+        if (!mounted) return;
+        await _zeigeOcrEinrichtung();
         if (!mounted) return;
         await _zeigeWaehrungsAuswahlStart();
         if (!mounted) return;
@@ -429,6 +447,14 @@ class _HomeScreenState extends State<HomeScreen> {
         _starteTutorialKomplett();
       });
     }
+  }
+
+  /// Einmalige OCR-Abfrage beim ersten Start (ja/nein, Paketauswahl, Download).
+  Future<void> _zeigeOcrEinrichtung() async {
+    if (!mounted || kIsWeb) return;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (settings.ocrSetupDone) return;
+    await showOcrFirstStartPrompt(context, settings);
   }
 
   Future<void> _fordereBenachrichtigungDirektAn() async {

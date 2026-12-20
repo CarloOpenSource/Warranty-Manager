@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../Services/Helpers/grouped_card.dart';
+import '../../Services/OCR/ocr_model_manager.dart';
 import '../../Services/settings_provider.dart';
 import '../spellcheck_languages_screen.dart';
+import 'ocr_model_setup.dart';
+import 'ocr_models_screen.dart';
 
 /// Zentrale OCR-Einstellungen (Offline-OCR + Rechtschreibprüfung).
 /// Erreichbar über eine einzige Kachel im Einstellungs-Screen –
@@ -11,11 +14,26 @@ import '../spellcheck_languages_screen.dart';
 class OcrSettingsScreen extends StatelessWidget {
   const OcrSettingsScreen({super.key});
 
+  Future<void> _toggleOcr(BuildContext context, SettingsProvider settings,
+      bool value) async {
+    if (value) {
+      if (!OcrModelManager.supportsOcr) return;
+      final hasModels = await OcrModelManager.hasBaseModels();
+      if (!context.mounted) return;
+      if (!hasModels) {
+        final ok = await showOcrModelSetup(context, settings);
+        if (!ok) return;
+      }
+    }
+    await settings.setUseOcr(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<SettingsProvider>(
       builder: (context, settings, _) {
         final lang = settings.languageCode;
+        final supported = OcrModelManager.supportsOcr;
 
         return Scaffold(
           appBar: AppBar(title: Text(getText(lang, 'ocr_settings_title'))),
@@ -31,20 +49,30 @@ class OcrSettingsScreen extends StatelessWidget {
                     children: [
                       GroupedCard(
                         items: [
-                          GroupedCardItem.switchTile(
-                            switchSecondary: const Icon(
-                              Icons.document_scanner,
-                              color: Colors.indigo,
+                          if (supported)
+                            GroupedCardItem.switchTile(
+                              switchSecondary: const Icon(
+                                Icons.document_scanner,
+                                color: Colors.indigo,
+                              ),
+                              title: Text(getText(lang, 'ocr_use')),
+                              subtitle: Text(getText(lang, 'ocr_desc')),
+                              value: settings.useOcr,
+                              onChanged: (bool value) {
+                                _toggleOcr(context, settings, value);
+                              },
+                              dividerAbove: false,
+                            )
+                          else
+                            GroupedCardItem(
+                              leading: const Icon(Icons.block,
+                                  color: Colors.orange),
+                              title: Text(getText(lang, 'ocr_use')),
+                              subtitle: Text(
+                                  getText(lang, 'ocr_unsupported_device')),
+                              dividerAbove: false,
                             ),
-                            title: Text(getText(lang, 'ocr_use')),
-                            subtitle: Text(getText(lang, 'ocr_desc')),
-                            value: settings.useOcr,
-                            onChanged: (bool value) {
-                              settings.setUseOcr(value);
-                            },
-                            dividerAbove: false,
-                          ),
-                          if (settings.useOcr)
+                          if (supported && settings.useOcr)
                             GroupedCardItem.switchTile(
                               switchSecondary: const Icon(Icons.description,
                                   color: Colors.indigo),
@@ -56,67 +84,91 @@ class OcrSettingsScreen extends StatelessWidget {
                                 settings.setDocumentModeEnabled(value);
                               },
                             ),
+                          if (supported && settings.useOcr)
+                            GroupedCardItem.switchTile(
+                              switchSecondary: const Icon(Icons.receipt_long,
+                                  color: Colors.indigo),
+                              title: Text(getText(lang, 'receipt_analysis')),
+                              subtitle:
+                                  Text(getText(lang, 'receipt_analysis_desc')),
+                              value: settings.receiptAnalysisEnabled,
+                              onChanged: (bool value) {
+                                settings.setReceiptAnalysisEnabled(value);
+                              },
+                            ),
+                          if (supported && settings.useOcr)
+                            GroupedCardItem.switchTile(
+                              switchSecondary: const Icon(
+                                  Icons.description_outlined,
+                                  color: Colors.indigo),
+                              title: Text(getText(lang, 'document_analysis')),
+                              subtitle: Text(
+                                  getText(lang, 'document_analysis_desc')),
+                              value: settings.documentAnalysisEnabled,
+                              onChanged: (bool value) {
+                                settings.setDocumentAnalysisEnabled(value);
+                              },
+                            ),
                         ],
                       ),
                       // Erklärung Beleg vs. Dokument.
-                      if (settings.useOcr)
+                      if (supported && settings.useOcr)
                         Padding(
-                          padding: const EdgeInsets.only(
-                              top: 8, left: 4, right: 4),
+                          padding:
+                              const EdgeInsets.only(top: 8, left: 4, right: 4),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                  getText(
-                                      lang, 'document_mode_info_receipt'),
+                              Text(getText(lang, 'document_mode_info_receipt'),
                                   style: const TextStyle(
                                       fontSize: 12, color: Colors.grey)),
                               const SizedBox(height: 4),
-                              Text(
-                                  getText(
-                                      lang, 'document_mode_info_document'),
+                              Text(getText(lang, 'document_mode_info_document'),
                                   style: const TextStyle(
                                       fontSize: 12, color: Colors.grey)),
+                              if (!settings.receiptAnalysisEnabled &&
+                                  !settings.documentAnalysisEnabled) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                    getText(
+                                        lang, 'analysis_both_disabled_hint'),
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.orange)),
+                              ],
                             ],
                           ),
                         ),
-                      // Rechtschreib-Einstellungen nur, wenn OCR aktiv ist.
-                      if (settings.useOcr) ...[
+                      // Modellverwaltung: auch bei ausgeschalteter OCR
+                      // erreichbar, damit Modelle nachinstalliert werden können.
+                      if (supported) ...[
                         const SizedBox(height: 12),
                         GroupedCard(
                           items: [
                             GroupedCardItem(
-                              leading: const Icon(Icons.psychology,
+                              leading: const Icon(Icons.sd_storage,
                                   color: Colors.indigo),
-                              title: Text(getText(lang, 'ocr_model')),
-                              trailing: DropdownButton<String>(
-                                value: settings.ocrModel,
-                                underline: const SizedBox(),
-                                items: [
-                                  DropdownMenuItem(
-                                    value: 'latin',
-                                    child: Text(
-                                        getText(lang, 'ocr_model_latin'),
-                                        style:
-                                            const TextStyle(fontSize: 14)),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'multilingual',
-                                    child: Text(
-                                        getText(lang,
-                                            'ocr_model_multilingual'),
-                                        style:
-                                            const TextStyle(fontSize: 14)),
-                                  ),
-                                ],
-                                onChanged: (val) {
-                                  if (val != null) settings.setOcrModel(val);
-                                },
+                              title: Text(getText(lang, 'ocr_models_manage')),
+                              subtitle:
+                                  Text(getText(lang, 'ocr_models_manage_desc')),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
                               ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const OcrModelsScreen(),
+                                  ),
+                                );
+                              },
                               dividerAbove: false,
                             ),
                           ],
                         ),
+                      ],
+                      // Rechtschreib-Einstellungen nur, wenn OCR aktiv ist.
+                      if (supported && settings.useOcr) ...[
                         const SizedBox(height: 12),
                         GroupedCard(
                           items: [

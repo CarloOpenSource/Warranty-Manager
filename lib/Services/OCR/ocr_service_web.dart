@@ -60,5 +60,7 @@ class OcrService {
 
   Future<void> warmUp() async {}
 
+  static Future<bool> hasModels() async => false;
+
   Future<void> dispose() async {}
 }

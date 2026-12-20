@@ -36,6 +36,6 @@ if __name__ == "__main__":
     chars = extract_dict(YML, DICT_OUT)
     print(f"Latin-Zeichenliste: {len(chars)} Eintraege -> {DICT_OUT}")
     describe(os.path.join(BASE, "latin_rec.onnx"), "latin_rec")
-    old = r"C:\CarloDaten\Eigene_APPS\garantiemanager\assets\paddle\rec.onnx"
+    old = r"C:\CarloDaten\Eigene_APPS\garantiemanager\tool\ocr_models\models\rec.onnx"
     if os.path.exists(old):
         describe(old, "bisheriges rec")
