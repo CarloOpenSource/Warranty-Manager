@@ -218,24 +218,35 @@ Future<bool> showOcrModelSetup(
   final package = manifest.packageById(chosen);
   if (package == null) return OcrModelManager.hasBaseModels();
 
-  // Abhängigkeit (z. B. „Mehrsprachig" benötigt Basis) automatisch mitladen.
-  final queue = <OcrModelPackage>[];
-  if (package.requires != null) {
-    final required = manifest.packageById(package.requires!);
-    if (required != null &&
-        !await OcrModelManager.isPackageInstalled(required)) {
-      queue.add(required);
-    }
-  }
-  queue.add(package);
-
   if (!context.mounted) return false;
-  final ok = await downloadOcrPackages(context, settings, queue);
+  final ok = await downloadOcrPackageWithDependencies(
+      context, settings, package, manifest);
   final base = await OcrModelManager.hasBaseModels();
   if (ok && base && firstStart) {
     await settings.setUseOcr(true);
   }
   return base;
+}
+
+/// Lädt ein Paket – ein benötigtes Basis-Paket wird vorher als **eigener**
+/// Download mit eigenem Ladescreen installiert (getrennte Fortschritte).
+Future<bool> downloadOcrPackageWithDependencies(
+  BuildContext context,
+  SettingsProvider settings,
+  OcrModelPackage package,
+  OcrModelManifest? manifest,
+) async {
+  if (package.requires != null) {
+    final required = manifest?.packageById(package.requires!);
+    if (required != null &&
+        !await OcrModelManager.isPackageInstalled(required)) {
+      if (!context.mounted) return false;
+      final okBase = await downloadOcrPackages(context, settings, [required]);
+      if (!okBase || !context.mounted) return false;
+    }
+  }
+  if (!context.mounted) return false;
+  return downloadOcrPackages(context, settings, [package]);
 }
 
 /// Lädt mehrere Pakete nacheinander mit Fortschritts-Dialog.
@@ -410,8 +421,12 @@ class _OcrDownloadDialogState extends State<_OcrDownloadDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${package.name} (${index + 1}/${widget.packages.length})',
-                style: const TextStyle(fontSize: 13)),
+            Text(
+              widget.packages.length > 1
+                  ? '${package.name} (${index + 1}/${widget.packages.length})'
+                  : package.name,
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 12),
             LinearProgressIndicator(value: _progress),
             const SizedBox(height: 6),

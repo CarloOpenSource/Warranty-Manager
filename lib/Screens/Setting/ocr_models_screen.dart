@@ -71,17 +71,9 @@ class _OcrModelsScreenState extends State<OcrModelsScreen> {
   Future<void> _install(OcrModelPackage p, SettingsProvider settings) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final manifest = _manifest;
-    final queue = <OcrModelPackage>[];
-    if (p.requires != null) {
-      final required = manifest?.packageById(p.requires!);
-      if (required != null && !await OcrModelManager.isPackageInstalled(required)) {
-        queue.add(required);
-      }
-    }
-    queue.add(p);
     if (!mounted) return;
-    await downloadOcrPackages(context, settings, queue);
+    await downloadOcrPackageWithDependencies(
+        context, settings, p, _manifest);
     if (!mounted) return;
     setState(() => _busy = false);
     await _load();
