@@ -104,12 +104,6 @@ Notes for maintainers:
 
 **System Requirements:** Android 7.0+ (API 24). Offline OCR additionally requires a 64-bit ARM device (`arm64-v8a`, which covers practically all current phones and tablets). On 32-bit and `x86_64` devices the app works fully, just without OCR.
 
-## Roadmap
-- [x] **Offline AI OCR:** Analyze photos locally to extract and fill in warranty details (optional model download).
-- [x] **Custom Notification:** Allow users to customize their Notifications.
-- [x] **Calendar Export Integration:** Allow users export purchase and expiration dates.
-- [x] **Custom Accent Color:** Allow users to customize and choose their preferred app theme accent color.
-
 ## Privacy Policy
 Warranty Manager does not collect, store, or transmit any personal data. All information entered into the application, including photos and OCR results, remains stored and processed locally on your device.
 
