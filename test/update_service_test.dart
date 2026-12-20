@@ -189,4 +189,79 @@ void main() {
           'Warranty-Manager-armeabi-v7a.apk');
     });
   });
+
+  group('Release-Auswahl (Update-Check)', () {
+    Map<String, dynamic> release(
+      String tag, {
+      bool prerelease = false,
+      bool draft = false,
+      List<String> assets = const ['app-arm64-v8a-release.apk'],
+    }) =>
+        {
+          'tag_name': tag,
+          'prerelease': prerelease,
+          'draft': draft,
+          'assets': [for (final a in assets) {'name': a}],
+        };
+
+    test('OCR-Release ohne APK wird ignoriert (Beta-Kanal)', () {
+      final releases = [
+        release('ocr-models-v1',
+            assets: ['det.onnx', 'ocr_models.json']),
+        release('V1.4.0Beta4', prerelease: true),
+        release('V1.4.0Beta3', prerelease: true),
+      ];
+      expect(
+          UpdateService.selectRelease(releases, includeBeta: true)
+              ?['tag_name'],
+          'V1.4.0Beta4');
+    });
+
+    test('neueste Vorabversion wird zuerst genommen', () {
+      final releases = [
+        release('V1.4.0Beta5', prerelease: true),
+        release('V1.4.0Beta4', prerelease: true),
+        release('V1.4.0'),
+      ];
+      expect(
+          UpdateService.selectRelease(releases, includeBeta: true)
+              ?['tag_name'],
+          'V1.4.0Beta5');
+    });
+
+    test('stabiler Kanal ignoriert Pre-Releases und Beta-Tags', () {
+      final releases = [
+        release('ocr-models-v1', assets: ['det.onnx']),
+        release('V1.4.0Beta4', prerelease: true),
+        release('V1.4Beta2',
+            assets: ['Warranty-Manager-Beta.2.apk']),
+        release('V1.3.1', assets: ['Warranty-Manager-V.1.3.1.apk']),
+      ];
+      expect(
+          UpdateService.selectRelease(releases, includeBeta: false)
+              ?['tag_name'],
+          'V1.3.1');
+    });
+
+    test('Drafts und Releases ohne APK werden übersprungen', () {
+      final releases = [
+        release('V1.5.0', draft: true),
+        release('docs-only', assets: ['readme.pdf']),
+        release('V1.4.0'),
+      ];
+      expect(
+          UpdateService.selectRelease(releases, includeBeta: true)
+              ?['tag_name'],
+          'V1.4.0');
+    });
+
+    test('kein passendes App-Release → null', () {
+      expect(
+          UpdateService.selectRelease(
+              [release('ocr-models-v1', assets: ['det.onnx'])],
+              includeBeta: true),
+          isNull);
+      expect(UpdateService.selectRelease(const [], includeBeta: false), isNull);
+    });
+  });
 }

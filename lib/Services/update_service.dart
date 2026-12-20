@@ -95,9 +95,8 @@ class UpdateService {
     if (!await isOnline()) return null;
     final client = HttpClient();
     try {
-      final uri = includeBeta
-          ? Uri.parse('https://api.github.com/repos/$repo/releases?per_page=15')
-          : Uri.parse('https://api.github.com/repos/$repo/releases/latest');
+      final uri =
+          Uri.parse('https://api.github.com/repos/$repo/releases?per_page=15');
       final request = await client.getUrl(uri);
       request.headers.set('User-Agent', 'GarantieManager');
       request.headers.set('Accept', 'application/vnd.github+json');
@@ -106,17 +105,15 @@ class UpdateService {
       final body = await response.transform(utf8.decoder).join();
       final decoded = jsonDecode(body);
 
-      Map<String, dynamic>? release;
-      if (includeBeta) {
-        for (final r in decoded as List) {
-          if (r is Map && r['draft'] != true) {
-            release = r.cast<String, dynamic>();
-            break;
-          }
-        }
-      } else if (decoded is Map<String, dynamic>) {
-        release = decoded;
-      }
+      final release = decoded is List
+          ? selectRelease(
+              decoded
+                  .whereType<Map>()
+                  .map((e) => e.cast<String, dynamic>())
+                  .toList(),
+              includeBeta: includeBeta,
+            )
+          : null;
       if (release == null) return null;
 
       final tag = (release['tag_name'] ?? '').toString();
@@ -175,6 +172,32 @@ class UpdateService {
     } finally {
       client.close();
     }
+  }
+
+  /// Wählt den neuesten passenden App-Release aus der GitHub-Liste.
+  ///
+  /// Releases ohne APK-Assets (z. B. die OCR-Modelle) werden ignoriert.
+  /// [includeBeta] false → nur stabile Releases (kein Pre-Release und kein
+  /// Beta/Alpha/RC-Tag); true → auch Vorabversionen (neueste zuerst).
+  static Map<String, dynamic>? selectRelease(
+    List<Map<String, dynamic>> releases, {
+    required bool includeBeta,
+  }) {
+    for (final release in releases) {
+      if (release['draft'] == true) continue;
+      final tag = (release['tag_name'] ?? '').toString();
+      if (!includeBeta &&
+          (release['prerelease'] == true || _betaIndex(tag) != 999)) {
+        continue;
+      }
+      final hasApk = (release['assets'] as List? ?? const []).any((asset) {
+        final name = asset is Map ? (asset['name'] ?? '').toString() : '';
+        return name.toLowerCase().endsWith('.apk');
+      });
+      if (!hasApk) continue;
+      return release;
+    }
+    return null;
   }
 
   /// Wählt aus den Release-Assets die zur Prozess-ABI passende APK.
