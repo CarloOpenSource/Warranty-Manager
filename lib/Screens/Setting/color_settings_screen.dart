@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../Services/settings_provider.dart';
+import '../../Services/Helpers/reminder_widget.dart';
+import '../../Services/notification_service.dart';
 import '../../Services/Helpers/snackbar_helper.dart';
 
 enum _ColorTarget { accent, button }
@@ -24,6 +26,8 @@ class ColorSettingsScreen extends StatelessWidget {
             onPressed: () async {
               await settings.setAccentColor(null);
               await settings.setAccentButtonColor(null);
+              await ReminderWidget.refreshFromStorage();
+              await NotificationService().rescheduleAllFromStorage();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               showOnlySnackBar(context, 
@@ -144,8 +148,15 @@ class ColorSettingsScreen extends StatelessWidget {
   Color? _currentColor(SettingsProvider s, _ColorTarget t) =>
       t == _ColorTarget.accent ? s.accentColor : s.accentButtonColor;
 
-  Future<void> _apply(SettingsProvider s, _ColorTarget t, Color? c) {
-    return t == _ColorTarget.accent ? s.setAccentColor(c) : s.setAccentButtonColor(c);
+  Future<void> _apply(SettingsProvider s, _ColorTarget t, Color? c) async {
+    if (t == _ColorTarget.accent) {
+      await s.setAccentColor(c);
+    } else {
+      await s.setAccentButtonColor(c);
+    }
+    // Widget und Benachrichtigungen übernehmen die neue Akzentfarbe sofort.
+    await ReminderWidget.refreshFromStorage();
+    await NotificationService().rescheduleAllFromStorage();
   }
 
   Widget _buildSectionContent(

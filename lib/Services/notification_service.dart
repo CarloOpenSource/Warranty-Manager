@@ -161,6 +161,7 @@ class NotificationService {
     required String text,
     required DateTime datum,
     String? payload,
+    Color? accentColor,
   }) async {
     final scheduledDate = tz.TZDateTime.from(datum, tz.local);
 
@@ -204,6 +205,7 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
             visibility: NotificationVisibility.public,
+            color: accentColor,
             // Ohne BigTextStyle zeigt Android den Text nur einzeilig und
             // schneidet ihn mit "…" ab. Mit BigTextStyle lässt sich die
             // Benachrichtigung aufklappen und zeigt den kompletten Text.
@@ -231,6 +233,7 @@ class NotificationService {
               importance: Importance.max,
               priority: Priority.high,
               visibility: NotificationVisibility.public,
+              color: accentColor,
               styleInformation: BigTextStyleInformation(text),
             ),
             iOS: const DarwinNotificationDetails(),
@@ -305,14 +308,56 @@ class NotificationService {
 
       // Payload = Notification-ID → erlaubt später die eindeutige
       // Zuordnung zum Gerät beim Tippen auf die Notification.
+      final useAccent = prefs.getBool('notif_use_app_accent') ?? true;
+      final accentValue = useAccent ? prefs.getInt('accent_color') : null;
       await planErinnerung(
         id: id,
         titel: titel,
         text: text,
         datum: benachrichtigungsDatum,
         payload: id.toString(),
+        accentColor: accentValue == null ? null : Color(accentValue),
       );
     } catch (e) {
+      // ignore: empty_catches
+    }
+  }
+
+  /// Plant alle gespeicherten Erinnerungen neu (z. B. nach einer
+  /// Farbänderung). Gleiche IDs ersetzen die bisherigen Benachrichtigungen.
+  Future<void> rescheduleAllFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('gerate_liste');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final lang = prefs.getString('app_language') ??
+          prefs.getString('language_code') ??
+          'de';
+      for (final item in decoded.whereType<Map>()) {
+        final device = item.map(
+            (k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+        final id = int.tryParse(device['notificationId'] ?? '');
+        final reminderRaw = device['erinnerung'] ?? '';
+        if (id == null || reminderRaw.isEmpty || reminderRaw == 'Nie') {
+          continue;
+        }
+        final reminder = jsonDecode(reminderRaw);
+        if (reminder is! Map) continue;
+        final whenRaw = (reminder['ausloeseZeit'] ?? '').toString();
+        final when = DateTime.tryParse(whenRaw);
+        if (when == null) continue;
+        await scheduleNotification(
+          id: id,
+          produktName: device['name'] ?? '',
+          ablaufDatumStr: device['ablaufDatum'] ?? '',
+          benachrichtigungsDatum: when,
+          langCode: lang,
+          gerat: device,
+        );
+      }
+    } catch (_) {
       // ignore: empty_catches
     }
   }

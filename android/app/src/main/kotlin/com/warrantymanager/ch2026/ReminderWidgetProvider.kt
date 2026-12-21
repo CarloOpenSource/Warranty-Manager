@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONArray
@@ -20,9 +21,10 @@ import java.util.Locale
  * Scrollbares Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
  *
  * Die App schreibt alle kommenden Einträge (als fertige Zeilen aus der
- * Widget-Vorlage) nach files/reminder_widget.json. [ReminderWidgetService]
- * stellt sie als scrollbare Liste bereit; das Widget ist horizontal und
- * vertikal skalierbar.
+ * Widget-Vorlage, optional mit App-Akzentfarbe) nach
+ * files/reminder_widget.json. [ReminderWidgetService] stellt sie als
+ * scrollbare Liste bereit; das Widget ist horizontal und vertikal
+ * skalierbar.
  */
 class ReminderWidgetProvider : AppWidgetProvider() {
 
@@ -54,7 +56,46 @@ class ReminderWidgetProvider : AppWidgetProvider() {
     }
 
     private fun buildViews(context: Context): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.reminder_widget)
+        // Zwischen zwei identischen Layouts wechseln: Manche Launcher
+        // wenden bei gleicher Layout-ID die alten RemoteViews erneut an
+        // und ignorieren Farbänderungen. Die wechselnde Layout-ID
+        // erzwingt einen Neuaufbau mit den aktuellen Werten.
+        val prefs = context.getSharedPreferences(
+            "reminder_widget_state", Context.MODE_PRIVATE
+        )
+        val flip = prefs.getInt("layout_flip", 0)
+        prefs.edit().putInt("layout_flip", 1 - flip).apply()
+        val layoutId = if (flip == 0) {
+            R.layout.reminder_widget
+        } else {
+            R.layout.reminder_widget_alt
+        }
+        val views = RemoteViews(context.packageName, layoutId)
+        val accent = ReminderWidgetEntries.readData(context).accentColor
+
+        // Farben immer explizit setzen (auch die Standardwerte), damit
+        // der Launcher beim erneuten Anwenden der RemoteViews den
+        // vorherigen Farbzustand verlässlich überschreibt.
+        val backgroundColor = if (accent != null) {
+            ReminderWidgetEntries.withAlpha(accent, 230)
+        } else {
+            ReminderWidgetEntries.DEFAULT_BACKGROUND
+        }
+        val titleColor = if (accent != null) {
+            ReminderWidgetEntries.contrastColor(accent)
+        } else {
+            Color.WHITE
+        }
+        val emptyColor = if (accent != null) {
+            ReminderWidgetEntries.withAlpha(
+                ReminderWidgetEntries.contrastColor(accent), 179
+            )
+        } else {
+            ReminderWidgetEntries.DEFAULT_EMPTY_TEXT
+        }
+        views.setInt(R.id.widget_root, "setBackgroundColor", backgroundColor)
+        views.setTextColor(R.id.widget_title, titleColor)
+        views.setTextColor(R.id.widget_empty, emptyColor)
 
         val openIntent = Intent(context, MainActivity::class.java)
         val pending = PendingIntent.getActivity(
@@ -90,7 +131,7 @@ private class ReminderWidgetFactory(
     private val context: Context
 ) : RemoteViewsService.RemoteViewsFactory {
 
-    private var entries: List<String> = emptyList()
+    private var data = ReminderWidgetEntries.WidgetData(emptyList(), null)
 
     override fun onCreate() {
         reload()
@@ -101,16 +142,25 @@ private class ReminderWidgetFactory(
     }
 
     override fun onDestroy() {
-        entries = emptyList()
+        data = ReminderWidgetEntries.WidgetData(emptyList(), null)
     }
 
-    override fun getCount(): Int = entries.size
+    override fun getCount(): Int = data.entries.size
 
     override fun getViewAt(position: Int): RemoteViews {
         val views = RemoteViews(
             context.packageName, R.layout.reminder_widget_item
         )
-        views.setTextViewText(R.id.widget_item_text, entries[position])
+        views.setTextViewText(R.id.widget_item_text, data.entries[position])
+        val accent = data.accentColor
+        val itemColor = if (accent != null) {
+            ReminderWidgetEntries.withAlpha(
+                ReminderWidgetEntries.contrastColor(accent), 230
+            )
+        } else {
+            ReminderWidgetEntries.DEFAULT_ITEM_TEXT
+        }
+        views.setTextColor(R.id.widget_item_text, itemColor)
         views.setOnClickFillInIntent(R.id.widget_item_root, Intent())
         return views
     }
@@ -124,75 +174,68 @@ private class ReminderWidgetFactory(
     override fun hasStableIds(): Boolean = true
 
     private fun reload() {
-        entries = ReminderWidgetEntries.read(context)
+        data = ReminderWidgetEntries.readData(context)
     }
 }
 
 private object ReminderWidgetEntries {
 
-    fun read(context: Context): List<String> {
+    data class WidgetData(
+        val entries: List<String>,
+        val accentColor: Int?
+    )
+
+    val DEFAULT_BACKGROUND: Int = Color.parseColor("#E61E1E1E")
+    val DEFAULT_EMPTY_TEXT: Int = Color.parseColor("#B3FFFFFF")
+    val DEFAULT_ITEM_TEXT: Int = Color.parseColor("#E6FFFFFF")
+
+    fun readData(context: Context): WidgetData {
         return try {
             val file = File(context.filesDir, "reminder_widget.json")
-            if (!file.exists()) return emptyList()
-            val array = JSONArray(file.readText())
-            val result = mutableListOf<String>()
-            for (i in 0 until array.length()) {
-                when (val item = array.opt(i)) {
-                    is String -> if (item.isNotBlank()) result.add(item)
-                    is JSONObject -> {
-                        // Älteres Format {name, expiry} – defensiv unterstützen.
-                        val name = item.optString("name")
-                        val expiry = parseDate(item.optString("expiry")) ?: continue
-                        val days = daysUntil(expiry)
-                        val suffix = when {
-                            days < 0 -> context.getString(R.string.widget_expired)
-                            days == 0 -> context.getString(R.string.widget_today)
-                            else -> context.resources.getQuantityString(
-                                R.plurals.widget_in_days, days, days
-                            )
-                        }
-                        result.add(
-                            if (name.isBlank()) suffix else "$name – $suffix"
-                        )
-                    }
+            if (!file.exists()) return WidgetData(emptyList(), null)
+            val raw = file.readText().trim()
+            if (raw.startsWith("{")) {
+                val obj = JSONObject(raw)
+                val accent = if (obj.has("accent") && !obj.isNull("accent")) {
+                    obj.optLong("accent", Long.MIN_VALUE)
+                        .takeIf { it != Long.MIN_VALUE }
+                        ?.toInt()
+                } else {
+                    null
                 }
+                WidgetData(readRows(obj.optJSONArray("rows")), accent)
+            } else {
+                WidgetData(readRows(JSONArray(raw)), null)
             }
-            result
         } catch (_: Exception) {
-            emptyList()
+            WidgetData(emptyList(), null)
         }
     }
 
-    private fun parseDate(value: String?): Date? {
-        if (value.isNullOrBlank()) return null
-        return try {
-            SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).parse(value)
-        } catch (_: Exception) {
-            null
+    private fun readRows(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        val result = mutableListOf<String>()
+        for (i in 0 until array.length()) {
+            when (val item = array.opt(i)) {
+                is String -> if (item.isNotBlank()) result.add(item)
+                is JSONObject -> Unit
+            }
         }
+        return result
     }
 
-    private fun daysUntil(expiry: Date): Int {
-        val today = Calendar.getInstance()
-        val target = Calendar.getInstance().apply { time = expiry }
-        return (dayNumber(target) - dayNumber(today)).toInt()
-    }
+    fun withAlpha(color: Int, alpha: Int): Int =
+        (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
-    /**
-     * Kalendertage ohne Uhrzeit/DST-Einfluss (Howard Hinnants
-     * days_from_civil). Eine Millisekunden-Differenz wäre über die
-     * Sommerzeitumstellung um eine Stunde versetzt.
-     */
-    private fun dayNumber(calendar: Calendar): Long {
-        val year0 = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH) + 1
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val year = if (month <= 2) year0 - 1 else year0
-        val era = Math.floorDiv(year, 400)
-        val yearOfEra = year - era * 400
-        val monthPrime = (month + 9) % 12
-        val dayOfYear = (153 * monthPrime + 2) / 5 + day - 1
-        val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-        return era * 146097L + dayOfEra
+    fun contrastColor(background: Int): Int {
+        val r = Color.red(background) / 255.0
+        val g = Color.green(background) / 255.0
+        val b = Color.blue(background) / 255.0
+        fun linear(channel: Double): Double =
+            if (channel <= 0.03928) channel / 12.92
+            else Math.pow((channel + 0.055) / 1.055, 2.4)
+        val luminance =
+            0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        return if (luminance > 0.5) Color.BLACK else Color.WHITE
     }
 }

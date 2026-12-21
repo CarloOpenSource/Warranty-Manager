@@ -590,6 +590,9 @@ const Map<String, String> translationsEs = {
   'widget_saved': 'Widget guardado.',
   'widget_empty': 'No hay recordatorios próximos',
   'widget_title': 'Recordatorios',
+  'use_app_accent': 'Usar el color de acento de la app',
+  'use_app_accent_widget_desc': 'Colorea el widget de pantalla de inicio con tu color de acento de los ajustes gráficos.',
+  'use_app_accent_notif_desc': 'Usa el color de acento de la app como color de notificación.',
 
   'build': 'Compilación',
   'abi_device': 'Tu dispositivo',

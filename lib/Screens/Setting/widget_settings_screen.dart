@@ -22,6 +22,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
 
   String _separatorMode = NotificationTemplateHelper.separatorCustom;
   String _customSeparator = ' – ';
+  bool _useAppAccent = true;
   final TextEditingController _customSepController = TextEditingController();
 
   String get _separator => NotificationTemplateHelper.resolveSeparator(
@@ -46,6 +47,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
       _parts = List<Map<String, String>>.from(config.template);
       _separatorMode = config.separatorMode;
       _customSeparator = config.customSeparator;
+      _useAppAccent = config.useAppAccent;
       _customSepController.text = config.customSeparator;
       _loaded = true;
     });
@@ -56,6 +58,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
       template: _parts,
       separatorMode: _separatorMode,
       customSeparator: _customSeparator,
+      useAppAccent: _useAppAccent,
     ));
     await ReminderWidget.refreshFromStorage();
   }
@@ -544,11 +547,18 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         .where((row) => row.trim().isNotEmpty)
         .toList();
 
+    final accent = settings.widgetAccentColor;
+    final background =
+        accent?.withValues(alpha: 0.9) ?? const Color(0xE61E1E1E);
+    final foreground =
+        accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
+    final subForeground = foreground.withValues(alpha: 0.85);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xE61E1E1E),
+        color: background,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: settings.appButtonColor.withValues(alpha: 0.25),
@@ -560,17 +570,17 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         children: [
           Text(
             getText(lang, 'widget_title'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: foreground,
             ),
           ),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             Text(
               getText(lang, 'widget_empty'),
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
+              style: TextStyle(fontSize: 12, color: subForeground),
             )
           else
             for (final row in rows)
@@ -580,7 +590,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                   row,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: 12, color: subForeground),
                 ),
               ),
         ],
@@ -654,6 +664,20 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                             getText(lang, 'widget_preview'), settings),
                         const SizedBox(height: 8),
                         _buildWidgetPreview(settings, lang),
+                        const SizedBox(height: 8),
+                        SwitchListTile(
+                          secondary: Icon(Icons.palette,
+                              color: settings.appButtonColor),
+                          title: Text(getText(lang, 'use_app_accent')),
+                          subtitle: Text(
+                              getText(lang, 'use_app_accent_widget_desc')),
+                          value: _useAppAccent,
+                          onChanged: (value) async {
+                            setState(() => _useAppAccent = value);
+                            await settings.setWidgetUseAppAccent(value);
+                            await _save();
+                          },
+                        ),
                         const SizedBox(height: 24),
                         Row(
                           children: [

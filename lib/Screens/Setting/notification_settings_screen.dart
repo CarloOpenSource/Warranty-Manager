@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../Services/Helpers/notification_template_helper.dart';
+import '../../Services/notification_service.dart';
 import '../../Services/settings_provider.dart';
 import '../../Services/Helpers/snackbar_helper.dart';
 
@@ -656,6 +657,20 @@ class _NotificationSettingsScreenState
                       const SizedBox(height: 8),
                       _buildNotificationPreview(settings, lang),
                       _buildLengthWarning(settings, lang),
+                      const SizedBox(height: 16),
+                      SwitchListTile(
+                        secondary: Icon(Icons.palette,
+                            color: settings.appButtonColor),
+                        title: Text(getText(lang, 'use_app_accent')),
+                        subtitle: Text(
+                            getText(lang, 'use_app_accent_notif_desc')),
+                        value: settings.notifUseAppAccent,
+                        onChanged: (value) async {
+                          await settings.setNotifUseAppAccent(value);
+                          await NotificationService()
+                              .rescheduleAllFromStorage();
+                        },
+                      ),
                       const SizedBox(height: 24),
 
                       Row(

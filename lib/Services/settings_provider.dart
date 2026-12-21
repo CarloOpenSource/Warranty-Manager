@@ -67,6 +67,9 @@ class SettingsProvider with ChangeNotifier {
 
   List<Map<String, String>> _notifTemplate = [];
 
+  bool _widgetUseAppAccent = true;
+  bool _notifUseAppAccent = true;
+
   Color? _primaryColor;
   Color? _tileColor;
   Color? _textColor;
@@ -119,6 +122,18 @@ class SettingsProvider with ChangeNotifier {
 
   List<Map<String, String>> get notifTemplate =>
       List.unmodifiable(_notifTemplate);
+
+  bool get widgetUseAppAccent => _widgetUseAppAccent;
+  bool get notifUseAppAccent => _notifUseAppAccent;
+
+  /// Effektive Akzentfarbe für das Widget (nur wenn aktiviert und gesetzt).
+  Color? get widgetAccentColor =>
+      _widgetUseAppAccent ? _accentColor : null;
+
+  /// Effektive Akzentfarbe für Benachrichtigungen (nur wenn aktiviert
+  /// und gesetzt).
+  Color? get notificationAccentColor =>
+      _notifUseAppAccent ? _accentColor : null;
 
   Color? get primaryColor => _primaryColor;
   Color? get tileColor => _tileColor;
@@ -318,6 +333,8 @@ class SettingsProvider with ChangeNotifier {
     _defaultReminderMinutes = prefs.getInt('default_reminder_minutes') ?? 1440;
 
     _notifTemplate = [];
+    _widgetUseAppAccent = prefs.getBool('widget_use_app_accent') ?? true;
+    _notifUseAppAccent = prefs.getBool('notif_use_app_accent') ?? true;
     try {
       final raw = prefs.getString('notif_template');
       if (raw != null && raw.isNotEmpty) {
@@ -437,6 +454,20 @@ class SettingsProvider with ChangeNotifier {
     } else {
       await prefs.setString('notif_template', jsonEncode(_notifTemplate));
     }
+  }
+
+  Future<void> setWidgetUseAppAccent(bool value) async {
+    _widgetUseAppAccent = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('widget_use_app_accent', value);
+  }
+
+  Future<void> setNotifUseAppAccent(bool value) async {
+    _notifUseAppAccent = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('notif_use_app_accent', value);
   }
 
   Future<void> setUseSwipeActions(bool value) async {
@@ -1041,6 +1072,8 @@ class SettingsProvider with ChangeNotifier {
     _preferredCalendarApp = 'system';
     _defaultReminderMinutes = 1440;
     _notifTemplate = []; // >>> NEU
+    _widgetUseAppAccent = true;
+    _notifUseAppAccent = true;
     await resetThemeToDefault();
     _customPalette.clear();
     _customCategories.clear();

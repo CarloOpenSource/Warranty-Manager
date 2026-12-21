@@ -590,6 +590,9 @@ const Map<String, String> translationsDe = {
   'widget_saved': 'Widget gespeichert.',
   'widget_empty': 'Keine anstehenden Erinnerungen',
   'widget_title': 'Erinnerungen',
+  'use_app_accent': 'App-Akzentfarbe verwenden',
+  'use_app_accent_widget_desc': 'Färbt das Homescreen-Widget mit deiner Akzentfarbe aus den Farbeinstellungen.',
+  'use_app_accent_notif_desc': 'Nutzt die App-Akzentfarbe als Benachrichtigungsfarbe.',
 
   'build': 'Build',
   'abi_device': 'Dein Gerät',

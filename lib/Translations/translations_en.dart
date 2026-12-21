@@ -590,6 +590,9 @@ const Map<String, String> translationsEn = {
   'widget_saved': 'Widget saved.',
   'widget_empty': 'No upcoming reminders',
   'widget_title': 'Reminders',
+  'use_app_accent': 'Use app accent color',
+  'use_app_accent_widget_desc': 'Colors the home screen widget with your accent color from the color settings.',
+  'use_app_accent_notif_desc': 'Uses the app accent color as the notification color.',
 
   'build': 'Build',
   'abi_device': 'Your device',

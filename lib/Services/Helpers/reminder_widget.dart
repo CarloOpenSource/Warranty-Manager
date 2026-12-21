@@ -14,11 +14,13 @@ class WidgetRenderConfig {
   final List<Map<String, String>> template;
   final String separatorMode;
   final String customSeparator;
+  final bool useAppAccent;
 
   const WidgetRenderConfig({
     required this.template,
     required this.separatorMode,
     required this.customSeparator,
+    this.useAppAccent = true,
   });
 
   String get separator =>
@@ -36,6 +38,7 @@ class ReminderWidget {
   static const String templateKey = 'widget_template';
   static const String separatorModeKey = 'widget_separator_mode';
   static const String separatorCustomKey = 'widget_separator_custom';
+  static const String useAppAccentKey = 'widget_use_app_accent';
 
   /// Standard: Name + verbleibende Tage, getrennt mit „ – ".
   static List<Map<String, String>> defaultTemplate() {
@@ -52,6 +55,7 @@ class ReminderWidget {
     List<Map<String, String>> template = defaultTemplate();
     var separatorMode = NotificationTemplateHelper.separatorCustom;
     var customSeparator = ' – ';
+    var useAppAccent = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(templateKey);
@@ -78,11 +82,13 @@ class ReminderWidget {
         separatorMode = mode!;
       }
       customSeparator = prefs.getString(separatorCustomKey) ?? customSeparator;
+      useAppAccent = prefs.getBool(useAppAccentKey) ?? true;
     } catch (_) {}
     return WidgetRenderConfig(
       template: template,
       separatorMode: separatorMode,
       customSeparator: customSeparator,
+      useAppAccent: useAppAccent,
     );
   }
 
@@ -92,6 +98,7 @@ class ReminderWidget {
       await prefs.setString(templateKey, jsonEncode(config.template));
       await prefs.setString(separatorModeKey, config.separatorMode);
       await prefs.setString(separatorCustomKey, config.customSeparator);
+      await prefs.setBool(useAppAccentKey, config.useAppAccent);
     } catch (_) {}
   }
 
@@ -111,9 +118,16 @@ class ReminderWidget {
         langCode: lang,
         currencySymbol: currency,
       );
+      // App-Akzentfarbe übernehmen, wenn aktiviert und in den
+      // Farbeinstellungen eine eigene Akzentfarbe gewählt wurde.
+      final accent = config.useAppAccent ? prefs.getInt('accent_color') : null;
+      final payload = <String, dynamic>{
+        'accent': accent,
+        'rows': rows,
+      };
       final dir = await getApplicationSupportDirectory();
       final file = File(path.join(dir.path, 'reminder_widget.json'));
-      await file.writeAsString(jsonEncode(rows));
+      await file.writeAsString(jsonEncode(payload));
       await _channel.invokeMethod('updateWidgets');
     } catch (_) {
       // Widget ist optional – Fehler dürfen die App nicht stören.
