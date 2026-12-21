@@ -1,11 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:garantiemanager/Services/Helpers/notification_template_helper.dart';
 import 'package:garantiemanager/Services/Helpers/reminder_widget.dart';
 
-Map<String, String> _device(String name, String expiry) =>
-    {'name': name, 'ablaufDatum': expiry};
+Map<String, String> _device(String name, String expiry) => {
+      'name': name,
+      'ablaufDatum': expiry,
+      'kaufDatum': expiry,
+      'woGekauft': 'Store',
+      'preis': '10',
+      'waehrung': '€',
+      'kategorie': 'electronics',
+      'bemerkung': '',
+    };
 
 String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}.'
     '${date.month.toString().padLeft(2, '0')}.${date.year}';
+
+WidgetRenderConfig _config(List<Map<String, String>> template) =>
+    WidgetRenderConfig(
+      template: template,
+      separatorMode: NotificationTemplateHelper.separatorCustom,
+      customSeparator: ' – ',
+    );
 
 void main() {
   test('alle zukünftigen Einträge, sortiert, ohne Obergrenze', () {
@@ -23,12 +39,10 @@ void main() {
       _device('Noch weiter', _date(today.add(const Duration(days: 50)))),
     ];
 
-    final entries = ReminderWidget.nextEntries(devices);
+    final sorted = ReminderWidget.sortedUpcoming(devices);
 
-    expect(entries.length, 6);
-    expect(entries.map((e) => e['name']),
+    expect(sorted.map((e) => e['name']),
         ['Heute', 'Bald', 'Mittel', 'Spaet', 'Weiter', 'Noch weiter']);
-    expect(entries.first['expiry'], _date(today));
   });
 
   test('viele Einträge bleiben vollständig erhalten', () {
@@ -39,10 +53,62 @@ void main() {
         _device('Geraet $i', _date(today.add(Duration(days: i)))),
     ];
 
-    expect(ReminderWidget.nextEntries(devices), hasLength(25));
+    expect(ReminderWidget.sortedUpcoming(devices), hasLength(25));
+  });
+
+  test('Standard-Vorlage: Name + verbleibende Tage mit „ – "', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final rows = ReminderWidget.renderRows(
+      devices: [
+        _device('Testgeraet', _date(today.add(const Duration(days: 12)))),
+      ],
+      config: _config(ReminderWidget.defaultTemplate()),
+      langCode: 'de',
+      currencySymbol: '€',
+    );
+
+    expect(rows, hasLength(1));
+    expect(rows.single, contains('Testgeraet'));
+    expect(rows.single, contains('12 Tage'));
+    expect(rows.single, contains(' – '));
+  });
+
+  test('eigene Bausteine und Trennzeichen werden übernommen', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final template = [
+      NotificationTemplateHelper.createPart(
+          NotificationTemplateHelper.typeName),
+      NotificationTemplateHelper.createPart(
+          NotificationTemplateHelper.typePrice),
+      NotificationTemplateHelper.createPart(
+          NotificationTemplateHelper.typeCustom,
+          customText: 'Wichtig'),
+    ];
+    final rows = ReminderWidget.renderRows(
+      devices: [
+        _device('Testgeraet', _date(today.add(const Duration(days: 3)))),
+      ],
+      config: _config(template),
+      langCode: 'de',
+      currencySymbol: '€',
+    );
+
+    expect(rows.single, contains('Testgeraet'));
+    expect(rows.single, contains('10 €'));
+    expect(rows.single, contains('Wichtig'));
   });
 
   test('leere Liste bleibt leer', () {
-    expect(ReminderWidget.nextEntries([]), isEmpty);
+    expect(ReminderWidget.sortedUpcoming([]), isEmpty);
+    expect(
+        ReminderWidget.renderRows(
+          devices: const [],
+          config: _config(ReminderWidget.defaultTemplate()),
+          langCode: 'en',
+          currencySymbol: '€',
+        ),
+        isEmpty);
   });
 }

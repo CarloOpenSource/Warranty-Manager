@@ -9,6 +9,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -18,9 +19,10 @@ import java.util.Locale
 /**
  * Scrollbares Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
  *
- * Die App schreibt alle kommenden Einträge nach files/reminder_widget.json.
- * [ReminderWidgetService] stellt sie als scrollbare Liste bereit; das Widget
- * ist horizontal und vertikal skalierbar.
+ * Die App schreibt alle kommenden Einträge (als fertige Zeilen aus der
+ * Widget-Vorlage) nach files/reminder_widget.json. [ReminderWidgetService]
+ * stellt sie als scrollbare Liste bereit; das Widget ist horizontal und
+ * vertikal skalierbar.
  */
 class ReminderWidgetProvider : AppWidgetProvider() {
 
@@ -135,18 +137,25 @@ private object ReminderWidgetEntries {
             val array = JSONArray(file.readText())
             val result = mutableListOf<String>()
             for (i in 0 until array.length()) {
-                val obj = array.getJSONObject(i)
-                val name = obj.optString("name")
-                val expiry = parseDate(obj.optString("expiry")) ?: continue
-                val days = daysUntil(expiry)
-                val suffix = when {
-                    days < 0 -> context.getString(R.string.widget_expired)
-                    days == 0 -> context.getString(R.string.widget_today)
-                    else -> context.resources.getQuantityString(
-                        R.plurals.widget_in_days, days, days
-                    )
+                when (val item = array.opt(i)) {
+                    is String -> if (item.isNotBlank()) result.add(item)
+                    is JSONObject -> {
+                        // Älteres Format {name, expiry} – defensiv unterstützen.
+                        val name = item.optString("name")
+                        val expiry = parseDate(item.optString("expiry")) ?: continue
+                        val days = daysUntil(expiry)
+                        val suffix = when {
+                            days < 0 -> context.getString(R.string.widget_expired)
+                            days == 0 -> context.getString(R.string.widget_today)
+                            else -> context.resources.getQuantityString(
+                                R.plurals.widget_in_days, days, days
+                            )
+                        }
+                        result.add(
+                            if (name.isBlank()) suffix else "$name – $suffix"
+                        )
+                    }
                 }
-                result.add(if (name.isBlank()) suffix else "$name – $suffix")
             }
             result
         } catch (_: Exception) {

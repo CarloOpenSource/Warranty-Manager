@@ -20,7 +20,8 @@ import 'spellcheck_languages_screen.dart';
 import 'Setting/ocr_settings_screen.dart';
 import '../Services/OCR/ocr_model_manager.dart';
 import 'Setting/update_settings_screen.dart';
-import 'Setting/notification_settings_screen.dart'; 
+import 'Setting/notification_settings_screen.dart';
+import 'Setting/widget_settings_screen.dart'; 
 import '../Services/settings_provider.dart';
 import 'Setting/color_settings_screen.dart';
 import '../Services/Helpers/grouped_card.dart';
@@ -316,6 +317,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           MaterialPageRoute(
                             builder: (context) =>
                                 const NotificationSettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+
+                    GroupedCardItem(
+                      leading: Icon(Icons.widgets,
+                          color: settings.appButtonColor),
+                      title: Text(getText(lang, 'widget_settings')),
+                      subtitle: Text(getText(lang, 'widget_settings_desc')),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const WidgetSettingsScreen(),
                           ),
                         );
                       },

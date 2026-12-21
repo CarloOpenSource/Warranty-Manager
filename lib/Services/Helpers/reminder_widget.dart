@@ -4,34 +4,143 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Übergibt die nächsten Ablauf-Erinnerungen an das Android-Homescreen-Widget.
-///
-/// Geschrieben wird `reminder_widget.json` im App-Support-Verzeichnis; das
-/// native Widget zeigt alle Einträge in einer scrollbaren Liste und rechnet
-/// „in X Tagen" selbst aus.
+import 'notification_template_helper.dart';
+
+/// Konfiguration des Homescreen-Widgets (Bausteine + Trennzeichen),
+/// analog zur Benachrichtigungs-Vorlage, aber getrennt gespeichert.
+class WidgetRenderConfig {
+  final List<Map<String, String>> template;
+  final String separatorMode;
+  final String customSeparator;
+
+  const WidgetRenderConfig({
+    required this.template,
+    required this.separatorMode,
+    required this.customSeparator,
+  });
+
+  String get separator =>
+      NotificationTemplateHelper.resolveSeparator(separatorMode, customSeparator);
+}
+
+/// Rendert die Widget-Zeilen aus den Geräte-Daten und übergibt sie an das
+/// native Android-Widget (scrollbare Liste in `reminder_widget.json`).
 class ReminderWidget {
   ReminderWidget._();
 
   static const MethodChannel _channel =
       MethodChannel('com.warrantymanager.ch2026/widget');
 
+  static const String templateKey = 'widget_template';
+  static const String separatorModeKey = 'widget_separator_mode';
+  static const String separatorCustomKey = 'widget_separator_custom';
+
+  /// Standard: Name + verbleibende Tage, getrennt mit „ – ".
+  static List<Map<String, String>> defaultTemplate() {
+    final daysLeft = NotificationTemplateHelper.createPart(
+        NotificationTemplateHelper.typeDaysLeft);
+    daysLeft['format'] = NotificationTemplateHelper.formatDays;
+    return [
+      NotificationTemplateHelper.createPart(NotificationTemplateHelper.typeName),
+      daysLeft,
+    ];
+  }
+
+  static Future<WidgetRenderConfig> loadConfig() async {
+    List<Map<String, String>> template = defaultTemplate();
+    var separatorMode = NotificationTemplateHelper.separatorCustom;
+    var customSeparator = ' – ';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(templateKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final parsed = decoded
+              .whereType<Map>()
+              .map((m) => m.map(
+                  (k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
+              .where((p) =>
+                  p['type'] != 'detailLink' &&
+                  p['type'] != 'screenshot' &&
+                  p['type'] != 'photoCount')
+              .map((p) => Map<String, String>.from(p)..remove('color'))
+              .toList();
+          if (parsed.isNotEmpty) template = parsed;
+        }
+      }
+      final mode = prefs.getString(separatorModeKey);
+      if (mode == NotificationTemplateHelper.separatorDot ||
+          mode == NotificationTemplateHelper.separatorComma ||
+          mode == NotificationTemplateHelper.separatorCustom) {
+        separatorMode = mode!;
+      }
+      customSeparator = prefs.getString(separatorCustomKey) ?? customSeparator;
+    } catch (_) {}
+    return WidgetRenderConfig(
+      template: template,
+      separatorMode: separatorMode,
+      customSeparator: customSeparator,
+    );
+  }
+
+  static Future<void> saveConfig(WidgetRenderConfig config) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(templateKey, jsonEncode(config.template));
+      await prefs.setString(separatorModeKey, config.separatorMode);
+      await prefs.setString(separatorCustomKey, config.customSeparator);
+    } catch (_) {}
+  }
+
   /// Aktualisiert die Widget-Daten (no-op auf anderen Plattformen).
   static Future<void> update(List<Map<String, String>> devices) async {
     if (!Platform.isAndroid) return;
     try {
+      final config = await loadConfig();
+      final prefs = await SharedPreferences.getInstance();
+      final lang = prefs.getString('app_language') ??
+          prefs.getString('language_code') ??
+          'de';
+      final currency = prefs.getString('currency_symbol') ?? '€';
+      final rows = renderRows(
+        devices: devices,
+        config: config,
+        langCode: lang,
+        currencySymbol: currency,
+      );
       final dir = await getApplicationSupportDirectory();
       final file = File(path.join(dir.path, 'reminder_widget.json'));
-      await file.writeAsString(jsonEncode(nextEntries(devices)));
+      await file.writeAsString(jsonEncode(rows));
       await _channel.invokeMethod('updateWidgets');
     } catch (_) {
       // Widget ist optional – Fehler dürfen die App nicht stören.
     }
   }
 
-  /// Alle Ablaufdaten ab heute, aufsteigend (ohne Obergrenze – das Widget
-  /// stellt sie in einer scrollbaren Liste dar).
-  static List<Map<String, String>> nextEntries(
+  /// Lädt die gespeicherten Geräte neu und aktualisiert das Widget
+  /// (z. B. nach einer Änderung im Widget-Baukasten).
+  static Future<void> refreshFromStorage() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('gerate_liste');
+      final devices = <Map<String, String>>[];
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          devices.addAll(decoded.whereType<Map>().map((m) =>
+              m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''))));
+        }
+      }
+      await update(devices);
+    } catch (_) {}
+  }
+
+  /// Alle Geräte mit Ablauf ab heute, aufsteigend nach Ablaufdatum.
+  static List<Map<String, String>> sortedUpcoming(
       List<Map<String, String>> devices) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -42,14 +151,31 @@ class ReminderWidget {
       upcoming.add(MapEntry(expiry, device));
     }
     upcoming.sort((a, b) => a.key.compareTo(b.key));
-    return upcoming.map((entry) {
-      final date = entry.key;
-      return {
-        'name': (entry.value['name'] ?? '').trim(),
-        'expiry': '${date.day.toString().padLeft(2, '0')}.'
-            '${date.month.toString().padLeft(2, '0')}.${date.year}',
-      };
-    }).toList();
+    return upcoming.map((e) => e.value).toList();
+  }
+
+  /// Rendert für jedes Gerät eine Widget-Zeile aus der Vorlage.
+  static List<String> renderRows({
+    required List<Map<String, String>> devices,
+    required WidgetRenderConfig config,
+    required String langCode,
+    required String currencySymbol,
+  }) {
+    final rows = <String>[];
+    for (final device in sortedUpcoming(devices)) {
+      final row = NotificationTemplateHelper.buildBody(
+        langCode: langCode,
+        template: config.template,
+        produktName: device['name'] ?? '',
+        ablaufDatumStr: device['ablaufDatum'] ?? '',
+        gerat: device,
+        currencySymbol: currencySymbol,
+        referenceDate: DateTime.now(),
+        separator: config.separator,
+      );
+      if (row.trim().isNotEmpty) rows.add(row.trim());
+    }
+    return rows;
   }
 
   static DateTime? _parseDate(String? value) {

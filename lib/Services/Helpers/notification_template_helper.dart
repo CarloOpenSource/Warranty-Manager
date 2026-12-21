@@ -319,8 +319,12 @@ class NotificationTemplateHelper {
     if (expiry == null) return '';
 
     final ref = referenceDate ?? DateTime.now();
-    final refDay = DateTime(ref.year, ref.month, ref.day);
-    final days = expiry.difference(refDay).inDays;
+    // UTC-Kalendertage: eine lokale Differenz wäre über die
+    // Sommerzeitumstellung um eine Stunde versetzt (181 statt 182 Tage).
+    final refDay = DateTime.utc(ref.year, ref.month, ref.day);
+    final expiryDay =
+        DateTime.utc(expiry.year, expiry.month, expiry.day);
+    final days = expiryDay.difference(refDay).inDays;
 
     if (days == 0) return getText(langCode, 'expires_today');
 
@@ -355,7 +359,9 @@ class NotificationTemplateHelper {
     final buy = parseDateStr(gerat?['kaufDatum']);
     final expiry = parseDateStr(gerat?['ablaufDatum']);
     if (buy == null || expiry == null) return '';
-    final totalDays = expiry.difference(buy).inDays;
+    final buyDay = DateTime.utc(buy.year, buy.month, buy.day);
+    final expiryDay = DateTime.utc(expiry.year, expiry.month, expiry.day);
+    final totalDays = expiryDay.difference(buyDay).inDays;
     if (totalDays <= 0) return '';
 
     final text = _formatDurationValue(
