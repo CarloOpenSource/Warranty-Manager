@@ -636,10 +636,14 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     final foreground =
         accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
     final subForeground = foreground.withValues(alpha: 0.85);
+    // padding so Text bei großen Eckenradien nicht abgehackt wird
+    final previewPadding = _cornerRadius * 0.75 + 4 > 12
+        ? (_cornerRadius * 0.75 + 4).roundToDouble()
+        : 12.0;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(previewPadding),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(_cornerRadius),

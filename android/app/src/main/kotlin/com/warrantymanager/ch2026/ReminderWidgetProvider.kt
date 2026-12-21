@@ -151,7 +151,9 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         }
         views.setTextColor(R.id.widget_title, titleColor)
         views.setTextColor(R.id.widget_empty, emptyColor)
-        val padDp = if (compact) 8 else 12
+        val compactPadDp = if (compact) 8 else 12
+        val radiusPadDp = (style.cornerRadiusDp * 0.75).roundToInt() + 4
+        val padDp = if (radiusPadDp > compactPadDp) radiusPadDp else compactPadDp
         val padPx = (padDp * context.resources.displayMetrics.density).roundToInt()
         views.setViewPadding(R.id.widget_content, padPx, padPx, padPx, padPx)
 
