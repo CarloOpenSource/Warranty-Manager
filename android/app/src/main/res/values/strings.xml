@@ -6,6 +6,9 @@
     <string name="widget_expired">expired</string>
     <string name="widget_today">expires today</string>
     <string name="widget_description">Upcoming warranty expiry dates</string>
+    <string name="widget_preview_example_1">Headphones – in 12 days</string>
+    <string name="widget_preview_example_2">Washing machine – in 45 days</string>
+    <string name="widget_preview_example_3">Laptop – expires today</string>
     <plurals name="widget_in_days">
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>

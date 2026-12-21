@@ -6,6 +6,9 @@
     <string name="widget_expired">expiré</string>
     <string name="widget_today">expire aujourd’hui</string>
     <string name="widget_description">Prochaines échéances de garantie</string>
+    <string name="widget_preview_example_1">Casque – dans 12 jours</string>
+    <string name="widget_preview_example_2">Lave-linge – dans 45 jours</string>
+    <string name="widget_preview_example_3">Ordinateur portable – expire aujourd’hui</string>
     <plurals name="widget_in_days">
         <item quantity="one">dans %d jour</item>
         <item quantity="other">dans %d jours</item>

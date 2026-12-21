@@ -6,6 +6,9 @@
     <string name="widget_expired">caducado</string>
     <string name="widget_today">caduca hoy</string>
     <string name="widget_description">Próximos vencimientos de garantía</string>
+    <string name="widget_preview_example_1">Auriculares – en 12 días</string>
+    <string name="widget_preview_example_2">Lavadora – en 45 días</string>
+    <string name="widget_preview_example_3">Portátil – caduca hoy</string>
     <plurals name="widget_in_days">
         <item quantity="one">en %d día</item>
         <item quantity="other">en %d días</item>

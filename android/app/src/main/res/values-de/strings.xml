@@ -6,6 +6,9 @@
     <string name="widget_expired">abgelaufen</string>
     <string name="widget_today">läuft heute ab</string>
     <string name="widget_description">Nächste Garantie-Ablaufdaten</string>
+    <string name="widget_preview_example_1">Kopfhörer – in 12 Tagen</string>
+    <string name="widget_preview_example_2">Waschmaschine – in 45 Tagen</string>
+    <string name="widget_preview_example_3">Laptop – läuft heute ab</string>
     <plurals name="widget_in_days">
         <item quantity="one">in %d Tag</item>
         <item quantity="other">in %d Tagen</item>
