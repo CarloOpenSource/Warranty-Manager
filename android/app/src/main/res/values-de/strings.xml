@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Garantie Manager</string>
+    <string name="widget_title">Erinnerungen</string>
+    <string name="widget_empty">Keine anstehenden Erinnerungen</string>
+    <string name="widget_expired">abgelaufen</string>
+    <string name="widget_today">läuft heute ab</string>
+    <string name="widget_description">Nächste Garantie-Ablaufdaten</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">in %d Tag</item>
+        <item quantity="other">in %d Tagen</item>
+    </plurals>
 </resources>

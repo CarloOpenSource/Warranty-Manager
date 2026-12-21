@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gestor de Garantías</string>
+    <string name="widget_title">Recordatorios</string>
+    <string name="widget_empty">No hay recordatorios próximos</string>
+    <string name="widget_expired">caducado</string>
+    <string name="widget_today">caduca hoy</string>
+    <string name="widget_description">Próximos vencimientos de garantía</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">en %d día</item>
+        <item quantity="other">en %d días</item>
+    </plurals>
 </resources>

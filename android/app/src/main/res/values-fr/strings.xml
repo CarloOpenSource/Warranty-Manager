@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gestionnaire Garantie</string>
+    <string name="widget_title">Rappels</string>
+    <string name="widget_empty">Aucun rappel à venir</string>
+    <string name="widget_expired">expiré</string>
+    <string name="widget_today">expire aujourd’hui</string>
+    <string name="widget_description">Prochaines échéances de garantie</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">dans %d jour</item>
+        <item quantity="other">dans %d jours</item>
+    </plurals>
 </resources>

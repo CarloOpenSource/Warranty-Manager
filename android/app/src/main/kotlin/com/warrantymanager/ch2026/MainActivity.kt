@@ -13,6 +13,7 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private val installChannel = "com.warrantymanager.ch2026/install"
     private val abiChannel = "com.warrantymanager.ch2026/abi"
+    private val widgetChannel = "com.warrantymanager.ch2026/widget"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -76,6 +77,21 @@ class MainActivity : FlutterActivity() {
                             -1L
                         }
                         result.success(free)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "updateWidgets" -> {
+                        sendBroadcast(
+                            Intent(this, ReminderWidgetProvider::class.java).apply {
+                                action = ReminderWidgetProvider.ACTION_REFRESH
+                            }
+                        )
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }

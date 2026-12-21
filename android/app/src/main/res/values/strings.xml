@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Warranty Manager</string>
+    <string name="widget_title">Reminders</string>
+    <string name="widget_empty">No upcoming reminders</string>
+    <string name="widget_expired">expired</string>
+    <string name="widget_today">expires today</string>
+    <string name="widget_description">Upcoming warranty expiry dates</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
 </resources>

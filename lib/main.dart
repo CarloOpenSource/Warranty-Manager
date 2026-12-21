@@ -22,6 +22,7 @@ import 'Services/settings_provider.dart';
 import 'Services/startup_check.dart';
 import 'Services/Helpers/smooth_animations.dart';
 import 'Services/Helpers/abi_helper.dart';
+import 'Services/Helpers/reminder_widget.dart';
 import 'Services/Helpers/app_messenger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
@@ -422,6 +423,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _ladeListe();
     }
 
+    // Widget-Daten auch nach Updates/Imports aktuell halten.
+    await ReminderWidget.update(_gerateListe);
+
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -813,6 +817,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       final String jsonString = jsonEncode(_gerateListe);
       await prefs.setString('gerate_liste', jsonString);
+      // Homescreen-Widget mit den nächsten Ablaufdaten versorgen.
+      await ReminderWidget.update(_gerateListe);
     } catch (e) {
       // ignore
     }
