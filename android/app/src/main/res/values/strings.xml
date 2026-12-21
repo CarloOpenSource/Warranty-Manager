@@ -13,4 +13,12 @@
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>
     </plurals>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_accent">Use app accent color</string>
+    <string name="widget_config_color">Custom color (hex, e.g. 1E88E5)</string>
+    <string name="widget_config_none">No custom color</string>
+    <string name="widget_config_opacity">Opacity</string>
+    <string name="widget_config_radius">Corner radius</string>
+    <string name="widget_config_save">Save</string>
+    <string name="widget_config_open_app">All options in the app</string>
 </resources>

@@ -13,4 +13,12 @@
         <item quantity="one">in %d Tag</item>
         <item quantity="other">in %d Tagen</item>
     </plurals>
+    <string name="widget_config_title">Widget-Einstellungen</string>
+    <string name="widget_config_accent">App-Akzentfarbe verwenden</string>
+    <string name="widget_config_color">Eigene Farbe (Hex, z. B. 1E88E5)</string>
+    <string name="widget_config_none">Keine eigene Farbe</string>
+    <string name="widget_config_opacity">Deckkraft</string>
+    <string name="widget_config_radius">Eckenradius</string>
+    <string name="widget_config_save">Speichern</string>
+    <string name="widget_config_open_app">Alle Optionen in der App</string>
 </resources>

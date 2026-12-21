@@ -3,8 +3,8 @@
     <string name="app_name">Gestor de Garantías</string>
     <string name="widget_title">Recordatorios</string>
     <string name="widget_empty">No hay recordatorios próximos</string>
-    <string name="widget_expired">caducado</string>
     <string name="widget_today">caduca hoy</string>
+    <string name="widget_expired">caducado</string>
     <string name="widget_description">Próximos vencimientos de garantía</string>
     <string name="widget_preview_example_1">Auriculares – en 12 días</string>
     <string name="widget_preview_example_2">Lavadora – en 45 días</string>
@@ -13,4 +13,12 @@
         <item quantity="one">en %d día</item>
         <item quantity="other">en %d días</item>
     </plurals>
+    <string name="widget_config_title">Ajustes del widget</string>
+    <string name="widget_config_accent">Usar el color de acento de la app</string>
+    <string name="widget_config_color">Color personalizado (hex, ej. 1E88E5)</string>
+    <string name="widget_config_none">Sin color personalizado</string>
+    <string name="widget_config_opacity">Opacidad</string>
+    <string name="widget_config_radius">Radio de esquinas</string>
+    <string name="widget_config_save">Guardar</string>
+    <string name="widget_config_open_app">Todas las opciones en la app</string>
 </resources>

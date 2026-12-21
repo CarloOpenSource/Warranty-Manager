@@ -600,6 +600,9 @@ const Map<String, String> translationsDe = {
   'custom_color_none': 'Keine eigene Farbe (Standard)',
   'no_color': 'Keine Farbe',
   'color_alpha': 'Deckkraft',
+  'widget_instance_default': 'Standard (alle Widgets)',
+  'widget_instance': 'Widget',
+  'widget_corner_radius': 'Eckenradius',
 
   'build': 'Build',
   'abi_device': 'Dein Gerät',

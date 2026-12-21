@@ -13,4 +13,12 @@
         <item quantity="one">dans %d jour</item>
         <item quantity="other">dans %d jours</item>
     </plurals>
+    <string name="widget_config_title">Paramètres du widget</string>
+    <string name="widget_config_accent">Utiliser la couleur d’accent de l’app</string>
+    <string name="widget_config_color">Couleur personnalisée (hex, ex. 1E88E5)</string>
+    <string name="widget_config_none">Aucune couleur personnalisée</string>
+    <string name="widget_config_opacity">Opacité</string>
+    <string name="widget_config_radius">Rayon des coins</string>
+    <string name="widget_config_save">Enregistrer</string>
+    <string name="widget_config_open_app">Toutes les options dans l’app</string>
 </resources>

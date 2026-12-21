@@ -10,6 +10,9 @@ import 'color_picker_dialog.dart';
 /// Widget-Baukasten: analog zum Benachrichtigungs-Template können hier die
 /// Bausteine und das Trennzeichen des Homescreen-Widgets angepasst werden.
 /// Änderungen werden sofort gespeichert und an das Widget übergeben.
+/// Über die Auswahl oben lässt sich der Standard oder ein einzelnes
+/// Widget (Instanz) bearbeiten – dieselben Werte, die auch die native
+/// Konfigurationsseite des Launchers schreibt.
 class WidgetSettingsScreen extends StatefulWidget {
   const WidgetSettingsScreen({super.key});
 
@@ -17,13 +20,21 @@ class WidgetSettingsScreen extends StatefulWidget {
   State<WidgetSettingsScreen> createState() => _WidgetSettingsScreenState();
 }
 
-class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
+class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
+    with WidgetsBindingObserver {
   List<Map<String, String>> _parts = [];
   bool _loaded = false;
+
+  WidgetConfigFile? _configFile;
+  List<int> _widgetIds = [];
+  int? _selectedInstanceId;
 
   String _separatorMode = NotificationTemplateHelper.separatorCustom;
   String _customSeparator = ' – ';
   bool _useAppAccent = true;
+  Color? _customColor;
+  double _opacity = 0.9;
+  double _cornerRadius = 16;
   final TextEditingController _customSepController = TextEditingController();
 
   String get _separator => NotificationTemplateHelper.resolveSeparator(
@@ -32,35 +43,76 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Änderungen von der Launcher-Konfigurationsseite übernehmen.
+    if (state == AppLifecycleState.resumed && _loaded) {
+      _load();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _customSepController.dispose();
     super.dispose();
   }
 
+  void _applyEntry(WidgetInstanceConfig entry) {
+    _parts = entry.template
+        .map((p) => Map<String, String>.from(p))
+        .toList();
+    _separatorMode = entry.separatorMode;
+    _customSeparator = entry.customSeparator;
+    _useAppAccent = entry.useAppAccent;
+    _customColor = entry.customColor == null ? null : Color(entry.customColor!);
+    _opacity = entry.opacity;
+    _cornerRadius = entry.cornerRadius;
+    _customSepController.text = entry.customSeparator;
+  }
+
   Future<void> _load() async {
-    final config = await ReminderWidget.loadConfig();
+    final file = await ReminderWidget.loadConfigFile();
+    final ids = await ReminderWidget.getWidgetIds() ?? <int>[];
     if (!mounted) return;
     setState(() {
-      _parts = List<Map<String, String>>.from(config.template);
-      _separatorMode = config.separatorMode;
-      _customSeparator = config.customSeparator;
-      _useAppAccent = config.useAppAccent;
-      _customSepController.text = config.customSeparator;
+      _configFile = file;
+      _widgetIds = ids;
+      if (_selectedInstanceId != null && !ids.contains(_selectedInstanceId)) {
+        _selectedInstanceId = null;
+      }
+      _applyEntry(file.entryFor(_selectedInstanceId));
       _loaded = true;
     });
   }
 
+  void _selectInstance(int? id) {
+    final file = _configFile;
+    if (file == null) return;
+    setState(() {
+      _selectedInstanceId = id;
+      _applyEntry(file.entryFor(id));
+    });
+  }
+
   Future<void> _save() async {
-    await ReminderWidget.saveConfig(WidgetRenderConfig(
+    final file = _configFile ?? await ReminderWidget.loadConfigFile();
+    final entry = WidgetInstanceConfig(
       template: _parts,
       separatorMode: _separatorMode,
       customSeparator: _customSeparator,
       useAppAccent: _useAppAccent,
-    ));
+      customColor: _customColor?.toARGB32(),
+      opacity: _opacity,
+      cornerRadius: _cornerRadius,
+    );
+    file.setEntry(_selectedInstanceId, entry);
+    await ReminderWidget.saveConfigFile(file);
+    _configFile = file;
     await ReminderWidget.refreshFromStorage();
   }
 
@@ -72,17 +124,15 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
     final result = await showAppColorPicker(
       context,
       lang: lang,
-      initialColor: settings.widgetCustomColor ??
-          settings.accentColor ??
-          Colors.blueAccent,
+      initialColor: _customColor ?? settings.accentColor ?? Colors.blueAccent,
       allowAlpha: true,
       allowClear: true,
     );
     if (result == null || !mounted) return;
     if (result.cleared) {
-      await settings.setWidgetCustomColor(null);
+      setState(() => _customColor = null);
     } else if (result.color != null) {
-      await settings.setWidgetCustomColor(result.color);
+      setState(() => _customColor = result.color);
     } else {
       return;
     }
@@ -472,6 +522,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         _separatorMode = NotificationTemplateHelper.separatorCustom;
         _customSeparator = ' – ';
         _customSepController.text = ' – ';
+        _useAppAccent = true;
+        _customColor = null;
+        _opacity = 0.9;
+        _cornerRadius = 16;
       });
       await _save();
       if (mounted) {
@@ -567,18 +621,18 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
     );
   }
 
+  Color? _effectiveAccent(SettingsProvider settings) =>
+      _useAppAccent ? settings.accentColor : _customColor;
+
   Widget _buildWidgetPreview(SettingsProvider settings, String lang) {
     final rows = _dummyDevices(lang)
         .map((dummy) => _renderDummyRow(settings, lang, dummy))
         .where((row) => row.trim().isNotEmpty)
         .toList();
 
-    final accent = settings.widgetAccentColor;
-    final background = accent == null
-        ? const Color(0xE61E1E1E)
-        : ((accent.toARGB32() >> 24) & 0xFF) == 0xFF
-            ? accent.withValues(alpha: 0.9)
-            : accent;
+    final accent = _effectiveAccent(settings);
+    final baseColor = accent ?? const Color(0xFF1E1E1E);
+    final background = baseColor.withValues(alpha: _opacity * baseColor.a);
     final foreground =
         accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
     final subForeground = foreground.withValues(alpha: 0.85);
@@ -588,7 +642,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(_cornerRadius),
         border: Border.all(
           color: settings.appButtonColor.withValues(alpha: 0.25),
           width: 1.5,
@@ -670,7 +724,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
   }
 
   Widget _buildCustomColorTile(SettingsProvider settings, String lang) {
-    final custom = settings.widgetCustomColor;
+    final custom = _customColor;
     return ListTile(
       leading: Icon(Icons.color_lens, color: settings.appButtonColor),
       title: Text(getText(lang, 'widget_custom_color')),
@@ -689,6 +743,28 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         ),
       ),
       onTap: () => _openWidgetColorPicker(settings, lang),
+    );
+  }
+
+  Widget _buildInstanceSelector(SettingsProvider settings, String lang) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          label: Text(getText(lang, 'widget_instance_default')),
+          selected: _selectedInstanceId == null,
+          selectedColor: settings.appButtonColor.withValues(alpha: 0.2),
+          onSelected: (_) => _selectInstance(null),
+        ),
+        for (final id in _widgetIds)
+          ChoiceChip(
+            label: Text('${getText(lang, 'widget_instance')} $id'),
+            selected: _selectedInstanceId == id,
+            selectedColor: settings.appButtonColor.withValues(alpha: 0.2),
+            onSelected: (_) => _selectInstance(id),
+          ),
+      ],
     );
   }
 
@@ -712,6 +788,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_widgetIds.isNotEmpty) ...[
+                          _buildInstanceSelector(settings, lang),
+                          const SizedBox(height: 16),
+                        ],
                         _buildSectionTitle(
                             getText(lang, 'widget_preview'), settings),
                         const SizedBox(height: 8),
@@ -724,14 +804,45 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                           subtitle: Text(
                               getText(lang, 'use_app_accent_widget_desc')),
                           value: _useAppAccent,
-                          onChanged: (value) async {
+                          onChanged: (value) {
                             setState(() => _useAppAccent = value);
-                            await settings.setWidgetUseAppAccent(value);
-                            await _save();
+                            _save();
                           },
                         ),
                         if (!_useAppAccent)
                           _buildCustomColorTile(settings, lang),
+                        ListTile(
+                          leading: Icon(Icons.opacity,
+                              color: settings.appButtonColor),
+                          title: Text(getText(lang, 'color_alpha')),
+                          subtitle: Slider(
+                            value: _opacity.clamp(0.1, 1.0),
+                            min: 0.1,
+                            max: 1.0,
+                            divisions: 9,
+                            label: '${(_opacity * 100).round()}%',
+                            onChanged: (v) => setState(() => _opacity = v),
+                            onChangeEnd: (_) => _save(),
+                          ),
+                          trailing: Text('${(_opacity * 100).round()}%'),
+                        ),
+                        ListTile(
+                          leading: Icon(Icons.rounded_corner,
+                              color: settings.appButtonColor),
+                          title:
+                              Text(getText(lang, 'widget_corner_radius')),
+                          subtitle: Slider(
+                            value: _cornerRadius.clamp(0, 48).toDouble(),
+                            min: 0,
+                            max: 48,
+                            divisions: 48,
+                            label: '${_cornerRadius.round()} dp',
+                            onChanged: (v) =>
+                                setState(() => _cornerRadius = v),
+                            onChangeEnd: (_) => _save(),
+                          ),
+                          trailing: Text('${_cornerRadius.round()} dp'),
+                        ),
                         const SizedBox(height: 24),
                         Row(
                           children: [

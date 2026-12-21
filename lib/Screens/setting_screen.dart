@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../Services/calendar_service.dart';
 import '../Services/Helpers/connectivity_helper.dart';
+import '../Services/Helpers/reminder_widget.dart';
 import 'Setting/calendar_settings_dialog.dart';
 import 'Setting/gesture_settings_screen.dart';
 import 'currency_selection_screen.dart';
@@ -460,8 +461,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => _zeigeDatenschutzerklaerung(context, lang),
                     ),
                     GroupedCardItem(
-                      leading:
-                          const Icon(Icons.gavel, color: Colors.purple),
+                      leading: const Icon(Icons.gavel, color: Colors.purple),
                       title: Text(getText(lang, 'imprint')),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                       onTap: () => _zeigeImpressum(context, lang),
@@ -563,6 +563,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
 
+      // Widget-Konfiguration (Standard + Instanzen) liegt im Support-
+      // Verzeichnis und muss explizit mit exportiert werden.
+      try {
+        final supportDir = await getApplicationSupportDirectory();
+        final widgetConfigFile =
+            File('${supportDir.path}/${ReminderWidget.configFileName}');
+        if (widgetConfigFile.existsSync()) {
+          widgetConfigFile.copySync(
+              '${stagingDir.path}/${ReminderWidget.configFileName}');
+        }
+      } catch (_) {}
+
       final zipPath = '${tempDir.path}/WarrantyManager_Backup.zip';
 
       await Future(() {
@@ -635,6 +647,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     'default_reminder_minutes',
     'notif_template', // >>> NEU
     'use_ocr',
+    'widget_use_app_accent',
+    'widget_custom_color',
+    'notif_use_app_accent',
+    'notif_custom_color',
+    'widget_template',
+    'widget_separator_mode',
+    'widget_separator_custom',
   ];
 
   Future<void> _importieren(
@@ -896,7 +915,9 @@ gueltige.add(entry);
         await Future(() {
           final extractedDir = Directory(extractPath.path);
           for (final entity in extractedDir.listSync(recursive: true)) {
-            if (entity is File && !entity.path.endsWith('prefs_backup.json')) {
+            if (entity is File &&
+                !entity.path.endsWith('prefs_backup.json') &&
+                !entity.path.endsWith(ReminderWidget.configFileName)) {
               final filename = entity.path.split(Platform.pathSeparator).last;
               if (filename.isNotEmpty) {
                 try {
@@ -909,6 +930,18 @@ gueltige.add(entry);
             }
           }
         });
+
+        // Widget-Konfiguration in den Support-Ordner zurückschreiben,
+        // damit Widget (Standard + Instanzen) sofort übernommen wird.
+        try {
+          final importedConfig =
+              File('${extractPath.path}/${ReminderWidget.configFileName}');
+          if (importedConfig.existsSync()) {
+            final supportDir = await getApplicationSupportDirectory();
+            importedConfig.copySync(
+                '${supportDir.path}/${ReminderWidget.configFileName}');
+          }
+        } catch (_) {}
 
         if (wasUnlocked) {
           final p = await SharedPreferences.getInstance();
@@ -936,6 +969,7 @@ gueltige.add(entry);
         }
 
         await settings.loadSettings();
+        await ReminderWidget.refreshFromStorage();
 
         try {
           extractPath.deleteSync(recursive: true);
@@ -1033,7 +1067,22 @@ gueltige.add(entry);
                 } catch (e) {
                   // ignore: empty_catches
                 }
+                try {
+                  final supportDir = await getApplicationSupportDirectory();
+                  for (final entity in supportDir.listSync()) {
+                    if (entity is File &&
+                        entity.path
+                            .split(Platform.pathSeparator)
+                            .last
+                            .startsWith('reminder_widget')) {
+                      entity.deleteSync();
+                    }
+                  }
+                } catch (e) {
+                  // ignore: empty_catches
+                }
                 await settings.loadSettings();
+                await ReminderWidget.refreshFromStorage();
                 if (context.mounted) {
                   widget.onAllDataDeleted();
                 }

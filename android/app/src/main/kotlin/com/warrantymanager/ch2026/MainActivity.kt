@@ -1,5 +1,7 @@
 package com.warrantymanager.ch2026
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Process
@@ -91,6 +93,26 @@ class MainActivity : FlutterActivity() {
                                 action = ReminderWidgetProvider.ACTION_REFRESH
                             }
                         )
+                        result.success(true)
+                    }
+                    "getWidgetIds" -> {
+                        val ids = AppWidgetManager.getInstance(this)
+                            .getAppWidgetIds(
+                                ComponentName(this, ReminderWidgetProvider::class.java)
+                            )
+                        result.success(ids.toList())
+                    }
+                    "openWidgetConfig" -> {
+                        // Öffnet die native Widget-Konfiguration für eine
+                        // Instanz (oder den Standard, wenn id fehlt/0).
+                        val id = call.argument<Int>("id") ?: 0
+                        val intent = Intent(this, WidgetConfigActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            putExtra(
+                                AppWidgetManager.EXTRA_APPWIDGET_ID, id
+                            )
+                        }
+                        startActivity(intent)
                         result.success(true)
                     }
                     else -> result.notImplemented()

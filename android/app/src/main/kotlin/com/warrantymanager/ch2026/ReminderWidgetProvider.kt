@@ -6,25 +6,31 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Scrollbares Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
  *
- * Die App schreibt alle kommenden Einträge (als fertige Zeilen aus der
- * Widget-Vorlage, optional mit App-Akzentfarbe) nach
- * files/reminder_widget.json. [ReminderWidgetService] stellt sie als
- * scrollbare Liste bereit; das Widget ist horizontal und vertikal
- * skalierbar.
+ * Die App schreibt pro Widget-Instanz die gerenderten Zeilen nach
+ * files/reminder_widget[_<id>].json; die Darstellung (Farbe, Deckkraft,
+ * Eckenradius) liegt in files/widget_config.json und wird hier pro
+ * Instanz gelesen. Dadurch lassen sich Widgets sowohl in der App als
+ * auch über die native Konfigurationsseite des Launchers einstellen.
  */
 class ReminderWidgetProvider : AppWidgetProvider() {
 
@@ -34,8 +40,8 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context))
-        }
+            appWidgetManager.updateAppWidget(id, buildViews(context, id))
+            }
         appWidgetManager.notifyAppWidgetViewDataChanged(
             appWidgetIds, R.id.widget_list
         )
@@ -49,13 +55,31 @@ class ReminderWidgetProvider : AppWidgetProvider() {
                 ComponentName(context, ReminderWidgetProvider::class.java)
             )
             for (id in ids) {
-                manager.updateAppWidget(id, buildViews(context))
+                manager.updateAppWidget(id, buildViews(context, id))
             }
             manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
         }
     }
 
-    private fun buildViews(context: Context): RemoteViews {
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle?
+    ) {
+        appWidgetManager.updateAppWidget(appWidgetId, buildViews(context, appWidgetId))
+        appWidgetManager.notifyAppWidgetViewDataChanged(
+            intArrayOf(appWidgetId), R.id.widget_list
+        )
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        for (id in appWidgetIds) {
+            WidgetConfigStore.removeInstance(context, id)
+        }
+    }
+
+    private fun buildViews(context: Context, widgetId: Int): RemoteViews {
         // Zwischen zwei identischen Layouts wechseln: Manche Launcher
         // wenden bei gleicher Layout-ID die alten RemoteViews erneut an
         // und ignorieren Farbänderungen. Die wechselnde Layout-ID
@@ -71,42 +95,70 @@ class ReminderWidgetProvider : AppWidgetProvider() {
             R.layout.reminder_widget_alt
         }
         val views = RemoteViews(context.packageName, layoutId)
-        val accent = ReminderWidgetEntries.readData(context).accentColor
 
-        // Farben immer explizit setzen (auch die Standardwerte), damit
-        // der Launcher beim erneuten Anwenden der RemoteViews den
-        // vorherigen Farbzustand verlässlich überschreibt.
-        // Eine vom Nutzer gewählte Deckkraft (< 255) wird respektiert,
-        // voll deckende Farben behalten die leicht transparente Optik.
-        val backgroundColor = if (accent != null) {
-            if (Color.alpha(accent) == 255) {
-                ReminderWidgetEntries.withAlpha(accent, 230)
-            } else {
-                accent
-            }
-        } else {
-            ReminderWidgetEntries.DEFAULT_BACKGROUND
+        val manager = AppWidgetManager.getInstance(context)
+        val options = try {
+            manager.getAppWidgetOptions(widgetId)
+        } catch (_: Exception) {
+            null
         }
+        fun sizeDp(maxKey: String, minKey: String, fallback: Int): Int {
+            val max = options?.getInt(maxKey, 0) ?: 0
+            if (max > 0) return max
+            val min = options?.getInt(minKey, 0) ?: 0
+            return if (min > 0) min else fallback
+        }
+        val widthDp = sizeDp(
+            "appWidgetMaxResizeWidth",
+            AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+            180
+        )
+        val heightDp = sizeDp(
+            "appWidgetMaxResizeHeight",
+            AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+            110
+        )
+        val compact = heightDp < 90 || widthDp < 150
+
+        val style = WidgetConfigStore.styleFor(context, widgetId)
+        val widgetData = ReminderWidgetEntries.readData(context, widgetId)
+        val accent = WidgetConfigStore.resolveAccent(
+            context, style, widgetData.accentColor
+        )
+
+        val baseRgb = accent ?: Color.parseColor("#1E1E1E")
+        var alpha = (style.opacity * 255).roundToInt().coerceIn(0, 255)
+        if (accent != null && Color.alpha(accent) < 255) {
+            alpha = (alpha * Color.alpha(accent) / 255f).roundToInt()
+        }
+        val bgColor = Color.argb(alpha, Color.red(baseRgb), Color.green(baseRgb), Color.blue(baseRgb))
+        views.setImageViewBitmap(
+            R.id.widget_bg,
+            WidgetConfigStore.roundedBitmap(context, widthDp, heightDp, bgColor, style.cornerRadiusDp)
+        )
+
         val titleColor = if (accent != null) {
-            ReminderWidgetEntries.contrastColor(accent)
+            WidgetConfigStore.contrastColor(accent)
         } else {
             Color.WHITE
         }
         val emptyColor = if (accent != null) {
-            ReminderWidgetEntries.withAlpha(
-                ReminderWidgetEntries.contrastColor(accent), 179
+            WidgetConfigStore.withAlpha(
+                WidgetConfigStore.contrastColor(accent), 179
             )
         } else {
-            ReminderWidgetEntries.DEFAULT_EMPTY_TEXT
+            Color.parseColor("#B3FFFFFF")
         }
-        views.setInt(R.id.widget_root, "setBackgroundColor", backgroundColor)
         views.setTextColor(R.id.widget_title, titleColor)
         views.setTextColor(R.id.widget_empty, emptyColor)
+        val padDp = if (compact) 8 else 12
+        val padPx = (padDp * context.resources.displayMetrics.density).roundToInt()
+        views.setViewPadding(R.id.widget_content, padPx, padPx, padPx, padPx)
 
         val openIntent = Intent(context, MainActivity::class.java)
         val pending = PendingIntent.getActivity(
             context,
-            0,
+            widgetId,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -114,7 +166,10 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_empty, pending)
         views.setPendingIntentTemplate(R.id.widget_list, pending)
 
-        val adapterIntent = Intent(context, ReminderWidgetService::class.java)
+        val adapterIntent = Intent(context, ReminderWidgetService::class.java).apply {
+            putExtra("appWidgetId", widgetId)
+            data = Uri.parse("widget://reminder/$widgetId")
+        }
         views.setRemoteAdapter(R.id.widget_list, adapterIntent)
         views.setEmptyView(R.id.widget_list, R.id.widget_empty)
         return views
@@ -130,11 +185,15 @@ class ReminderWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(
         intent: Intent
     ): RemoteViewsService.RemoteViewsFactory =
-        ReminderWidgetFactory(applicationContext)
+        ReminderWidgetFactory(
+            applicationContext,
+            intent.getIntExtra("appWidgetId", 0)
+        )
 }
 
 private class ReminderWidgetFactory(
-    private val context: Context
+    private val context: Context,
+    private val widgetId: Int
 ) : RemoteViewsService.RemoteViewsFactory {
 
     private var data = ReminderWidgetEntries.WidgetData(emptyList(), null)
@@ -158,15 +217,46 @@ private class ReminderWidgetFactory(
             context.packageName, R.layout.reminder_widget_item
         )
         views.setTextViewText(R.id.widget_item_text, data.entries[position])
-        val accent = data.accentColor
+        val style = WidgetConfigStore.styleFor(context, widgetId)
+        val accent = WidgetConfigStore.resolveAccent(
+            context, style, data.accentColor
+        )
         val itemColor = if (accent != null) {
-            ReminderWidgetEntries.withAlpha(
-                ReminderWidgetEntries.contrastColor(accent), 230
+            WidgetConfigStore.withAlpha(
+                WidgetConfigStore.contrastColor(accent), 230
             )
         } else {
-            ReminderWidgetEntries.DEFAULT_ITEM_TEXT
+            Color.parseColor("#E6FFFFFF")
         }
         views.setTextColor(R.id.widget_item_text, itemColor)
+        val compact = try {
+            val options = AppWidgetManager.getInstance(context)
+                .getAppWidgetOptions(widgetId)
+            fun sizeDp(maxKey: String, minKey: String, fallback: Int): Int {
+                val max = options.getInt(maxKey, 0)
+                if (max > 0) return max
+                val min = options.getInt(minKey, 0)
+                return if (min > 0) min else fallback
+            }
+            val h = sizeDp(
+                "appWidgetMaxResizeHeight",
+                AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+                110
+            )
+            val w = sizeDp(
+                "appWidgetMaxResizeWidth",
+                AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+                180
+            )
+            h < 90 || w < 150
+        } catch (_: Exception) {
+            false
+        }
+        views.setTextViewTextSize(
+            R.id.widget_item_text,
+            TypedValue.COMPLEX_UNIT_DIP,
+            if (compact) 11f else 12f
+        )
         views.setOnClickFillInIntent(R.id.widget_item_root, Intent())
         return views
     }
@@ -180,7 +270,7 @@ private class ReminderWidgetFactory(
     override fun hasStableIds(): Boolean = true
 
     private fun reload() {
-        data = ReminderWidgetEntries.readData(context)
+        data = ReminderWidgetEntries.readData(context, widgetId)
     }
 }
 
@@ -191,31 +281,34 @@ private object ReminderWidgetEntries {
         val accentColor: Int?
     )
 
-    val DEFAULT_BACKGROUND: Int = Color.parseColor("#E61E1E1E")
-    val DEFAULT_EMPTY_TEXT: Int = Color.parseColor("#B3FFFFFF")
-    val DEFAULT_ITEM_TEXT: Int = Color.parseColor("#E6FFFFFF")
-
-    fun readData(context: Context): WidgetData {
-        return try {
-            val file = File(context.filesDir, "reminder_widget.json")
-            if (!file.exists()) return WidgetData(emptyList(), null)
-            val raw = file.readText().trim()
-            if (raw.startsWith("{")) {
-                val obj = JSONObject(raw)
-                val accent = if (obj.has("accent") && !obj.isNull("accent")) {
-                    obj.optLong("accent", Long.MIN_VALUE)
-                        .takeIf { it != Long.MIN_VALUE }
-                        ?.toInt()
-                } else {
-                    null
-                }
-                WidgetData(readRows(obj.optJSONArray("rows")), accent)
-            } else {
-                WidgetData(readRows(JSONArray(raw)), null)
-            }
-        } catch (_: Exception) {
-            WidgetData(emptyList(), null)
+    fun readData(context: Context, widgetId: Int): WidgetData {
+        val candidates = mutableListOf<File>()
+        if (widgetId != 0) {
+            candidates.add(File(context.filesDir, "reminder_widget_$widgetId.json"))
         }
+        candidates.add(File(context.filesDir, "reminder_widget.json"))
+        for (file in candidates) {
+            try {
+                if (!file.exists()) continue
+                val raw = file.readText().trim()
+                if (raw.startsWith("{")) {
+                    val obj = JSONObject(raw)
+                    val accent = if (obj.has("accent") && !obj.isNull("accent")) {
+                        obj.optLong("accent", Long.MIN_VALUE)
+                            .takeIf { it != Long.MIN_VALUE }
+                            ?.toInt()
+                    } else {
+                        null
+                    }
+                    return WidgetData(readRows(obj.optJSONArray("rows")), accent)
+                } else {
+                    return WidgetData(readRows(JSONArray(raw)), null)
+                }
+            } catch (_: Exception) {
+                // Nächste Datei versuchen.
+            }
+        }
+        return WidgetData(emptyList(), null)
     }
 
     private fun readRows(array: JSONArray?): List<String> {
@@ -228,6 +321,151 @@ private object ReminderWidgetEntries {
             }
         }
         return result
+    }
+}
+
+object WidgetConfigStore {
+
+    data class Style(
+        val useAppAccent: Boolean,
+        val customColor: Int?,
+        val opacity: Float,
+        val cornerRadiusDp: Int
+    )
+
+    private const val FILE_NAME = "widget_config.json"
+    private const val DEFAULT_OPACITY = 0.9f
+    private const val DEFAULT_RADIUS = 16
+
+    fun styleFor(context: Context, widgetId: Int): Style {
+        val root = readRoot(context)
+        val entry = entryObject(root, widgetId)
+        return entry?.let { parseStyle(it) }
+            ?: Style(true, null, DEFAULT_OPACITY, DEFAULT_RADIUS)
+    }
+
+    fun resolveAccent(context: Context, style: Style, dataAccent: Int?): Int? {
+        return if (style.useAppAccent) {
+            flutterAccent(context) ?: dataAccent
+        } else {
+            style.customColor ?: dataAccent
+        }
+    }
+
+    fun saveStyle(context: Context, widgetId: Int, style: Style) {
+        try {
+            val root = readRoot(context) ?: JSONObject()
+            val instances = root.optJSONObject("instances") ?: JSONObject()
+            root.put("instances", instances)
+            val base = entryObject(root, widgetId) ?: root.optJSONObject("default") ?: JSONObject()
+            val entry = JSONObject(base.toString())
+            entry.put("useAppAccent", style.useAppAccent)
+            if (style.customColor != null) {
+                entry.put("customColor", style.customColor.toLong() and 0xFFFFFFFFL)
+            } else {
+                entry.remove("customColor")
+            }
+            entry.put("opacity", style.opacity.toDouble())
+            entry.put("cornerRadius", style.cornerRadiusDp)
+            if (widgetId != 0) {
+                instances.put(widgetId.toString(), entry)
+            } else {
+                root.put("default", entry)
+            }
+            File(context.filesDir, FILE_NAME).writeText(root.toString())
+        } catch (_: Exception) {
+        }
+    }
+
+    fun removeInstance(context: Context, widgetId: Int) {
+        try {
+            val root = readRoot(context) ?: return
+            val instances = root.optJSONObject("instances") ?: return
+            if (instances.has(widgetId.toString())) {
+                instances.remove(widgetId.toString())
+                File(context.filesDir, FILE_NAME).writeText(root.toString())
+            }
+            File(context.filesDir, "reminder_widget_$widgetId.json").delete()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun readRoot(context: Context): JSONObject? {
+        return try {
+            val file = File(context.filesDir, FILE_NAME)
+            if (!file.exists()) null else JSONObject(file.readText())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun entryObject(root: JSONObject?, widgetId: Int): JSONObject? {
+        if (root == null) return null
+        if (widgetId != 0) {
+            val instances = root.optJSONObject("instances")
+            val entry = instances?.optJSONObject(widgetId.toString())
+            if (entry != null) return entry
+        }
+        return root.optJSONObject("default")
+    }
+
+    private fun parseStyle(entry: JSONObject): Style {
+        fun optDouble(key: String, fallback: Double): Double {
+            return if (entry.has(key) && !entry.isNull(key)) {
+                entry.optDouble(key, fallback)
+            } else {
+                fallback
+            }
+        }
+        val custom = if (entry.has("customColor") && !entry.isNull("customColor")) {
+            entry.optLong("customColor", Long.MIN_VALUE)
+                .takeIf { it != Long.MIN_VALUE }
+                ?.toInt()
+        } else {
+            null
+        }
+        return Style(
+            useAppAccent = !entry.has("useAppAccent") || entry.optBoolean("useAppAccent", true),
+            customColor = custom,
+            opacity = optDouble("opacity", DEFAULT_OPACITY.toDouble())
+                .coerceIn(0.1, 1.0).toFloat(),
+            cornerRadiusDp = optDouble("cornerRadius", DEFAULT_RADIUS.toDouble())
+                .roundToInt().coerceIn(0, 48)
+        )
+    }
+
+    private fun flutterAccent(context: Context): Int? {
+        return try {
+            val prefs = context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE
+            )
+            val all = prefs.all
+            val value = all["flutter.accent_color"] ?: all["accent_color"]
+            (value as? Number)?.toInt()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun roundedBitmap(
+        context: Context,
+        widthDp: Int,
+        heightDp: Int,
+        color: Int,
+        radiusDp: Int
+    ): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val w = (widthDp * density).roundToInt().coerceIn(96, 512)
+        val h = (heightDp * density).roundToInt().coerceIn(64, 512)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val radiusPx = (radiusDp * density).coerceAtMost(minOf(w, h) / 2f)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        val path = Path().apply {
+            addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radiusPx, radiusPx, Path.Direction.CW)
+        }
+        canvas.drawPath(path, paint)
+        return bitmap
     }
 
     fun withAlpha(color: Int, alpha: Int): Int =

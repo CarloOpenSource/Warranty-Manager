@@ -600,6 +600,9 @@ const Map<String, String> translationsEs = {
   'custom_color_none': 'Sin color personalizado (predeterminado)',
   'no_color': 'Sin color',
   'color_alpha': 'Opacidad',
+  'widget_instance_default': 'Predeterminado (todos los widgets)',
+  'widget_instance': 'Widget',
+  'widget_corner_radius': 'Radio de esquinas',
 
   'build': 'Compilación',
   'abi_device': 'Tu dispositivo',
