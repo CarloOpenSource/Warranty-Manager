@@ -114,21 +114,27 @@ class ReminderWidgetProvider : AppWidgetProvider() {
     }
 
     private fun daysUntil(expiry: Date): Int {
-        val today = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val target = Calendar.getInstance().apply {
-            time = expiry
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return ((target.timeInMillis - today.timeInMillis) /
-                (1000L * 60 * 60 * 24)).toInt()
+        val today = Calendar.getInstance()
+        val target = Calendar.getInstance().apply { time = expiry }
+        return (dayNumber(target) - dayNumber(today)).toInt()
+    }
+
+    /**
+     * Kalendertage ohne Uhrzeit/DST-Einfluss (Howard Hinnants
+     * days_from_civil). Eine Millisekunden-Differenz wäre über die
+     * Sommerzeitumstellung um eine Stunde versetzt.
+     */
+    private fun dayNumber(calendar: Calendar): Long {
+        val year0 = calendar.get(Calendar.YEAR)
+        val month = calendar.get(Calendar.MONTH) + 1
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        val year = if (month <= 2) year0 - 1 else year0
+        val era = Math.floorDiv(year, 400)
+        val yearOfEra = year - era * 400
+        val monthPrime = (month + 9) % 12
+        val dayOfYear = (153 * monthPrime + 2) / 5 + day - 1
+        val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return era * 146097L + dayOfEra
     }
 
     companion object {
