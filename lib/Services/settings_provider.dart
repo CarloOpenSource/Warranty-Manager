@@ -69,6 +69,8 @@ class SettingsProvider with ChangeNotifier {
 
   bool _widgetUseAppAccent = true;
   bool _notifUseAppAccent = true;
+  Color? _widgetCustomColor;
+  Color? _notifCustomColor;
 
   Color? _primaryColor;
   Color? _tileColor;
@@ -125,15 +127,18 @@ class SettingsProvider with ChangeNotifier {
 
   bool get widgetUseAppAccent => _widgetUseAppAccent;
   bool get notifUseAppAccent => _notifUseAppAccent;
+  Color? get widgetCustomColor => _widgetCustomColor;
+  Color? get notifCustomColor => _notifCustomColor;
 
-  /// Effektive Akzentfarbe für das Widget (nur wenn aktiviert und gesetzt).
+  /// Effektive Widget-Farbe: App-Akzentfarbe, wenn der Regler aktiv ist –
+  /// sonst die eigene Widget-Farbe (falls gewählt).
   Color? get widgetAccentColor =>
-      _widgetUseAppAccent ? _accentColor : null;
+      _widgetUseAppAccent ? _accentColor : _widgetCustomColor;
 
-  /// Effektive Akzentfarbe für Benachrichtigungen (nur wenn aktiviert
-  /// und gesetzt).
+  /// Effektive Benachrichtigungsfarbe: App-Akzentfarbe, wenn der Regler
+  /// aktiv ist – sonst die eigene Benachrichtigungsfarbe (falls gewählt).
   Color? get notificationAccentColor =>
-      _notifUseAppAccent ? _accentColor : null;
+      _notifUseAppAccent ? _accentColor : _notifCustomColor;
 
   Color? get primaryColor => _primaryColor;
   Color? get tileColor => _tileColor;
@@ -335,6 +340,12 @@ class SettingsProvider with ChangeNotifier {
     _notifTemplate = [];
     _widgetUseAppAccent = prefs.getBool('widget_use_app_accent') ?? true;
     _notifUseAppAccent = prefs.getBool('notif_use_app_accent') ?? true;
+    _widgetCustomColor = prefs.containsKey('widget_custom_color')
+        ? Color(prefs.getInt('widget_custom_color')!)
+        : null;
+    _notifCustomColor = prefs.containsKey('notif_custom_color')
+        ? Color(prefs.getInt('notif_custom_color')!)
+        : null;
     try {
       final raw = prefs.getString('notif_template');
       if (raw != null && raw.isNotEmpty) {
@@ -470,6 +481,24 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('notif_use_app_accent', value);
   }
 
+  Future<void> setWidgetCustomColor(Color? color) async {
+    _widgetCustomColor = color;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    color == null
+        ? await prefs.remove('widget_custom_color')
+        : await prefs.setInt('widget_custom_color', color.toARGB32());
+  }
+
+  Future<void> setNotifCustomColor(Color? color) async {
+    _notifCustomColor = color;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    color == null
+        ? await prefs.remove('notif_custom_color')
+        : await prefs.setInt('notif_custom_color', color.toARGB32());
+  }
+
   Future<void> setUseSwipeActions(bool value) async {
     _useSwipeActions = value;
     notifyListeners();
@@ -516,7 +545,7 @@ class SettingsProvider with ChangeNotifier {
 
   bool isSavedColorInUse(Color color) {
     final v = color.toARGB32();
-    return _accentColor?.toARGB32() == v || _accentButtonColor?.toARGB32() == v || _buttonColor?.toARGB32() == v;
+    return _accentColor?.toARGB32() == v || _accentButtonColor?.toARGB32() == v || _buttonColor?.toARGB32() == v || _widgetCustomColor?.toARGB32() == v || _notifCustomColor?.toARGB32() == v;
   }
 
   Future<void> _persistSavedColors() async {
@@ -1074,6 +1103,8 @@ class SettingsProvider with ChangeNotifier {
     _notifTemplate = []; // >>> NEU
     _widgetUseAppAccent = true;
     _notifUseAppAccent = true;
+    _widgetCustomColor = null;
+    _notifCustomColor = null;
     await resetThemeToDefault();
     _customPalette.clear();
     _customCategories.clear();

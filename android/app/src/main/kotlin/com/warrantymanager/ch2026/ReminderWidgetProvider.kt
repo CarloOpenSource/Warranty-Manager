@@ -76,8 +76,14 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         // Farben immer explizit setzen (auch die Standardwerte), damit
         // der Launcher beim erneuten Anwenden der RemoteViews den
         // vorherigen Farbzustand verlässlich überschreibt.
+        // Eine vom Nutzer gewählte Deckkraft (< 255) wird respektiert,
+        // voll deckende Farben behalten die leicht transparente Optik.
         val backgroundColor = if (accent != null) {
-            ReminderWidgetEntries.withAlpha(accent, 230)
+            if (Color.alpha(accent) == 255) {
+                ReminderWidgetEntries.withAlpha(accent, 230)
+            } else {
+                accent
+            }
         } else {
             ReminderWidgetEntries.DEFAULT_BACKGROUND
         }

@@ -593,6 +593,13 @@ const Map<String, String> translationsDe = {
   'use_app_accent': 'App-Akzentfarbe verwenden',
   'use_app_accent_widget_desc': 'Färbt das Homescreen-Widget mit deiner Akzentfarbe aus den Farbeinstellungen.',
   'use_app_accent_notif_desc': 'Nutzt die App-Akzentfarbe als Benachrichtigungsfarbe.',
+  'widget_custom_color': 'Eigene Widget-Farbe',
+  'widget_custom_color_desc': 'Wird verwendet, wenn die App-Akzentfarbe deaktiviert ist.',
+  'notif_custom_color': 'Eigene Benachrichtigungsfarbe',
+  'notif_custom_color_desc': 'Wird verwendet, wenn die App-Akzentfarbe deaktiviert ist.',
+  'custom_color_none': 'Keine eigene Farbe (Standard)',
+  'no_color': 'Keine Farbe',
+  'color_alpha': 'Deckkraft',
 
   'build': 'Build',
   'abi_device': 'Dein Gerät',

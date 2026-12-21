@@ -308,8 +308,12 @@ class NotificationService {
 
       // Payload = Notification-ID → erlaubt später die eindeutige
       // Zuordnung zum Gerät beim Tippen auf die Notification.
+      // Farbe: App-Akzentfarbe, wenn der Regler aktiv ist – sonst die
+      // eigene Benachrichtigungsfarbe (falls gewählt).
       final useAccent = prefs.getBool('notif_use_app_accent') ?? true;
-      final accentValue = useAccent ? prefs.getInt('accent_color') : null;
+      final accentValue = useAccent
+          ? prefs.getInt('accent_color')
+          : prefs.getInt('notif_custom_color');
       await planErinnerung(
         id: id,
         titel: titel,

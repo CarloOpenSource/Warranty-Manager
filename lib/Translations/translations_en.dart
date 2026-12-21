@@ -593,6 +593,13 @@ const Map<String, String> translationsEn = {
   'use_app_accent': 'Use app accent color',
   'use_app_accent_widget_desc': 'Colors the home screen widget with your accent color from the color settings.',
   'use_app_accent_notif_desc': 'Uses the app accent color as the notification color.',
+  'widget_custom_color': 'Custom widget color',
+  'widget_custom_color_desc': 'Used when the app accent color is disabled.',
+  'notif_custom_color': 'Custom notification color',
+  'notif_custom_color_desc': 'Used when the app accent color is disabled.',
+  'custom_color_none': 'No custom color (default)',
+  'no_color': 'No color',
+  'color_alpha': 'Opacity',
 
   'build': 'Build',
   'abi_device': 'Your device',

@@ -5,6 +5,7 @@ import '../../Services/Helpers/notification_template_helper.dart';
 import '../../Services/Helpers/reminder_widget.dart';
 import '../../Services/Helpers/snackbar_helper.dart';
 import '../../Services/settings_provider.dart';
+import 'color_picker_dialog.dart';
 
 /// Widget-Baukasten: analog zum Benachrichtigungs-Template können hier die
 /// Bausteine und das Trennzeichen des Homescreen-Widgets angepasst werden.
@@ -61,6 +62,31 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
       useAppAccent: _useAppAccent,
     ));
     await ReminderWidget.refreshFromStorage();
+  }
+
+  String _hexOf(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  Future<void> _openWidgetColorPicker(
+      SettingsProvider settings, String lang) async {
+    final result = await showAppColorPicker(
+      context,
+      lang: lang,
+      initialColor: settings.widgetCustomColor ??
+          settings.accentColor ??
+          Colors.blueAccent,
+      allowAlpha: true,
+      allowClear: true,
+    );
+    if (result == null || !mounted) return;
+    if (result.cleared) {
+      await settings.setWidgetCustomColor(null);
+    } else if (result.color != null) {
+      await settings.setWidgetCustomColor(result.color);
+    } else {
+      return;
+    }
+    await _save();
   }
 
   void _setSeparatorMode(String mode) {
@@ -548,8 +574,11 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         .toList();
 
     final accent = settings.widgetAccentColor;
-    final background =
-        accent?.withValues(alpha: 0.9) ?? const Color(0xE61E1E1E);
+    final background = accent == null
+        ? const Color(0xE61E1E1E)
+        : ((accent.toARGB32() >> 24) & 0xFF) == 0xFF
+            ? accent.withValues(alpha: 0.9)
+            : accent;
     final foreground =
         accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
     final subForeground = foreground.withValues(alpha: 0.85);
@@ -640,6 +669,29 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
     );
   }
 
+  Widget _buildCustomColorTile(SettingsProvider settings, String lang) {
+    final custom = settings.widgetCustomColor;
+    return ListTile(
+      leading: Icon(Icons.color_lens, color: settings.appButtonColor),
+      title: Text(getText(lang, 'widget_custom_color')),
+      subtitle: Text(
+        custom == null
+            ? getText(lang, 'custom_color_none')
+            : '${_hexOf(custom)} · ${getText(lang, 'widget_custom_color_desc')}',
+      ),
+      trailing: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: custom ?? Colors.grey.shade700,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.grey.shade500),
+        ),
+      ),
+      onTap: () => _openWidgetColorPicker(settings, lang),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
@@ -678,6 +730,8 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                             await _save();
                           },
                         ),
+                        if (!_useAppAccent)
+                          _buildCustomColorTile(settings, lang),
                         const SizedBox(height: 24),
                         Row(
                           children: [

@@ -593,6 +593,13 @@ const Map<String, String> translationsEs = {
   'use_app_accent': 'Usar el color de acento de la app',
   'use_app_accent_widget_desc': 'Colorea el widget de pantalla de inicio con tu color de acento de los ajustes gráficos.',
   'use_app_accent_notif_desc': 'Usa el color de acento de la app como color de notificación.',
+  'widget_custom_color': 'Color personalizado del widget',
+  'widget_custom_color_desc': 'Se usa cuando el color de acento de la app está desactivado.',
+  'notif_custom_color': 'Color de notificación personalizado',
+  'notif_custom_color_desc': 'Se usa cuando el color de acento de la app está desactivado.',
+  'custom_color_none': 'Sin color personalizado (predeterminado)',
+  'no_color': 'Sin color',
+  'color_alpha': 'Opacidad',
 
   'build': 'Compilación',
   'abi_device': 'Tu dispositivo',

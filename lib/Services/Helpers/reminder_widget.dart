@@ -118,9 +118,11 @@ class ReminderWidget {
         langCode: lang,
         currencySymbol: currency,
       );
-      // App-Akzentfarbe übernehmen, wenn aktiviert und in den
-      // Farbeinstellungen eine eigene Akzentfarbe gewählt wurde.
-      final accent = config.useAppAccent ? prefs.getInt('accent_color') : null;
+      // Farbe: App-Akzentfarbe, wenn der Regler aktiv ist – sonst die
+      // eigene Widget-Farbe (falls gewählt).
+      final accent = config.useAppAccent
+          ? prefs.getInt('accent_color')
+          : prefs.getInt('widget_custom_color');
       final payload = <String, dynamic>{
         'accent': accent,
         'rows': rows,

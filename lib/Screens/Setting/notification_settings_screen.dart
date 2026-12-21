@@ -5,6 +5,7 @@ import '../../Services/Helpers/notification_template_helper.dart';
 import '../../Services/notification_service.dart';
 import '../../Services/settings_provider.dart';
 import '../../Services/Helpers/snackbar_helper.dart';
+import 'color_picker_dialog.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -127,6 +128,54 @@ class _NotificationSettingsScreenState
       await prefs.setString(
           NotificationTemplateHelper.prefSeparatorCustom, _customSeparator);
     } catch (_) {}
+  }
+
+  String _hexOf(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  Future<void> _openNotifColorPicker(
+      SettingsProvider settings, String lang) async {
+    final result = await showAppColorPicker(
+      context,
+      lang: lang,
+      initialColor: settings.notifCustomColor ??
+          settings.accentColor ??
+          Colors.blueAccent,
+      allowAlpha: false,
+      allowClear: true,
+    );
+    if (result == null || !mounted) return;
+    if (result.cleared) {
+      await settings.setNotifCustomColor(null);
+    } else if (result.color != null) {
+      await settings.setNotifCustomColor(result.color);
+    } else {
+      return;
+    }
+    await NotificationService().rescheduleAllFromStorage();
+  }
+
+  Widget _buildCustomColorTile(SettingsProvider settings, String lang) {
+    final custom = settings.notifCustomColor;
+    return ListTile(
+      leading: Icon(Icons.color_lens, color: settings.appButtonColor),
+      title: Text(getText(lang, 'notif_custom_color')),
+      subtitle: Text(
+        custom == null
+            ? getText(lang, 'custom_color_none')
+            : '${_hexOf(custom)} · ${getText(lang, 'notif_custom_color_desc')}',
+      ),
+      trailing: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: custom ?? Colors.grey.shade700,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.grey.shade500),
+        ),
+      ),
+      onTap: () => _openNotifColorPicker(settings, lang),
+    );
   }
 
   void _setSeparatorMode(String mode) {
@@ -671,6 +720,8 @@ class _NotificationSettingsScreenState
                               .rescheduleAllFromStorage();
                         },
                       ),
+                      if (!settings.notifUseAppAccent)
+                        _buildCustomColorTile(settings, lang),
                       const SizedBox(height: 24),
 
                       Row(
@@ -1126,7 +1177,8 @@ class _NotificationSettingsScreenState
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: settings.appButtonColor,
+                  color: settings.notificationAccentColor ??
+                      settings.appButtonColor,
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: const Icon(Icons.shield,
