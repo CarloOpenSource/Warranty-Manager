@@ -6,8 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.view.View
 import android.widget.RemoteViews
+import android.widget.RemoteViewsService
 import org.json.JSONArray
 import java.io.File
 import java.text.SimpleDateFormat
@@ -16,10 +16,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
+ * Scrollbares Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
  *
- * Die App schreibt die Liste nach files/reminder_widget.json und stösst
- * über [ACTION_REFRESH] eine Aktualisierung an.
+ * Die App schreibt alle kommenden Einträge nach files/reminder_widget.json.
+ * [ReminderWidgetService] stellt sie als scrollbare Liste bereit; das Widget
+ * ist horizontal und vertikal skalierbar.
  */
 class ReminderWidgetProvider : AppWidgetProvider() {
 
@@ -31,6 +32,9 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         for (id in appWidgetIds) {
             appWidgetManager.updateAppWidget(id, buildViews(context))
         }
+        appWidgetManager.notifyAppWidgetViewDataChanged(
+            appWidgetIds, R.id.widget_list
+        )
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -40,13 +44,15 @@ class ReminderWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(
                 ComponentName(context, ReminderWidgetProvider::class.java)
             )
-            for (id in ids) manager.updateAppWidget(id, buildViews(context))
+            for (id in ids) {
+                manager.updateAppWidget(id, buildViews(context))
+            }
+            manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
         }
     }
 
     private fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.reminder_widget)
-        val entries = readEntries(context)
 
         val openIntent = Intent(context, MainActivity::class.java)
         val pending = PendingIntent.getActivity(
@@ -55,30 +61,74 @@ class ReminderWidgetProvider : AppWidgetProvider() {
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_root, pending)
+        views.setOnClickPendingIntent(R.id.widget_title, pending)
+        views.setOnClickPendingIntent(R.id.widget_empty, pending)
+        views.setPendingIntentTemplate(R.id.widget_list, pending)
 
-        val ids = intArrayOf(
-            R.id.widget_line1,
-            R.id.widget_line2,
-            R.id.widget_line3,
-            R.id.widget_line4
-        )
-        for ((index, viewId) in ids.withIndex()) {
-            if (index < entries.size) {
-                views.setViewVisibility(viewId, View.VISIBLE)
-                views.setTextViewText(viewId, entries[index])
-            } else {
-                views.setViewVisibility(viewId, View.GONE)
-            }
-        }
-        views.setViewVisibility(
-            R.id.widget_empty,
-            if (entries.isEmpty()) View.VISIBLE else View.GONE
-        )
+        val adapterIntent = Intent(context, ReminderWidgetService::class.java)
+        views.setRemoteAdapter(R.id.widget_list, adapterIntent)
+        views.setEmptyView(R.id.widget_list, R.id.widget_empty)
         return views
     }
 
-    private fun readEntries(context: Context): List<String> {
+    companion object {
+        const val ACTION_REFRESH = "com.warrantymanager.ch2026.REFRESH_WIDGET"
+    }
+}
+
+/** Liefert die Einträge für die scrollbare Widget-Liste. */
+class ReminderWidgetService : RemoteViewsService() {
+    override fun onGetViewFactory(
+        intent: Intent
+    ): RemoteViewsService.RemoteViewsFactory =
+        ReminderWidgetFactory(applicationContext)
+}
+
+private class ReminderWidgetFactory(
+    private val context: Context
+) : RemoteViewsService.RemoteViewsFactory {
+
+    private var entries: List<String> = emptyList()
+
+    override fun onCreate() {
+        reload()
+    }
+
+    override fun onDataSetChanged() {
+        reload()
+    }
+
+    override fun onDestroy() {
+        entries = emptyList()
+    }
+
+    override fun getCount(): Int = entries.size
+
+    override fun getViewAt(position: Int): RemoteViews {
+        val views = RemoteViews(
+            context.packageName, R.layout.reminder_widget_item
+        )
+        views.setTextViewText(R.id.widget_item_text, entries[position])
+        views.setOnClickFillInIntent(R.id.widget_item_root, Intent())
+        return views
+    }
+
+    override fun getLoadingView(): RemoteViews? = null
+
+    override fun getViewTypeCount(): Int = 1
+
+    override fun getItemId(position: Int): Long = position.toLong()
+
+    override fun hasStableIds(): Boolean = true
+
+    private fun reload() {
+        entries = ReminderWidgetEntries.read(context)
+    }
+}
+
+private object ReminderWidgetEntries {
+
+    fun read(context: Context): List<String> {
         return try {
             val file = File(context.filesDir, "reminder_widget.json")
             if (!file.exists()) return emptyList()
@@ -135,9 +185,5 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         val dayOfYear = (153 * monthPrime + 2) / 5 + day - 1
         val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
         return era * 146097L + dayOfEra
-    }
-
-    companion object {
-        const val ACTION_REFRESH = "com.warrantymanager.ch2026.REFRESH_WIDGET"
     }
 }

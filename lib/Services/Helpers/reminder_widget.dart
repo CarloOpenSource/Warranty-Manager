@@ -8,14 +8,13 @@ import 'package:path_provider/path_provider.dart';
 /// Übergibt die nächsten Ablauf-Erinnerungen an das Android-Homescreen-Widget.
 ///
 /// Geschrieben wird `reminder_widget.json` im App-Support-Verzeichnis; das
-/// native Widget liest sie und rechnet „in X Tagen" selbst aus.
+/// native Widget zeigt alle Einträge in einer scrollbaren Liste und rechnet
+/// „in X Tagen" selbst aus.
 class ReminderWidget {
   ReminderWidget._();
 
   static const MethodChannel _channel =
       MethodChannel('com.warrantymanager.ch2026/widget');
-
-  static const int maxEntries = 4;
 
   /// Aktualisiert die Widget-Daten (no-op auf anderen Plattformen).
   static Future<void> update(List<Map<String, String>> devices) async {
@@ -30,7 +29,8 @@ class ReminderWidget {
     }
   }
 
-  /// Nächste Ablaufdaten (heute oder später), aufsteigend, max. [maxEntries].
+  /// Alle Ablaufdaten ab heute, aufsteigend (ohne Obergrenze – das Widget
+  /// stellt sie in einer scrollbaren Liste dar).
   static List<Map<String, String>> nextEntries(
       List<Map<String, String>> devices) {
     final now = DateTime.now();
@@ -42,7 +42,7 @@ class ReminderWidget {
       upcoming.add(MapEntry(expiry, device));
     }
     upcoming.sort((a, b) => a.key.compareTo(b.key));
-    return upcoming.take(maxEntries).map((entry) {
+    return upcoming.map((entry) {
       final date = entry.key;
       return {
         'name': (entry.value['name'] ?? '').trim(),

@@ -8,7 +8,7 @@ String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}.'
     '${date.month.toString().padLeft(2, '0')}.${date.year}';
 
 void main() {
-  test('nur zukünftige Einträge, sortiert und begrenzt', () {
+  test('alle zukünftigen Einträge, sortiert, ohne Obergrenze', () {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final devices = [
@@ -25,10 +25,21 @@ void main() {
 
     final entries = ReminderWidget.nextEntries(devices);
 
-    expect(entries.length, ReminderWidget.maxEntries);
+    expect(entries.length, 6);
     expect(entries.map((e) => e['name']),
-        ['Heute', 'Bald', 'Mittel', 'Spaet']);
+        ['Heute', 'Bald', 'Mittel', 'Spaet', 'Weiter', 'Noch weiter']);
     expect(entries.first['expiry'], _date(today));
+  });
+
+  test('viele Einträge bleiben vollständig erhalten', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final devices = [
+      for (var i = 0; i < 25; i++)
+        _device('Geraet $i', _date(today.add(Duration(days: i)))),
+    ];
+
+    expect(ReminderWidget.nextEntries(devices), hasLength(25));
   });
 
   test('leere Liste bleibt leer', () {

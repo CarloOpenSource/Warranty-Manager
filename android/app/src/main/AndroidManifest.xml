@@ -82,6 +82,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/reminder_widget_info" />
         </receiver>
+        <service
+            android:name=".ReminderWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS">
+            <intent-filter>
+                <action android:name="android.widget.RemoteViewsService" />
+            </intent-filter>
+        </service>
 
         <meta-data
             android:name="flutterEmbedding"
