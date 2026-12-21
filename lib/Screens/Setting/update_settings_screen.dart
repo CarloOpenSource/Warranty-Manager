@@ -311,22 +311,26 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                         leading: Icon(Icons.system_update,
                             color: settings.appButtonColor),
                         title: Text(getText(lang, 'update_check_mode')),
-                        trailing: DropdownButton<String>(
+                        subtitle: DropdownButton<String>(
                           value: settings.updateCheckMode,
+                          isExpanded: true,
                           underline: const SizedBox(),
                           items: [
                             DropdownMenuItem(
                                 value: 'auto',
                                 child: Text(getText(lang, 'update_mode_auto'),
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14))),
                             DropdownMenuItem(
                                 value: 'browser',
                                 child: Text(
                                     getText(lang, 'update_mode_browser'),
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14))),
                             DropdownMenuItem(
                                 value: 'off',
                                 child: Text(getText(lang, 'update_mode_off'),
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14))),
                           ],
                           onChanged: (val) {
@@ -339,19 +343,22 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                         leading: Icon(Icons.science_outlined,
                             color: Colors.purple),
                         title: Text(getText(lang, 'update_channel')),
-                        trailing: DropdownButton<String>(
+                        subtitle: DropdownButton<String>(
                           value: settings.updateChannel,
+                          isExpanded: true,
                           underline: const SizedBox(),
                           items: [
                             DropdownMenuItem(
                                 value: 'stable',
                                 child: Text(
                                     getText(lang, 'update_channel_stable'),
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14))),
                             DropdownMenuItem(
                                 value: 'beta',
                                 child: Text(
                                     getText(lang, 'update_channel_beta'),
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14))),
                           ],
                           onChanged: (val) {
@@ -363,32 +370,46 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                         GroupedCardItem(
                           leading: Icon(Icons.tune, color: Colors.teal),
                           title: Text(getText(lang, 'update_scope')),
-                          subtitle: Text(getText(lang, 'update_scope_desc'),
-                              style: const TextStyle(fontSize: 12)),
-                          trailing: DropdownButton<String>(
-                            value: scopeValid,
-                            underline: const SizedBox(),
-                            items: [
-                              DropdownMenuItem(
-                                  value: 'all',
-                                  child: Text(
-                                      getText(lang, 'update_scope_all'),
-                                      style: const TextStyle(fontSize: 14))),
-                              DropdownMenuItem(
-                                  value: 'app',
-                                  child: Text(
-                                      getText(lang, 'update_scope_app'),
-                                      style: const TextStyle(fontSize: 14))),
-                              if (_ocrInstalled)
-                                DropdownMenuItem(
-                                    value: 'ocr',
-                                    child: Text(
-                                        getText(lang, 'update_scope_ocr'),
-                                        style: const TextStyle(fontSize: 14))),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(getText(lang, 'update_scope_desc'),
+                                  style: const TextStyle(fontSize: 12)),
+                              DropdownButton<String>(
+                                value: scopeValid,
+                                isExpanded: true,
+                                underline: const SizedBox(),
+                                items: [
+                                  DropdownMenuItem(
+                                      value: 'all',
+                                      child: Text(
+                                          getText(lang, 'update_scope_all'),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: 14))),
+                                  DropdownMenuItem(
+                                      value: 'app',
+                                      child: Text(
+                                          getText(lang, 'update_scope_app'),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: 14))),
+                                  if (_ocrInstalled)
+                                    DropdownMenuItem(
+                                        value: 'ocr',
+                                        child: Text(
+                                            getText(lang, 'update_scope_ocr'),
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 14))),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    settings.setUpdateScope(val);
+                                  }
+                                },
+                              ),
                             ],
-                            onChanged: (val) {
-                              if (val != null) settings.setUpdateScope(val);
-                            },
                           ),
                         ),
                     ],
