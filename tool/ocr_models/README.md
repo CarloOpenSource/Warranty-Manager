@@ -59,6 +59,25 @@ https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models
 
 (Definiert in `lib/Services/OCR/ocr_model_manager.dart`.)
 
+## Signieren des Manifests
+
+Das Manifest wird mit Ed25519 signiert; der öffentliche Schlüssel ist in
+`lib/Services/OCR/ocr_model_manager.dart` eingebettet.
+
+```powershell
+# Einmalig: Schlüsselpaar erzeugen (private Key -> tool/ocr_models/keys/,
+# gitignored – SICHERN! Der öffentliche Key wird ausgegeben und in
+# ocr_model_manager.dart eingetragen.)
+dart run tool/ocr_models/sign_manifest.dart generate
+
+# Nach jeder Manifest-Änderung: Signatur erzeugen
+dart run tool/ocr_models/sign_manifest.dart sign
+```
+
+`tool/ocr_models/ocr_models.json.sig` muss mit dem Manifest in dasselbe
+Release hochgeladen werden. Ohne gültige Signatur ignoriert die App das
+Manifest (sie behält die zwischengespeicherte Version).
+
 ## Veröffentlichen
 
 1. Modelle lokal ablegen: `tool/ocr_models/models/`
@@ -82,6 +101,7 @@ gh release create ocr-models-v1 `
   tool\ocr_models\models\rec.onnx `
   tool\ocr_models\models\ppocr_keys_v5_utf8.txt `
   tool\ocr_models\ocr_models.json `
+  tool\ocr_models\ocr_models.json.sig `
   --title "OCR models v1" --notes "OCR-Modelle für Garantie Manager"
 ```
 

@@ -78,6 +78,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   flutter_paddle_ocr_v5: ^0.0.3
   crypto: ^3.0.8
+  cryptography: ^2.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

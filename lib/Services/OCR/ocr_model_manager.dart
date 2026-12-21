@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../Helpers/abi_helper.dart';
 import '../Helpers/connectivity_helper.dart';
+import 'ocr_manifest_signature.dart';
 
 /// Eine einzelne Datei eines Modell-Pakets.
 class OcrModelFile {
@@ -173,6 +174,15 @@ class OcrModelManager {
   static const String manifestUrl =
       'https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ocr_models.json';
 
+  /// Detached Ed25519-Signatur des Manifests (Release-Asset).
+  static const String manifestSignatureUrl =
+      'https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ocr_models.json.sig';
+
+  /// Öffentlicher Signaturschlüssel (privat liegt er bei den Release-Daten,
+  /// erzeugt mit tool/ocr_models/sign_manifest.dart). Leer = Prüfung aus.
+  static const String manifestPublicKey =
+      'rnJ5m4boSRSZyEkLcTmnlJo4QCyeuNNhWBdH2Ihh7WQ=';
+
   static const String basePackageId = 'base_latin';
   static const String multilingualPackageId = 'multilingual';
 
@@ -257,6 +267,8 @@ class OcrModelManager {
       final response = await request.close();
       if (response.statusCode != 200) return _manifest;
       final body = await response.transform(utf8.decoder).join();
+      // Signatur prüfen, bevor das Manifest akzeptiert und gecacht wird.
+      if (!await _verifyManifest(body, client)) return _manifest;
       final manifest = OcrModelManifest.parse(body);
       await cacheFile.writeAsString(body);
       return _manifest = manifest;
@@ -264,6 +276,26 @@ class OcrModelManager {
       return _manifest;
     } finally {
       client.close();
+    }
+  }
+
+  /// Prüft die Ed25519-Signatur des Manifests (Release-Asset `.sig`).
+  static Future<bool> _verifyManifest(String body, HttpClient client) async {
+    if (manifestPublicKey.isEmpty) return true;
+    try {
+      final request = await client.getUrl(Uri.parse(manifestSignatureUrl));
+      request.headers.set('User-Agent', 'GarantieManager');
+      request.followRedirects = true;
+      final response = await request.close();
+      if (response.statusCode != 200) return false;
+      final signature = (await response.transform(utf8.decoder).join()).trim();
+      return await verifyManifestSignature(
+        manifestBytes: utf8.encode(body),
+        signatureBase64: signature,
+        publicKeyBase64: manifestPublicKey,
+      );
+    } catch (_) {
+      return false;
     }
   }
 
