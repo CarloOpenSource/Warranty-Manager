@@ -39,6 +39,9 @@ void main() async {
 
   await detectProcessAbi();
 
+  // Heruntergeladene Update-APKs früherer Sitzungen aufräumen.
+  await UpdateService.cleanupDownloadedApks();
+
   final List<String> missingFiles = await StartupCheck.findMissingFiles();
 
   // Erlaubt:
@@ -301,7 +304,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Map<String, String>> _gerateListe = [];
   bool _isLoading = true;
   String _appDocPath = '';
@@ -340,6 +343,8 @@ class _HomeScreenState extends State<HomeScreen> {
       await _processPendingNotificationTap();
     });
 
+    WidgetsBinding.instance.addObserver(this);
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdates());
 
     _suchController.addListener(() {
@@ -352,7 +357,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Prüft beim Start (nur wenn aktiviert und online) auf Updates.
+  DateTime? _lastUpdateCheck;
+
   Future<void> _checkForUpdates() async {
+    final now = DateTime.now();
+    if (_lastUpdateCheck != null &&
+        now.difference(_lastUpdateCheck!) < const Duration(seconds: 60)) {
+      return;
+    }
+    _lastUpdateCheck = now;
     try {
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       if (settings.updateCheckMode == 'off') return;
@@ -391,8 +404,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _suchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkForUpdates();
+    }
   }
 
   Future<void> _startApp() async {
@@ -439,6 +460,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
         await prefs.setBool('is_first_start', false);
         _starteTutorialKomplett();
+      });
+    } else if (!settings.ocrSetupDone && !kIsWeb) {
+      // „Später" beim Erststart: erneut fragen, solange keine bewusste
+      // Entscheidung (Ja/Nein) getroffen wurde.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _zeigeOcrEinrichtung();
       });
     }
   }

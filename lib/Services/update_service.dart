@@ -62,6 +62,7 @@ enum ApkDownloadError {
   sizeMismatch,
   checksumMismatch,
   storage,
+  canceled,
 }
 
 class ApkDownloadResult {
@@ -361,6 +362,7 @@ class UpdateService {
   static Future<ApkDownloadResult> downloadApk(
     UpdateInfo info, {
     void Function(double)? onProgress,
+    bool Function()? isCanceled,
   }) async {
     final url = info.apkUrl;
     if (url == null) {
@@ -386,14 +388,23 @@ class UpdateService {
           '${dir.path}/${info.apkName ?? 'garantiemanager-${info.version}.apk'}');
       final sink = file.openWrite();
       var received = 0;
+      var canceled = false;
       try {
         await for (final chunk in response) {
+          if (isCanceled?.call() ?? false) {
+            canceled = true;
+            break;
+          }
           sink.add(chunk);
           received += chunk.length;
           if (total > 0) onProgress?.call(received / total);
         }
       } finally {
         await sink.close();
+      }
+      if (canceled) {
+        await _deleteQuietly(file);
+        return const ApkDownloadResult.failure(ApkDownloadError.canceled);
       }
 
       if (info.apkSize > 0 && await file.length() != info.apkSize) {
@@ -426,6 +437,29 @@ class UpdateService {
   static Future<void> _deleteQuietly(File file) async {
     try {
       if (await file.exists()) await file.delete();
+    } catch (_) {}
+  }
+
+  /// Löscht heruntergeladene Update-APKs früherer Sitzungen.
+  ///
+  /// Es werden ausschliesslich die eigenen `update_*`-Ordner im Temp-
+  /// Verzeichnis entfernt – keine anderen temporären Dateien (Erinnerungen,
+  /// Bilder, OCR-Debug usw.) werden angefasst.
+  static Future<void> cleanupDownloadedApks() async {
+    if (kIsWeb) return;
+    try {
+      final temp = Directory.systemTemp;
+      if (!await temp.exists()) return;
+      await for (final entity in temp.list()) {
+        if (entity is! Directory) continue;
+        final name = entity.uri.pathSegments
+            .where((s) => s.isNotEmpty)
+            .last;
+        if (!name.startsWith('update_')) continue;
+        try {
+          await entity.delete(recursive: true);
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 }

@@ -395,6 +395,41 @@ class OcrModelManager {
   }
 
 
+  /// Prüft die installierten Dateien gegen die Manifest-Prüfsummen.
+  /// Gibt die Namen beschädigter oder fehlender Dateien zurück.
+  static Future<List<String>> brokenFiles(OcrModelPackage p) async {
+    final broken = <String>[];
+    for (final f in p.files) {
+      final pth = await filePath(f.name);
+      if (pth == null) {
+        broken.add(f.name);
+        continue;
+      }
+      try {
+        final digest = await sha256.bind(File(pth).openRead()).first;
+        if (digest.toString().toLowerCase() != f.sha256.toLowerCase()) {
+          broken.add(f.name);
+        }
+      } catch (_) {
+        broken.add(f.name);
+      }
+    }
+    return broken;
+  }
+
+  /// Löscht einzelne Dateien eines Pakets (z. B. beschädigte).
+  static Future<void> deleteFiles(
+      OcrModelPackage p, List<String> names) async {
+    for (final name in names) {
+      final pth = await filePath(name);
+      if (pth != null) {
+        try {
+          await File(pth).delete();
+        } catch (_) {}
+      }
+    }
+  }
+
   /// Löscht alle Dateien eines Pakets.
   static Future<void> deletePackage(OcrModelPackage p) async {
     for (final f in p.files) {
@@ -444,6 +479,13 @@ class OcrModelManager {
     final dir = await modelsDir();
     final total = p.files.fold<int>(0, (sum, f) => sum + f.size);
     if (total <= 0) return;
+
+    // Speicherplatz vorab prüfen (20 MB Reserve für Metadaten/Temp-Dateien).
+    final free = await freeDiskSpace();
+    if (free > 0 && free < total + 20 * 1024 * 1024) {
+      throw OcrStorageException(
+          'not enough space: free=$free needed=$total');
+    }
     var done = 0;
 
     for (final f in p.files) {

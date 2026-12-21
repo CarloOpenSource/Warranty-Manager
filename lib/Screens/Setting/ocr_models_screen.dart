@@ -121,6 +121,47 @@ class _OcrModelsScreenState extends State<OcrModelsScreen> {
     await _load();
   }
 
+  Future<void> _checkAndRepair(
+      OcrModelPackage p, SettingsProvider settings) async {
+    if (_busy) return;
+    final lang = settings.languageCode;
+    setState(() => _busy = true);
+    final broken = await OcrModelManager.brokenFiles(p);
+    final needsUpdate = await OcrModelManager.needsUpdate(p);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (broken.isEmpty && !needsUpdate) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+            SnackBar(content: Text(getText(lang, 'ocr_model_check_ok'))));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getText(lang, 'ocr_model_repair_title')),
+        content: Text(broken.isNotEmpty
+            ? getText(lang, 'ocr_model_repair_text')
+            : getText(lang, 'ocr_model_update_text')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(getText(lang, 'cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(getText(lang, 'download')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await OcrModelManager.deleteFiles(p, broken);
+    if (!mounted) return;
+    await _install(p, settings);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
@@ -204,12 +245,14 @@ class _OcrModelsScreenState extends State<OcrModelsScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (installed && needsUpdate)
+          if (installed)
             IconButton(
-              tooltip: getText(lang, 'ocr_models_check_updates'),
-              icon: Icon(Icons.system_update,
-                  color: settings.appButtonColor),
-              onPressed: _busy ? null : () => _install(p, settings),
+              tooltip: getText(lang, 'ocr_model_repair'),
+              icon: Icon(
+                needsUpdate ? Icons.system_update : Icons.build_circle_outlined,
+                color: needsUpdate ? Colors.orange : settings.appButtonColor,
+              ),
+              onPressed: _busy ? null : () => _checkAndRepair(p, settings),
             ),
           IconButton(
             icon: Icon(installed

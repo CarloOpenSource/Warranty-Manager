@@ -69,7 +69,6 @@ class NotificationService {
 
     if (androidPlugin != null) {
       await androidPlugin.requestNotificationsPermission();
-      await androidPlugin.requestExactAlarmsPermission();
 
       const AndroidNotificationChannel channel = AndroidNotificationChannel(
         'garantie_channel_v2',
@@ -174,6 +173,13 @@ class NotificationService {
               AndroidFlutterLocalNotificationsPlugin>();
       if (androidPlugin != null) {
         exactAllowed = await androidPlugin.canScheduleExactNotifications() ?? false;
+        // Berechtigung erst anfragen, wenn wirklich eine Erinnerung geplant
+        // wird – nicht bei jedem App-Start.
+        if (!exactAllowed) {
+          await androidPlugin.requestExactAlarmsPermission();
+          exactAllowed =
+              await androidPlugin.canScheduleExactNotifications() ?? false;
+        }
       }
     } catch (_) {
       exactAllowed = false;

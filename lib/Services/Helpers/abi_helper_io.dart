@@ -83,3 +83,14 @@ Future<int> apkVersionCode(String path) async {
     return -1;
   }
 }
+
+/// Freier Speicherplatz im App-Datenverzeichnis in Bytes (-1 = unbekannt).
+Future<int> freeDiskSpace() async {
+  if (!Platform.isAndroid) return -1;
+  try {
+    final value = await _abiChannel.invokeMethod<int>('getFreeSpace');
+    return value ?? -1;
+  } catch (_) {
+    return -1;
+  }
+}

@@ -68,7 +68,6 @@ Future<bool> showOcrFirstStartPrompt(
       final action = await _showOfflineHint(context, settings);
       if (action != 'retry') {
         await settings.setUseOcr(false);
-        await settings.setOcrSetupDone(true);
         return false;
       }
       manifest = await OcrModelManager.fetchManifest(forceRefresh: true);
@@ -86,6 +85,11 @@ Future<bool> showOcrFirstStartPrompt(
     return false;
   }
 
+  if (choice == 'later') {
+    // Noch keine Entscheidung: OCR aus, beim nächsten Start erneut fragen.
+    await settings.setUseOcr(false);
+    return false;
+  }
   await settings.setUseOcr(false);
   await settings.setOcrSetupDone(true);
   return false;

@@ -28,6 +28,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   bool? _nativeOcrAvailable;
   bool _checking = false;
   bool _downloading = false;
+  bool _downloadCanceled = false;
   bool _ocrInstalled = false;
   double _progress = 0;
 
@@ -135,11 +136,16 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
 
     setState(() {
       _downloading = true;
+      _downloadCanceled = false;
       _progress = 0;
     });
-    final result = await UpdateService.downloadApk(info, onProgress: (p) {
-      if (mounted) setState(() => _progress = p);
-    });
+    final result = await UpdateService.downloadApk(
+      info,
+      onProgress: (p) {
+        if (mounted) setState(() => _progress = p);
+      },
+      isCanceled: () => _downloadCanceled,
+    );
     if (!mounted) return;
     setState(() => _downloading = false);
     if (!result.isSuccess) {
@@ -179,6 +185,8 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
         return getText(lang, 'update_download_checksum_failed');
       case ApkDownloadError.storage:
         return getText(lang, 'update_download_storage_failed');
+      case ApkDownloadError.canceled:
+        return getText(lang, 'update_download_canceled');
       case ApkDownloadError.http:
       case ApkDownloadError.none:
         return getText(lang, 'update_download_failed');
@@ -542,6 +550,12 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                                   '${(_progress * 100).round()} %'
                               : '${getText(lang, 'update_download_install')}'
                                   '${update.apkSizeLabel.isEmpty ? '' : ' (${update.apkSizeLabel})'}'),
+                        ),
+                      if (_downloading)
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _downloadCanceled = true),
+                          child: Text(getText(lang, 'cancel')),
                         ),
                       if (settings.updateCheckMode == 'auto' &&
                           update.apkUrl != null)
