@@ -108,8 +108,8 @@ class _NotificationSettingsScreenState
       _loaded = true;
     });
 
-    // Wenn etwas gefiltert wurde oder ursprünglich leer war,
-    // bereinigte Version zurückspeichern.
+    // If anything was filtered out or the template was originally empty,
+    // save the cleaned version back.
     if (cleaned.length != originalTemplate.length || cleaned.isEmpty) {
       await settings.setNotifTemplate(finalParts);
     }
@@ -190,7 +190,7 @@ class _NotificationSettingsScreenState
   }
 
   void _addPart(String type, {String? customText}) {
-    // Sicherheitsnetz: Limit für eigene Textbausteine nie überschreiten.
+    // Safety net: never exceed the limit for custom text blocks.
     if (type == NotificationTemplateHelper.typeCustom &&
         NotificationTemplateHelper.countCustomParts(_parts) >=
             NotificationTemplateHelper.maxCustomParts) {
@@ -276,8 +276,8 @@ class _NotificationSettingsScreenState
                   final customCount =
                       NotificationTemplateHelper.countCustomParts(_parts);
                   final maxCustom = NotificationTemplateHelper.maxCustomParts;
-                  // Eigene Texte: gesperrt, sobald das Maximum erreicht ist.
-                  // Alle anderen Bausteine: gesperrt, wenn schon vorhanden.
+                  // Custom texts: locked as soon as the maximum is reached.
+                  // All other blocks: locked if already present.
                   final disabled =
                       isCustom ? customCount >= maxCustom : alreadyAdded;
                   final typeColor =
@@ -519,7 +519,7 @@ class _NotificationSettingsScreenState
                                     updated['text'] =
                                         textController.text.trim();
                                   }
-                                  // Farb-Einträge werden nicht mehr gespeichert
+                                  // Color entries are no longer stored
                                   updated.remove('color');
                                   Navigator.pop(sheetContext, updated);
                                 },
@@ -829,8 +829,8 @@ class _NotificationSettingsScreenState
                                   ),
                                 ],
                               ),
-                              // Eigenes Material, damit ListTile-Hintergrund und
-                              // Tipp-Effekt nicht vom farbigen Container verdeckt werden.
+                              // Own Material so the ListTile background and
+                              // tap effect are not hidden by the colored container.
                               child: Material(
                                 type: MaterialType.transparency,
                                 borderRadius: BorderRadius.circular(10),
@@ -1144,7 +1144,7 @@ class _NotificationSettingsScreenState
         '${getText(lang, 'notif_title')}${dummy['name']}';
     final spans = _buildPreviewSpans(settings, lang);
 
-    // Lint-Fix: Interpolation statt Konkatenation mit '+'.
+    // Lint fix: use interpolation instead of concatenation with '+'.
     final partsJoined = _parts
         .map((p) =>
             '${p['type']}${p['showLabel']}${p['format']}${p['text']}')

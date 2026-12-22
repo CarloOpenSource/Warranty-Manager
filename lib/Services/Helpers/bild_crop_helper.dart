@@ -5,20 +5,20 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-/// Stellt einen einfachen, eigengeschriebenen Bild-Zuschneide-Editor bereit.
+/// Provides a simple, self-written image cropping editor.
 ///
-/// Da die App kein externes Native-Plugin für das Zuschneiden nutzt, wird
-/// der Schnitt manuell als Rechteck (in Pixelkoordinaten des Bildes)
-/// ermittelt und mit dem Paket `image` (bereits als transitive
-/// Abhängigkeit vorhanden) auf die Datei angewandt.
+/// Since the app does not use an external native plugin for cropping,
+/// the crop is determined manually as a rectangle (in the image's pixel
+/// coordinates) and applied to the file with the `image` package
+/// (already available as a transitive dependency).
 class BildCropHelper {
   BildCropHelper();
 
-  /// Führt einen Zuschchnitt auf der Datei [quelle] durch.
+  /// Performs a crop on the file [quelle].
   ///
-  /// [crop] gibt das Rechteck an, das im Koordinatensystem der
-  /// [quelle] liegt. Die Ausgabe wird als neue Datei im App-
-  /// Dokumentenordner gespeichert und der Pfad zurückgeliefert.
+  /// [crop] specifies the rectangle in the coordinate system of
+  /// [quelle]. The output is saved as a new file in the app
+  /// documents folder and its path is returned.
   Future<String> cropFile({
     required String quelle,
     required Rect crop,
@@ -43,7 +43,7 @@ class BildCropHelper {
 
     final img.Image clipped = img.copyCrop(original, x: x, y: y, width: w, height: h);
 
-    // Optional auf eine maximale Größe skaliieren (spart Speicher).
+    // Optionally scale down to a maximum size (saves memory).
     img.Image result = clipped;
     if (maxWidth != null && result.width > maxWidth) {
       result = img.copyResize(result, width: maxWidth);
@@ -70,7 +70,7 @@ class BildCropHelper {
     return zielPfad;
   }
 
-  /// Gibt die natürliche Bildgröße als [Size] zurück (null bei Fehler).
+  /// Returns the natural image size as [Size] (null on error).
   Future<Size?> getFileSize(String pfad) async {
     try {
       final File datei = File(pfad);

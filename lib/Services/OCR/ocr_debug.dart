@@ -5,16 +5,16 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-/// Schreibt OCR-Zwischenergebnisse ausschließlich in Debug-Builds nach
-/// `<App-Dokumente>/ocr_debug/<Zeitstempel>/` (Bilder als PNG, Rohtext,
-/// Scores, Dauer). Im Release-Build ist [enabled] false und es wird nichts
-/// geschrieben.
+/// Writes OCR intermediate results exclusively in debug builds to
+/// `<App documents>/ocr_debug/<timestamp>/` (images as PNG, raw text,
+/// scores, duration). In release builds [enabled] is false and nothing
+/// is written.
 class OcrDebugSession {
   OcrDebugSession._(this.directory);
 
   final Directory directory;
 
-  /// Zuletzt erstellte Debug-Session (für spätere Log-Einträge).
+  /// Last created debug session (for later log entries).
   static OcrDebugSession? last;
 
   static bool get enabled => kDebugMode;

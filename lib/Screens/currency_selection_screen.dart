@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../Services/settings_provider.dart';
 
-/// Separater Screen zur Auswahl der Standard-Währung und der bis zu 10
-/// verfügbaren Währungen (für die Preis-Auswahl in add_screen).
+/// Separate screen for selecting the default currency and the up to 10
+/// available currencies (for the price selection in add_screen).
 class CurrencySelectionScreen extends StatefulWidget {
   const CurrencySelectionScreen({super.key});
 
@@ -31,7 +31,7 @@ class _CurrencySelectionScreenState extends State<CurrencySelectionScreen> {
       if (val == true) {
         if (!_selected.contains(symbol)) {
           if (_selected.length >= 10) {
-            // Standard-Währung immer behalten: ein anderes Element entfernen.
+            // Always keep the default currency: remove a different entry instead.
             final removable = _selected.firstWhere(
               (s) => s != _standard,
               orElse: () => '',
@@ -39,7 +39,7 @@ class _CurrencySelectionScreenState extends State<CurrencySelectionScreen> {
             if (removable.isNotEmpty) {
               _selected.remove(removable);
             } else {
-              return; // nur Standard vorhanden, nichts zu tun
+              return; // only the default is present, nothing to do
             }
           }
           _selected.add(symbol);

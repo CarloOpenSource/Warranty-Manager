@@ -19,8 +19,8 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Startet die asynchrone Arbeit erst, NACHDEM das UI das erste Mal gezeichnet wurde.
-    // Das verhindert das Einfrieren (Lag) des Hauptprozesses beim App-Start.
+    // Starts the async work only AFTER the UI has been drawn for the first time.
+    // This prevents the main process from freezing (lagging) on app startup.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeApp();
     });
@@ -39,7 +39,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
       final String? gespeicherterString = prefs.getString('gerate_liste');
       if (gespeicherterString != null && gespeicherterString.isNotEmpty) {
-        // Lagert JSON-Decoding in einen Hintergrund-Isolate aus, damit die Animation nicht ruckelt
+        // Offloads JSON decoding to a background isolate so the animation doesn't stutter
         final dynamic decodedData = await compute(jsonDecode, gespeicherterString);
         final List<dynamic> jsonListe = decodedData as List<dynamic>;
         preloadedListe = jsonListe.map((item) => Map<String, String>.from(item)).toList();
@@ -51,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
     stopwatch.stop();
     final elapsed = stopwatch.elapsedMilliseconds;
     
-    // Wir wollen, dass der Splash Screen mindestens 2.5 Sekunden (2500ms) sichtbar ist.
+    // The splash screen should stay visible for at least 2.5 seconds (2500 ms).
     final int minimumDisplayTime = 2500; 
     if (elapsed < minimumDisplayTime) {
       await Future.delayed(Duration(milliseconds: minimumDisplayTime - elapsed));
@@ -81,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      // Exakte Abstimmung auf den nativen Android-Hintergrund
+      // Exactly matched to the native Android background
       backgroundColor: isDark ? Colors.black : const Color(0xFFF4F6F9),
       body: Stack(
         children: [

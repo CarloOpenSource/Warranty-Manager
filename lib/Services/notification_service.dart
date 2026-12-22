@@ -17,16 +17,16 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  /// Globaler Navigator-Key, damit wir aus der Notification heraus
-  /// den Detail-Screen öffnen können.
+  /// Global navigator key so we can open the detail screen
+  /// directly from a notification.
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
-  /// Wenn die App noch nicht bereit ist, merken wir uns das Payload
-  /// und der HomeScreen konsumiert es beim Start.
+  /// If the app is not ready yet, we store the payload and the
+  /// HomeScreen consumes it on startup.
   static String? _pendingPayload;
 
-  /// Wird von HomeScreen aufgerufen, nachdem die App geladen ist.
+  /// Called by the HomeScreen once the app has loaded.
   static String? consumePendingPayload() {
     final p = _pendingPayload;
     _pendingPayload = null;
@@ -93,8 +93,8 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Wird aufgerufen, wenn der Nutzer auf die Notification tippt
-  /// (App im Vordergrund oder Hintergrund).
+  /// Called when the user taps the notification
+  /// (app in foreground or background).
   @pragma('vm:entry-point')
   static void _handleNotificationResponse(NotificationResponse response) {
     final payload = response.payload;
@@ -108,9 +108,9 @@ class NotificationService {
     }
   }
 
-  /// Wird im Hintergrund-Isolate aufgerufen – hier nur cachen,
-  /// die eigentliche Navigation übernimmt _handleNotificationResponse
-  /// sobald die App im Vordergrund ist.
+  /// Called in the background isolate – we only cache the payload here;
+  /// the actual navigation is performed by _handleNotificationResponse
+  /// once the app is in the foreground.
   @pragma('vm:entry-point')
   static void _handleNotificationBackground(NotificationResponse response) {
     final payload = response.payload;
@@ -118,7 +118,7 @@ class NotificationService {
     _pendingPayload = payload;
   }
 
-  /// Öffnet den Detail-Screen für das zum Payload passende Gerät.
+  /// Opens the detail screen for the device matching the payload.
   static Future<void> _navigateToDetail(
     NavigatorState nav,
     String payload,
@@ -165,8 +165,8 @@ class NotificationService {
   }) async {
     final scheduledDate = tz.TZDateTime.from(datum, tz.local);
 
-    // Exakte Alarme nur, wenn Android sie erlaubt (Berechtigung erteilt);
-    // sonst ungenau planen, damit die Erinnerung nicht verloren geht.
+    // Exact alarms only when Android allows them (permission granted);
+    // otherwise schedule inexact so the reminder is not lost.
     bool exactAllowed = true;
     try {
       final androidPlugin = _notificationsPlugin
@@ -174,8 +174,8 @@ class NotificationService {
               AndroidFlutterLocalNotificationsPlugin>();
       if (androidPlugin != null) {
         exactAllowed = await androidPlugin.canScheduleExactNotifications() ?? false;
-        // Berechtigung erst anfragen, wenn wirklich eine Erinnerung geplant
-        // wird – nicht bei jedem App-Start.
+        // Only request the permission when a reminder is actually being
+        // scheduled – not on every app start.
         if (!exactAllowed) {
           await androidPlugin.requestExactAlarmsPermission();
           exactAllowed =
@@ -206,9 +206,9 @@ class NotificationService {
             priority: Priority.high,
             visibility: NotificationVisibility.public,
             color: accentColor,
-            // Ohne BigTextStyle zeigt Android den Text nur einzeilig und
-            // schneidet ihn mit "…" ab. Mit BigTextStyle lässt sich die
-            // Benachrichtigung aufklappen und zeigt den kompletten Text.
+            // Without BigTextStyle Android shows the text on a single line and
+            // truncates it with "…". BigTextStyle lets the user expand the
+            // notification to see the full text.
             styleInformation: BigTextStyleInformation(text),
           ),
           iOS: const DarwinNotificationDetails(),
@@ -217,7 +217,7 @@ class NotificationService {
         payload: payload,
       );
     } catch (e) {
-      // Exakte Alarme nicht erlaubt (Berechtigung verweigert) → ungenauer Alarm.
+      // Exact alarms not allowed (permission denied) → inexact alarm.
       try {
         await _notificationsPlugin.zonedSchedule(
           id: id,
@@ -249,7 +249,7 @@ class NotificationService {
     await _notificationsPlugin.cancel(id: id);
   }
 
-  /// Lädt die Benutzer-Vorlage aus den SharedPreferences (leer = Legacy-Format).
+  /// Loads the user template from SharedPreferences (empty = legacy format).
   Future<List<Map<String, String>>> _loadTemplate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -261,7 +261,7 @@ class NotificationService {
           .whereType<Map>()
           .map((m) => m.map(
               (k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
-          // Alte detailLink-Blöcke herausfiltern
+          // Filter out old detailLink blocks
           .where((p) => p['type'] != 'detailLink' &&
               p['type'] != 'screenshot' &&
               p['type'] != 'photoCount')
@@ -277,8 +277,8 @@ class NotificationService {
     required String ablaufDatumStr,
     required DateTime benachrichtigungsDatum,
     required String langCode,
-    /// Optional: kompletter Geräte-Datensatz, damit alle Bausteine
-    /// (Kaufdatum, Preis, Händler, Dauer, Fotoanzahl) gefüllt werden können.
+    /// Optional: complete device record so that all template blocks
+    /// (purchase date, price, retailer, duration, photo count) can be filled in.
     Map<String, String>? gerat,
   }) async {
     try {
@@ -306,10 +306,10 @@ class NotificationService {
         separator: separator,
       );
 
-      // Payload = Notification-ID → erlaubt später die eindeutige
-      // Zuordnung zum Gerät beim Tippen auf die Notification.
-      // Farbe: App-Akzentfarbe, wenn der Regler aktiv ist – sonst die
-      // eigene Benachrichtigungsfarbe (falls gewählt).
+      // Payload = notification ID → allows the unique mapping to the
+      // device when the notification is tapped.
+      // Color: app accent color if the toggle is on – otherwise the
+      // custom notification color (if chosen).
       final useAccent = prefs.getBool('notif_use_app_accent') ?? true;
       final accentValue = useAccent
           ? prefs.getInt('accent_color')
@@ -327,8 +327,8 @@ class NotificationService {
     }
   }
 
-  /// Plant alle gespeicherten Erinnerungen neu (z. B. nach einer
-  /// Farbänderung). Gleiche IDs ersetzen die bisherigen Benachrichtigungen.
+  /// Reschedules all stored reminders (e.g. after a color change).
+  /// Identical IDs replace the existing notifications.
   Future<void> rescheduleAllFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();

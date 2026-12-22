@@ -13,7 +13,7 @@ import '../../Services/settings_provider.dart';
 import '../../Services/update_service.dart';
 import 'ocr_model_setup.dart';
 
-/// Update-Einstellungen: Prüf-Modus, Kanal (stabil/Beta) und Installation.
+/// Update settings: check mode, channel (stable/beta) and installation.
 class UpdateSettingsScreen extends StatefulWidget {
   const UpdateSettingsScreen({super.key});
 
@@ -96,7 +96,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
       _showMessage(getText(lang, 'update_no_compatible_apk'));
       return;
     }
-    // Bestätigung VOR jeder Installation (Beta zusätzlich mit Warnung).
+    // Confirmation BEFORE every installation (beta additionally shows a warning).
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -154,8 +154,8 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
     final path = result.path!;
 
-    // Heruntergeladene APK gegen die installierte Build-Nummer prüfen
-    // (versionCode enthält bei Split-APKs den ABI-Offset).
+    // Check the downloaded APK against the installed build number
+    // (with split APKs the versionCode includes the ABI offset).
     final code = await apkVersionCode(path);
     if (!mounted) return;
     if (code > 0) {
@@ -166,7 +166,7 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
       }
     }
 
-    // Öffnet den System-Installer (Nutzer bestätigt dort erneut).
+    // Opens the system installer (the user confirms again there).
     try {
       await const MethodChannel('com.warrantymanager.ch2026/install')
           .invokeMethod('installApk', {'path': path});

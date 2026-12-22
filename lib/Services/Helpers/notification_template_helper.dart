@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../settings_provider.dart';
 
-/// Zentrale Logik zum Rendern von Notification-Bausteinen.
-/// Wird sowohl für die Live-Vorschau in den Einstellungen als auch
-/// für die tatsächliche Notification verwendet, damit beides identisch ist.
+/// Central logic for rendering notification blocks.
+/// Used both for the live preview in the settings and for the actual
+/// notification, so that both are identical.
 class NotificationTemplateHelper {
   static const String typeName = 'name';
   static const String typeBuyDate = 'buyDate';
@@ -14,11 +14,11 @@ class NotificationTemplateHelper {
   static const String typeDuration = 'duration';
   static const String typeCategory = 'category';
   static const String typeRemarks = 'remarks';
-  // typePhotoCount wurde entfernt – Fotoanzahl wird nicht mehr in der
-  // Benachrichtigung angezeigt.
-  // typeDetailLink wurde entfernt – beim Tippen auf die Notification
-  // wird direkt der Detail-Screen geöffnet.
-  // typeScreenshot wurde entfernt – kein "Screenshot-Hinweis" mehr.
+  // typePhotoCount was removed – the photo count is no longer shown
+  // in the notification.
+  // typeDetailLink was removed – tapping the notification now opens
+  // the detail screen directly.
+  // typeScreenshot was removed – no more "screenshot hint".
   static const String typeCustom = 'custom';
 
   static const String formatAuto = 'auto';
@@ -35,7 +35,7 @@ class NotificationTemplateHelper {
     formatYears,
   ];
 
-  /// Bausteine, die nur einmal hinzugefügt werden dürfen.
+  /// Blocks that may only be added once.
   static const List<String> singleUseTypes = [
     typeName,
     typeBuyDate,
@@ -48,7 +48,7 @@ class NotificationTemplateHelper {
     typeRemarks,
   ];
 
-  /// Maximale Anzahl eigener Textbausteine (typeCustom) pro Vorlage.
+  /// Maximum number of custom text blocks (typeCustom) per template.
   static const int maxCustomParts = 5;
 
   static int countCustomParts(List<Map<String, String>> parts) {
@@ -59,22 +59,22 @@ class NotificationTemplateHelper {
   static const String separatorComma = 'comma';
   static const String separatorCustom = 'custom';
 
-  /// Maximale Länge eines eigenen Trennzeichens (in Zeichen).
+  /// Maximum length of a custom separator (in characters).
   static const int maxSeparatorLength = 20;
 
-  /// Standard-Trennzeichen (Punkt mit Leerzeichen).
+  /// Default separator (dot with space).
   static const String defaultSeparator = ' • ';
 
-  /// SharedPreferences-Schlüssel der Trennzeichen-Einstellung.
+  /// SharedPreferences keys of the separator setting.
   static const String prefSeparatorMode = 'notif_separator_mode';
   static const String prefSeparatorCustom = 'notif_separator_custom';
 
-  /// Maximale Textlänge, die Android pro Benachrichtigung zulässt.
-  /// Alles darüber hinaus schneidet das System ab.
+  /// Maximum text length allowed by Android per notification.
+  /// Anything beyond that is truncated by the system.
   static const int maxNotificationChars = 5120;
 
-  /// Ermittelt das tatsächlich verwendete Trennzeichen aus Modus und
-  /// eigenem Text. Ungültige oder leere Werte ergeben das Standard-Trennzeichen.
+  /// Resolves the actually used separator from the mode and the
+  /// custom text. Invalid or empty values yield the default separator.
   static String resolveSeparator(String? mode, String? customText) {
     switch (mode) {
       case separatorComma:
@@ -91,7 +91,7 @@ class NotificationTemplateHelper {
     }
   }
 
-  /// Alle verfügbaren Baustein-Typen (inkl. custom).
+  /// All available block types (incl. custom).
   static const List<String> availableTypes = [
     typeName,
     typeBuyDate,
@@ -105,9 +105,9 @@ class NotificationTemplateHelper {
     typeCustom,
   ];
 
-  /// Ob der Baustein überhaupt irgendeine Einstellung zum Anpassen bietet.
-  /// Wenn false → der Baustein kann nur gelöscht und sortiert werden,
-  /// aber NICHT über den Konfigurationsdialog bearbeitet werden.
+  /// Whether the block offers any setting to customize at all.
+  /// If false → the block can only be deleted and reordered,
+  /// but NOT edited via the configuration dialog.
   static bool hasAnySettings(String type) {
     return hasLabelOption(type) ||
         hasFormatOption(type) ||
@@ -120,8 +120,8 @@ class NotificationTemplateHelper {
       case typeStore:
       case typePrice:
       case typeCustom:
-      // Legacy-Typen (sollten durch _loadTemplate bereits entfernt sein,
-      // aber defensiv behandeln):
+      // Legacy types (should already have been removed by _loadTemplate,
+      // but handle defensively):
       case 'screenshot':
       case 'detailLink':
       case 'photoCount':
@@ -135,8 +135,8 @@ class NotificationTemplateHelper {
     return type == typeDaysLeft || type == typeDuration;
   }
 
-  /// Standardfarbe pro Baustein-Typ (wird nur noch für die
-  /// Icon-Darstellung in der Bausteinliste genutzt).
+  /// Default color per block type (only used for the icon
+  /// representation in the block list).
   static Color colorForType(String type) {
     switch (type) {
       case typeName:
@@ -207,7 +207,7 @@ class NotificationTemplateHelper {
     }
   }
 
-  /// Erzeugt einen neuen Baustein mit sinnvollen Standardwerten.
+  /// Creates a new block with sensible default values.
   static Map<String, String> createPart(String type, {String? customText}) {
     final part = <String, String>{'type': type};
     if (hasLabelOption(type)) part['showLabel'] = 'true';
@@ -319,8 +319,8 @@ class NotificationTemplateHelper {
     if (expiry == null) return '';
 
     final ref = referenceDate ?? DateTime.now();
-    // UTC-Kalendertage: eine lokale Differenz wäre über die
-    // Sommerzeitumstellung um eine Stunde versetzt (181 statt 182 Tage).
+    // UTC calendar days: a local difference would be off by one hour
+    // across the daylight saving time switch (181 instead of 182 days).
     final refDay = DateTime.utc(ref.year, ref.month, ref.day);
     final expiryDay =
         DateTime.utc(expiry.year, expiry.month, expiry.day);
@@ -436,7 +436,7 @@ class NotificationTemplateHelper {
         return showLabel ? '${getText(langCode, 'remarks')}: $r' : r;
       case typeCustom:
         return part['text'] ?? '';
-      // Legacy-Typen liefern leeren Text (defensiv).
+      // Legacy types return an empty string (defensive).
       case 'detailLink':
       case 'screenshot':
       case 'photoCount':
@@ -471,7 +471,7 @@ class NotificationTemplateHelper {
     final buffer = StringBuffer();
     bool first = true;
     for (final part in template) {
-      // Legacy-Blöcke komplett überspringen
+      // Legacy blocks are skipped entirely
       final t = part['type'] ?? '';
       if (t == 'detailLink' || t == 'screenshot' || t == 'photoCount') {
         continue;

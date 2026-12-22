@@ -12,15 +12,15 @@ class TutorialHelper {
   static const Duration _fokusDauer = Duration(milliseconds: 600);
   static const Duration _loesDauer = Duration(milliseconds: 600);
 
-  // Expiry-Tutorial: jeder Schritt ist ein eigenes Overlay und blendet neu ein.
-  // Hier bewusst kürzer, damit die Schritte zügig aufeinander folgen.
+  // Expiry tutorial: each step is its own overlay that fades in fresh.
+  // Deliberately kept short here so the steps follow each other quickly.
   static const Duration _expiryFokusDauer = Duration(milliseconds: 600);
   
   static bool isTutorialActive = false;
   static bool forcePopFlag = false; 
   static VoidCallback? onTutorialAbbruch;
 
-  /// Einheitlicher, schön gestalteter Skip-Button (Pill-Style).
+  /// Consistently styled, nicely designed skip button (pill style).
   static Widget _buildSkipWidget(String lang) {
     return Container(
       margin: const EdgeInsets.all(12),
@@ -196,8 +196,8 @@ class TutorialHelper {
       if (naechsterSchrittGestartet) return; 
       naechsterSchrittGestartet = true; 
       tutorial.finish();
-      // Ausblenden des Overlays abwarten, sonst überlagern sich
-      // Overlay-Animation und Seitenübergang und es ruckelt.
+      // Wait for the overlay to fade out first; otherwise the overlay
+      // animation and the page transition overlap and it stutters.
       await Future.delayed(_loesDauer);
       if (!context.mounted) return;
 
@@ -908,12 +908,12 @@ class TutorialHelper {
     tutorial.show(context: context);
   }
 
-  /// Expiry-Screen-Tutorial (sequenziell)
+  /// Expiry screen tutorial (sequential)
   ///
-  /// Jeder Schritt ist ein eigenes Single-Target-Tutorial. Der nächste
-  /// Schritt startet erst, wenn der aktuelle wirklich beendet ist (Tap auf
-  /// Ziel, Tap aufs Overlay, Finish oder Skip). Das passiert über einen
-  /// Completer statt über verkettete Callbacks und Timer.
+  /// Each step is its own single-target tutorial. The next step only
+  /// starts once the current one has truly finished (tap on target, tap
+  /// on overlay, finish, or skip). This is handled via a Completer
+  /// instead of chained callbacks and timers.
   static Future<void> zeigeExpiryTutorial({
     required BuildContext context,
     required TabController tabController,
@@ -928,8 +928,8 @@ class TutorialHelper {
     await _sperreQuerformat();
     if (!context.mounted) return;
 
-    // Erst starten, wenn die Seite fertig eingeblendet ist. Sonst sitzt der
-    // Fokus wegen der Slide-Animation an der falschen Stelle.
+    // Only start once the page has fully faded in. Otherwise the focus
+    // lands in the wrong place because of the slide animation.
     await _warteAufRouteAnimation(context);
     if (!context.mounted || !isTutorialActive) return;
 
@@ -975,9 +975,9 @@ class TutorialHelper {
     for (final step in steps) {
       if (!context.mounted || !isTutorialActive) return;
 
-      // Tab wechseln, falls der Schritt einen anderen Tab verlangt
-      // Kein festes Warten: die Tab-Leiste ist immer sichtbar, der Wechsel
-      // läuft parallel zur Einblendung des Overlays.
+      // Switch tabs if the step requires a different one.
+      // No fixed wait: the tab bar is always visible, so the switch
+      // runs in parallel with the overlay fading in.
       if (step.tabIndex != null && tabController.index != step.tabIndex) {
         tabController.animateTo(step.tabIndex!);
       }
@@ -997,7 +997,7 @@ class TutorialHelper {
     _beendeExpiryTutorial(context);
   }
 
-  /// Wartet, bis die Einblend-Animation der aktuellen Seite fertig ist.
+  /// Waits until the current page's fade-in animation has completed.
   static Future<void> _warteAufRouteAnimation(BuildContext context) async {
     final animation = ModalRoute.of(context)?.animation;
     if (animation == null || animation.status == AnimationStatus.completed) {
@@ -1012,7 +1012,7 @@ class TutorialHelper {
 
     animation.addStatusListener(listener);
     try {
-      // Sicherheitsnetz: nie länger als 1 Sekunde warten
+      // Safety net: never wait longer than 1 second
       await completer.future.timeout(
         const Duration(milliseconds: 1000),
         onTimeout: () {},
@@ -1022,7 +1022,7 @@ class TutorialHelper {
     }
   }
 
-  /// Wartet kurz, bis der GlobalKey einem gerenderten Widget zugeordnet ist.
+  /// Briefly waits until the GlobalKey is attached to a rendered widget.
   static Future<void> _warteAufZiel(GlobalKey key, {int maxMs = 1000}) async {
     var verstrichen = 0;
     while (key.currentContext == null && verstrichen < maxMs) {
@@ -1031,7 +1031,7 @@ class TutorialHelper {
     }
   }
 
-  /// Zeigt genau einen Schritt und liefert zurück, wie er beendet wurde.
+  /// Shows exactly one step and returns how it was ended.
   static Future<_Aktion> _zeigeEinzelnenExpiryschritt(
     BuildContext context,
     _ExpiryTutorialStep step,
@@ -1102,11 +1102,11 @@ class TutorialHelper {
     return aktion;
   }
 
-  /// Beendet das Expiry-Tutorial und schließt den Expiry-Screen.
+  /// Ends the expiry tutorial and closes the expiry screen.
   static void _beendeExpiryTutorial(BuildContext context) {
-    // isTutorialActive bleibt true: das gesamte Tutorial endet erst in
-    // zeigeHomeSettingsUndEndeTutorial (sonst wird dessen Schluss-Dialog
-    // übersprungen und main.dart bleibt im Tutorial-Zustand hängen).
+    // isTutorialActive stays true: the whole tutorial only ends in
+    // zeigeHomeSettingsUndEndeTutorial (otherwise its closing dialog is
+    // skipped and main.dart stays stuck in tutorial state).
     _freigebenOrientierung();
     if (context.mounted && Navigator.canPop(context)) {
       TutorialHelper.forcePopFlag = true;
@@ -1211,9 +1211,9 @@ class TutorialHelper {
   }
 }
 
-// Datenstruktur für einen einzelnen Expiry-Tutorial-Schritt.
-// Liegt am Ende der Datei, damit die Klasse nicht mit den statischen
-// Methoden von TutorialHelper kollidiert.
+// Data structure for a single expiry tutorial step.
+// Placed at the end of the file so the class does not collide with the
+// static methods of TutorialHelper.
 class _ExpiryTutorialStep {
   final String identify;
   final GlobalKey key;

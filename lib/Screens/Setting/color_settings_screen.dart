@@ -154,7 +154,7 @@ class ColorSettingsScreen extends StatelessWidget {
     } else {
       await s.setAccentButtonColor(c);
     }
-    // Widget und Benachrichtigungen übernehmen die neue Akzentfarbe sofort.
+    // Widgets and notifications pick up the new accent color immediately.
     await ReminderWidget.refreshFromStorage();
     await NotificationService().rescheduleAllFromStorage();
   }
@@ -445,7 +445,7 @@ class ColorSettingsScreen extends StatelessWidget {
                   onPressed: () async {
                     final c = validated();
                     if (c == null) return;
-                    // Farbe erst anwenden, solange der Dialog noch offen und gültig ist
+                    // Only apply the color while the dialog is still open and valid
                     await _apply(settings, target, c);
                     if (dialogContext.mounted) {
                       Navigator.pop(dialogContext);
@@ -459,7 +459,7 @@ class ColorSettingsScreen extends StatelessWidget {
                       : () async {
                           final c = validated();
                           if (c == null) return;
-                          // Speichern und Anwenden, solange der Dialog noch offen ist
+                          // Save and apply while the dialog is still open
                           await settings.addSavedColor(c);
                           await _apply(settings, target, c);
                           if (dialogContext.mounted) {

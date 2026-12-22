@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Einheitliches Design für Karten, Kacheln und Buttons in der gesamten App.
-/// Wird von Add-Screen, GroupedCard, Expiry-Screen und dem globalen Theme genutzt.
+/// Consistent design for cards, tiles, and buttons throughout the app.
+/// Used by the Add screen, GroupedCard, Expiry screen, and the global theme.
 class AppDesign {
   AppDesign._();
 
-  /// Einheitlicher Eckenradius für Karten/Kacheln.
+  /// Consistent corner radius for cards/tiles.
   static const double radius = 14.0;
   static const BorderRadius borderRadius =
       BorderRadius.all(Radius.circular(radius));
 
-  /// Einheitlicher Eckenradius für Felder und kleinere Elemente.
+  /// Consistent corner radius for fields and smaller elements.
   static const double fieldRadius = 8.0;
 
-  /// Karten-/Kachel-Dekoration mit dezentem Rahmen und weichem Schatten
-  /// (funktioniert in Light- und Dark-Mode).
+  /// Card/tile decoration with a subtle border and soft shadow
+  /// (works in light and dark mode).
   static BoxDecoration tileDecoration(BuildContext context, {Color? color}) {
     return BoxDecoration(
       color: color ?? Theme.of(context).cardColor,

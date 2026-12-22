@@ -1,22 +1,22 @@
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// Anzeige-Version für Einstellungen und Update-Bereich, z. B.
-/// „V1.4.0" oder „V1.4.0 Beta 4".
+/// Display version for the settings and update section, e.g.
+/// “V1.4.0” or “V1.4.0 Beta 4”.
 String displayVersion(PackageInfo info) {
   return 'V${_normalizeVersionName(info.version)}';
 }
 
-/// Build-Nummer für die Anzeige.
+/// Build number for display.
 ///
-/// Split-APKs tragen ABI-Offsets im versionCode (+1000/+2000/+4000) –
-/// angezeigt wird nur der Basis-Build (versionCode % 1000).
+/// Split APKs carry ABI offsets in the versionCode (+1000/+2000/+4000) –
+/// only the base build is shown (versionCode % 1000).
 String displayBuildNumber(PackageInfo info) {
   final code = int.tryParse(info.buildNumber);
   if (code == null || code <= 0) return info.buildNumber;
   return (code % 1000).toString();
 }
 
-/// „V1.4.0 Beta 4 · Build 34"
+/// “V1.4.0 Beta 4 · Build 34”
 String displayVersionWithBuild(PackageInfo info) =>
     '${displayVersion(info)} · Build ${displayBuildNumber(info)}';
 

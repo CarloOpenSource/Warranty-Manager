@@ -1,15 +1,15 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-/// Online-Fassung der Datenschutzerklärung.
+/// Online version of the privacy policy.
 const String kPrivacyPolicyUrl =
     'https://sites.google.com/view/privacy-policy-warrantymanager/home';
 
-/// Prüft, ob das Gerät eine Netzwerkverbindung hat.
+/// Checks whether the device has a network connection.
 ///
-/// Die App besitzt keine INTERNET-Berechtigung, daher ist eine echte
-/// Erreichbarkeitsprüfung (DNS/HTTP) nicht möglich. Es wird nur der
-/// Verbindungsstatus (WLAN, Mobilfunk, Ethernet …) über
-/// ACCESS_NETWORK_STATE gelesen – dabei werden keine Daten übertragen.
+/// The app does not hold the INTERNET permission, so a real
+/// reachability check (DNS/HTTP) is not possible. Only the connection
+/// status (Wi-Fi, mobile data, Ethernet, …) is read via
+/// ACCESS_NETWORK_STATE – no data is transmitted.
 Future<bool> isOnline() async {
   try {
     final results = await Connectivity().checkConnectivity();

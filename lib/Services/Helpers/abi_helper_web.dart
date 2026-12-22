@@ -1,6 +1,6 @@
 import 'abi_types.dart';
 
-/// Web: keine native ABI – OCR ist dort nicht verfügbar.
+/// Web: no native ABI – OCR is not available there.
 ProcessAbi get currentProcessAbi => ProcessAbi.unknown;
 
 bool get isAndroidArm64 => false;

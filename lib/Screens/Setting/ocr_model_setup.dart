@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../../Services/OCR/ocr_model_manager.dart';
 import '../../Services/settings_provider.dart';
 
-/// Fragt beim ersten Start, ob Offline-OCR eingerichtet werden soll.
+/// Asks on first launch whether offline OCR should be set up.
 ///
-/// Speichert die Entscheidung dauerhaft in [SettingsProvider]:
-///  • „Ja" + erfolgreicher Download → OCR an, Einrichtung abgeschlossen
-///  • „Nein" → OCR aus, Einrichtung abgeschlossen
-///  • „Später" → OCR aus, Einrichtung abgeschlossen (nachträglich über die
-///    Einstellungen installierbar – der Dialog erscheint nicht erneut)
+/// Stores the decision permanently in [SettingsProvider]:
+///  • "Yes" + successful download → OCR on, setup finished
+///  • "No" → OCR off, setup finished
+///  • "Later" → OCR off, setup finished (can still be installed later via
+///    the settings – the dialog will not appear again)
 ///
-/// Auf Geräten ohne arm64-Unterstützung wird nur „Ohne OCR verwenden"
-/// angeboten.
+/// On devices without arm64 support only "Continue without OCR"
+/// is offered.
 Future<bool> showOcrFirstStartPrompt(
   BuildContext context,
   SettingsProvider settings,
@@ -51,7 +51,7 @@ Future<bool> showOcrFirstStartPrompt(
 
   if (choice == 'yes') {
     if (!context.mounted) return false;
-    // ABI passt, aber fehlen die nativen Bibliotheken in dieser APK?
+    // ABI matches, but are the native libraries missing from this APK?
     if (!await OcrModelManager.canRunOcr()) {
       if (!context.mounted) return false;
       await _showUnsupportedDialog(context, lang);
@@ -79,14 +79,14 @@ Future<bool> showOcrFirstStartPrompt(
       await settings.setOcrSetupDone(true);
       return true;
     }
-    // Download abgebrochen/fehlgeschlagen: OCR bleibt aus und die Frage
-    // erscheint beim nächsten Start erneut.
+    // Download canceled/failed: OCR stays off and the question
+    // appears again on the next launch.
     await settings.setUseOcr(false);
     return false;
   }
 
   if (choice == 'later') {
-    // Noch keine Entscheidung: OCR aus, beim nächsten Start erneut fragen.
+    // No decision yet: OCR off, ask again on the next launch.
     await settings.setUseOcr(false);
     return false;
   }
@@ -113,7 +113,7 @@ Future<void> _showUnsupportedDialog(BuildContext context, String lang) async {
   );
 }
 
-/// Hinweis ohne Internet. Rückgabe: 'retry' oder 'later'.
+/// Hint shown when there is no internet connection. Returns 'retry' or 'later'.
 Future<String> _showOfflineHint(
   BuildContext context,
   SettingsProvider settings,
@@ -140,8 +140,8 @@ Future<String> _showOfflineHint(
   return result ?? 'later';
 }
 
-/// Zeigt die Paketauswahl und lädt OCR-Modelle herunter.
-/// Gibt true zurück, wenn am Ende mindestens das Basispaket installiert ist.
+/// Shows the package selection and downloads OCR models.
+/// Returns true if at least the base package is installed at the end.
 Future<bool> showOcrModelSetup(
   BuildContext context,
   SettingsProvider settings, {
@@ -232,8 +232,8 @@ Future<bool> showOcrModelSetup(
   return base;
 }
 
-/// Lädt ein Paket – ein benötigtes Basis-Paket wird vorher als **eigener**
-/// Download mit eigenem Ladescreen installiert (getrennte Fortschritte).
+/// Downloads one package – a required base package is installed beforehand as a
+/// **separate** download with its own progress screen (separate progress bars).
 Future<bool> downloadOcrPackageWithDependencies(
   BuildContext context,
   SettingsProvider settings,
@@ -253,8 +253,8 @@ Future<bool> downloadOcrPackageWithDependencies(
   return downloadOcrPackages(context, settings, [package]);
 }
 
-/// Lädt mehrere Pakete nacheinander mit Fortschritts-Dialog.
-/// Abbrechbar und wiederholbar.
+/// Downloads several packages one after another with a progress dialog.
+/// Can be canceled and retried.
 Future<bool> downloadOcrPackages(
   BuildContext context,
   SettingsProvider settings,
@@ -323,8 +323,8 @@ String ocrErrorMessage(String lang, Object? error) {
   return getText(lang, 'ocr_download_failed');
 }
 
-/// Hinweis, wenn beim Scannen ein Modell fehlt. Gibt true zurück, wenn
-/// anschließend ein Basismodell installiert wurde.
+/// Hint shown when a model is missing while scanning. Returns true if
+/// a base model was installed afterwards.
 Future<bool> showOcrModelsMissingPrompt(
   BuildContext context,
   SettingsProvider settings,
@@ -392,7 +392,7 @@ class _OcrDownloadDialogState extends State<_OcrDownloadDialog> {
           },
           isCanceled: () => _canceled,
         );
-        // Nie stillschweigend „fertig": alle Dateien müssen vorhanden sein.
+        // Never silently consider it "done": all files must be present.
         if (!await OcrModelManager.isPackageInstalled(widget.packages[i])) {
           throw const OcrIncompleteException();
         }

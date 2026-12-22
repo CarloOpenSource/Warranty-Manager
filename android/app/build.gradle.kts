@@ -19,7 +19,7 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        // Java auf Version 17 festlegen:
+        // Set Java to version 17:
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -33,12 +33,12 @@ android {
     }
 
     androidResources {
-        // Nur die tatsächlich unterstützten Sprachen in die APK aufnehmen.
+        // Only include the languages that are actually supported in the APK.
         localeFilters += listOf("de", "en", "fr", "es")
     }
 
     dependenciesInfo {
-        // Kein verschlüsselter Google-Dependency-Block in APK/AAB.
+        // No encrypted Google dependency block in APK/AAB.
         includeInApk = false
         includeInBundle = false
     }
@@ -66,11 +66,11 @@ android {
     }
 }
 
-// OCR läuft nur auf arm64-v8a (die native OCR-Bibliothek wird nur für diese
-// ABI gebaut). Die Releases werden pro ABI erstellt – für armeabi-v7a/x86
-// werden deshalb NUR die OCR-Bibliotheken ausgeschlossen, nicht die
-// Flutter-Bibliotheken (libflutter.so/libapp.so), sonst wäre der Build für
-// diese ABI nicht lauffähig. Auf anderen ABIs läuft die App ohne OCR.
+// OCR only runs on arm64-v8a (the native OCR library is only built for this
+// ABI). Releases are built per ABI – for armeabi-v7a/x86 only the OCR
+// libraries are excluded, not the Flutter libraries
+// (libflutter.so/libapp.so), otherwise the build for these ABIs would not be
+// runnable. On other ABIs the app runs without OCR.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.packaging.jniLibs.excludes.addAll(
@@ -89,7 +89,7 @@ androidComponents {
     }
 }
 
-// Zwingt den Kotlin-Compiler in der App ebenfalls strikt auf JVM 17:
+// Also forces the Kotlin compiler in the app to strictly target JVM 17:
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

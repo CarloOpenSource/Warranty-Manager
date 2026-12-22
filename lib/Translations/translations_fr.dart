@@ -1,4 +1,4 @@
-// Übersetzungen: Französisch (fr)
+// Translations: French (fr)
 const Map<String, String> translationsFr = {
   'today': 'Aujourd\'hui',
   'day_singular': 'jour',

@@ -23,8 +23,8 @@ class ExpiryScreen extends StatefulWidget {
   State<ExpiryScreen> createState() => _ExpiryScreenState();
 }
 
-// NEU: SingleTickerProviderStateMixin, damit der TabController
-// programmatisch (aus dem Tutorial) gesteuert werden kann.
+// NEW: SingleTickerProviderStateMixin so the TabController
+// can be controlled programmatically (from the tutorial).
 class _ExpiryScreenState extends State<ExpiryScreen>
     with SingleTickerProviderStateMixin {
   late List<Map<String, String>> _alleGerate;
@@ -33,7 +33,7 @@ class _ExpiryScreenState extends State<ExpiryScreen>
 
   late TabController _tabController;
 
-  // Globale Keys für das Tutorial
+  // Global keys for the tutorial
   final GlobalKey _activeTabKey = GlobalKey();
   final GlobalKey _expiredTabKey = GlobalKey();
   final GlobalKey _backKey = GlobalKey();
@@ -173,7 +173,7 @@ class _ExpiryScreenState extends State<ExpiryScreen>
           );
         }
       } catch (_) {
-        // ignorieren
+        // ignore
       }
 
       if (!mounted) return;
@@ -301,12 +301,12 @@ class _ExpiryScreenState extends State<ExpiryScreen>
         }
 
         return Card(
-          // WICHTIGER FIX:
-          // Der `_eintragKey` darf NUR auf der aktiven Liste liegen.
-          // Vorher bekam auch die abgelaufene Liste den gleichen Key –
-          // nach einem Tab-Wechsel waren beide Karten gleichzeitig im Tree
-          // → GlobalKey-Kollision → Tutorial verlor die Ziel-Position und
-          // blieb hängen.
+          // IMPORTANT FIX:
+          // The `_eintragKey` must ONLY be on the active list.
+          // Previously the expired list got the same key too –
+          // after a tab switch both cards were in the tree at the same
+          // time → GlobalKey collision → the tutorial lost its target
+          // position and got stuck.
           key: (index == 0 && widget.isFromTutorial && !isAbgelaufen)
               ? _eintragKey
               : null,
@@ -373,8 +373,8 @@ class _ExpiryScreenState extends State<ExpiryScreen>
     final settings = Provider.of<SettingsProvider>(context);
     final lang = settings.languageCode;
 
-    // KEIN DefaultTabController mehr – wir nutzen den expliziten
-    // _tabController, damit das Tutorial die Tabs umschalten kann.
+    // No DefaultTabController anymore – we use the explicit
+    // _tabController so the tutorial can switch tabs.
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;

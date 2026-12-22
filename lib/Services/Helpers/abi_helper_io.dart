@@ -12,8 +12,8 @@ ProcessAbi _current = _deviceAbi();
 bool _detected = false;
 bool? _nativeLibsAvailable;
 
-/// Fallback ohne MethodChannel: ABI, für die der Prozess gebaut wurde.
-/// Das ist die Geräte-/Prozess-ABI aus Sicht von dart:ffi.
+/// Fallback without MethodChannel: ABI the process was built for.
+/// This is the device/process ABI as seen by dart:ffi.
 ProcessAbi _deviceAbi() {
   if (!Platform.isAndroid) return ProcessAbi.unknown;
   switch (Abi.current()) {
@@ -30,14 +30,14 @@ ProcessAbi _deviceAbi() {
   }
 }
 
-/// Zuletzt erkannte Prozess-ABI (synchron, nach [detectProcessAbi]).
+/// Last detected process ABI (synchronous, after [detectProcessAbi]).
 ProcessAbi get currentProcessAbi => _current;
 
-/// True, wenn der laufende Prozess arm64-v8a ist.
+/// True if the running process is arm64-v8a.
 bool get isAndroidArm64 => Platform.isAndroid && _current.isArm64;
 
-/// Ermittelt die ABI des laufenden Prozesses über den nativen Kanal
-/// (primaryCpuAbi) – mit Fallback auf die Geräte-ABI über dart:ffi.
+/// Determines the running process's ABI via the native channel
+/// (primaryCpuAbi) – with fallback to the device ABI via dart:ffi.
 Future<ProcessAbi> detectProcessAbi() async {
   if (_detected) return _current;
   if (Platform.isAndroid) {
@@ -46,7 +46,7 @@ Future<ProcessAbi> detectProcessAbi() async {
       final parsed = parseProcessAbi(value);
       if (parsed != ProcessAbi.unknown) _current = parsed;
     } catch (_) {
-      // Fallback: Geräte-ABI aus dart:ffi.
+      // Fallback: device ABI from dart:ffi.
     }
   } else {
     _current = ProcessAbi.unknown;
@@ -55,9 +55,9 @@ Future<ProcessAbi> detectProcessAbi() async {
   return _current;
 }
 
-/// Lädt testweise die nativen OCR-Bibliotheken (libNative.so inkl. seiner
-/// Abhängigkeiten wie libonnxruntime.so). Gibt false zurück, wenn sie in
-/// dieser APK/ABI fehlen – OCR wird dann nicht angeboten.
+/// Test-loads the native OCR libraries (libNative.so including its
+/// dependencies such as libonnxruntime.so). Returns false if they are
+/// missing from this APK/ABI – OCR is then not offered.
 Future<bool> probeNativeOcrLibraries() async {
   final cached = _nativeLibsAvailable;
   if (cached != null) return cached;
@@ -70,7 +70,7 @@ Future<bool> probeNativeOcrLibraries() async {
   }
 }
 
-/// Liest den versionCode einer heruntergeladenen APK-Datei (oder -1).
+/// Reads the versionCode of a downloaded APK file (or -1).
 Future<int> apkVersionCode(String path) async {
   if (!Platform.isAndroid) return -1;
   try {
@@ -84,7 +84,7 @@ Future<int> apkVersionCode(String path) async {
   }
 }
 
-/// Freier Speicherplatz im App-Datenverzeichnis in Bytes (-1 = unbekannt).
+/// Free disk space in the app data directory in bytes (-1 = unknown).
 Future<int> freeDiskSpace() async {
   if (!Platform.isAndroid) return -1;
   try {

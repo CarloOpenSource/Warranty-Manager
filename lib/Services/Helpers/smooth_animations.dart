@@ -5,13 +5,13 @@ const Duration _rueckwaertsDauer = Duration(milliseconds: 240);
 const Curve _vorwaertsKurve = Curves.fastOutSlowIn;
 const Curve _rueckwaertsKurve = Curves.easeInCubic;
 
-/// Einheitlicher, flüssiger Seitenübergang.
+/// Consistent, smooth page transition.
 ///
-/// - Die neue Seite gleitet sanft von rechts herein und blendet dabei ein.
-/// - Die alte Seite schiebt sich minimal nach links und wird leicht abgedunkelt.
-/// - Jede Seite liegt in einer eigenen RepaintBoundary. Während des Übergangs
-///   wird dadurch nur die bewegte Ebene neu gezeichnet, nicht der ganze Baum.
-/// - Nur Transform und Opacity, daher GPU-freundlich.
+/// - The new page glides in gently from the right while fading in.
+/// - The old page shifts slightly to the left and is dimmed a little.
+/// - Each page sits in its own RepaintBoundary. During the transition
+///   only the moving layer is repainted, not the whole tree.
+/// - Uses only Transform and Opacity, therefore GPU-friendly.
 Route<T> smoothRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
     opaque: true,

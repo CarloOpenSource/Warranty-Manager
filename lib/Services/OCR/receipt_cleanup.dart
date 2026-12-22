@@ -6,15 +6,15 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 
-/// Erkennt auf einem Foto den Beleg-Bereich (helle Fläche), entzerrt die
-/// Perspektive und liefert ein kontrast-normalisiertes PNG für die OCR.
+/// Detects the receipt area (bright region) in a photo, straightens the
+/// perspective and returns a contrast-normalized PNG for the OCR.
 ///
-/// 100 % offline (nur `package:image`), keine Netzwerkzugriffe.
+/// 100 % offline (only `package:image`), no network access.
 class ReceiptCleanup {
   ReceiptCleanup._();
 
-  /// Liefert den Pfad des bereinigten Bildes oder null, wenn kein sinnvoller
-  /// Beleg-Bereich erkannt wurde (z. B. wenn das Bild bereits der Beleg ist).
+  /// Returns the path of the cleaned image, or null if no meaningful
+  /// receipt area was detected (e.g. when the image already is the receipt).
   static Future<String?> prepare(String sourcePath, String outDir) async {
     return Isolate.run(() => _prepareSync(sourcePath, outDir));
   }
@@ -24,7 +24,7 @@ class ReceiptCleanup {
       final bytes = File(sourcePath).readAsBytesSync();
       var decoded = img.decodeImage(bytes);
       if (decoded == null) return null;
-      // EXIF-Orientierung anwenden (die native OCR wertet sie nicht aus).
+      // Apply EXIF orientation (the native OCR does not evaluate it).
       decoded = img.bakeOrientation(decoded);
 
       final longSide = math.max(decoded.width, decoded.height);
@@ -40,7 +40,7 @@ class ReceiptCleanup {
       }
       work = img.grayscale(work);
 
-      // Kleine Maske (Breite ~400) für Projektion und Ecken-Erkennung.
+      // Small mask (width ~400) for projection and corner detection.
       const maskWidth = 400;
       var small = img.copyResize(
         work.clone(),
@@ -50,7 +50,7 @@ class ReceiptCleanup {
       var sw = small.width;
       var sh = small.height;
 
-      // Luminanz einmal in ein Byte-Array extrahieren (schnellere Schleifen).
+      // Extract luminance into a byte array once (faster loops).
       final lum = Uint8List(sw * sh);
       var li = 0;
       for (final p in small) {
@@ -58,7 +58,7 @@ class ReceiptCleanup {
       }
       var threshold = _otsu(small) * 255.0;
 
-      // Schräglage schätzen und korrigieren (nur wenn deutlich).
+      // Estimate and correct skew (only when significant).
       final skew = _estimateSkew(lum, sw, sh, threshold);
       if (skew.abs() >= 1.0) {
         work = img.copyRotate(work,
@@ -102,11 +102,11 @@ class ReceiptCleanup {
       final cropW = x1 - x0;
       final cropH = y1 - y0;
 
-      // Zu klein oder praktisch das ganze Bild? Dann nicht zuschneiden.
+      // Too small or practically the whole image? Then don't crop.
       if (cropW < work.width * 0.2 || cropH < work.height * 0.2) return null;
       if (cropW > work.width * 0.95 && cropH > work.height * 0.95) return null;
 
-      // Perspektive entzerren, wenn vier plausible Beleg-Ecken gefunden werden.
+      // Straighten the perspective when four plausible receipt corners are found.
       img.Image? cleaned;
       final quad =
           _detectQuad(lum, sw, sh, rowRun, colRun, threshold);
@@ -125,7 +125,7 @@ class ReceiptCleanup {
     }
   }
 
-  /// Vier Ecken des hellen Belegs über Extrempunkte der hellen Maske.
+  /// Four corners of the bright receipt via extreme points of the bright mask.
   static _Quad? _detectQuad(Uint8List lum, int w, int h, List<int> rowRun,
       List<int> colRun, double threshold) {
     int? tlX, tlY, trX, trY, blX, blY, brX, brY;
@@ -166,13 +166,13 @@ class ReceiptCleanup {
     if (bright < w * h * 0.05) return null;
 
     final quad = _Quad(tlX, tlY!, trX, trY!, blX, blY!, brX, brY!);
-    // Fläche per Shoelace – muss zur hellen Fläche passen (nicht entartet).
+    // Area via Shoelace – must match the bright region (not degenerate).
     final area = quad.area();
     if (area < bright * 0.5 || area < w * h * 0.05) return null;
     return quad;
   }
 
-  /// Entzerrt das Viereck auf ein Rechteck (Perspektiv-Korrektur).
+  /// Maps the quadrilateral onto a rectangle (perspective correction).
   static img.Image? _rectify(img.Image work, _Quad quad, int smallWidth) {
     try {
       final scale = work.width / smallWidth;
@@ -190,7 +190,7 @@ class ReceiptCleanup {
       var outW = math.max(topW, bottomW).round();
       var outH = math.max(leftH, rightH).round();
       if (outW < 50 || outH < 50) return null;
-      // Speicher/Zeit begrenzen.
+      // Limit memory/time.
       final longOut = math.max(outW, outH);
       if (longOut > 2400) {
         final s = 2400 / longOut;
@@ -213,8 +213,8 @@ class ReceiptCleanup {
     }
   }
 
-  /// Schätzt die Schräglage (Grad, -8..8) über die Peakedness der
-  /// Zeilen-Projektion der hellen Pixel.
+  /// Estimates the skew (degrees, -8..8) from the peakedness of the
+  /// row projection of the bright pixels.
   static double _estimateSkew(
       Uint8List lum, int w, int h, double threshold) {
     final points = <int>[];
@@ -249,9 +249,9 @@ class ReceiptCleanup {
     return bestAngle;
   }
 
-  /// Längster zusammenhängender Bereich, in dem das Profil über einem
-  /// adaptiven Schwellwert liegt. Kleine Lücken (Textzeilen auf dem Beleg)
-  /// werden toleriert. Rückgabe: [start, endExklusiv] oder null.
+  /// Longest contiguous region where the profile stays above an adaptive
+  /// threshold. Small gaps (text lines on the receipt) are tolerated.
+  /// Returns: [start, endExclusive] or null.
   static List<int>? _longestRun(List<double> profile) {
     if (profile.isEmpty) return null;
     final maxProfile = profile.reduce((a, b) => a > b ? a : b);
@@ -291,7 +291,7 @@ class ReceiptCleanup {
     return [bestStart!, bestEnd!];
   }
 
-  /// Otsu-Schwellwert (0..1) aus dem Graustufen-Histogramm.
+  /// Otsu threshold (0..1) from the grayscale histogram.
   static double _otsu(img.Image gray) {
     final hist = List<int>.filled(256, 0);
     for (final p in gray) {
@@ -325,7 +325,7 @@ class ReceiptCleanup {
     return bestT / 255.0;
   }
 
-  /// Hintergrund-Normalisierung + Kontrast-Streckung (Perzentile 2/98).
+  /// Background normalization + contrast stretching (2/98 percentiles).
   static img.Image _normalizeAndStretch(img.Image gray) {
     final radius = math.max(8, gray.width ~/ 30);
     final bg = img.gaussianBlur(gray.clone(), radius: radius);
@@ -369,7 +369,7 @@ class ReceiptCleanup {
   }
 }
 
-/// Viereck in Maske-Koordinaten.
+/// Quadrilateral in mask coordinates.
 class _Quad {
   final int tlX, tlY, trX, trY, blX, blY, brX, brY;
 
@@ -377,7 +377,7 @@ class _Quad {
       this.brX, this.brY);
 
   double area() {
-    // Shoelace über die vier Ecken (in Reihenfolge tl, tr, br, bl).
+    // Shoelace over the four corners (in order tl, tr, br, bl).
     final xs = [tlX, trX, brX, blX];
     final ys = [tlY, trY, brY, blY];
     var sum = 0.0;

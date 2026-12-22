@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 
 import 'settings_provider.dart';
 
-/// Prüft beim App-Start, ob alle erwarteten Asset-Dateien vorhanden sind.
-/// Dart-Dateien (Screens usw.) werden beim Build geprüft und können zur
-/// Laufzeit nicht fehlen – darum werden hier die Assets geprüft.
-/// Weitere Pflichtdateien (z. B. vom Splash-Screen) einfach unten eintragen.
+/// Checks at app startup that all expected asset files are present.
+/// Dart files (screens etc.) are checked during the build and cannot be
+/// missing at runtime – therefore the assets are checked here.
+/// Additional required files (e.g. from the splash screen) can simply be
+/// added below.
 class StartupCheck {
   static const List<String> requiredAssets = [
     'assets/logo.png',
@@ -30,8 +31,8 @@ class StartupCheck {
   }
 }
 
-/// Fehlerscreen: Dark Mode = weisser Hintergrund + schwarze Schrift,
-/// heller Modus = schwarzer Hintergrund + weisse Schrift.
+/// Error screen: dark mode = white background + black text,
+/// light mode = black background + white text.
 class StartupErrorScreen extends StatefulWidget {
   final List<String> missingFiles;
   final Widget Function() nextScreenBuilder;

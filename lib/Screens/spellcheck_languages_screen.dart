@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../Services/OCR/ocr_spellchecker.dart';
 import '../Services/settings_provider.dart';
 
-/// Anzeigename einer Sprache (immer in der Sprache selbst).
+/// Display name of a language (always in the language itself).
 String languageName(String code) {
   switch (code) {
     case 'de':
@@ -19,8 +19,8 @@ String languageName(String code) {
   }
 }
 
-/// Auswahl der Wörterbuch-Sprachen für die OCR-Rechtschreibprüfung.
-/// Gleiches Design/Muster wie die Währungsauswahl.
+/// Selection of dictionary languages for the OCR spell check.
+/// Same design/pattern as the currency selection.
 class SpellcheckLanguagesScreen extends StatefulWidget {
   const SpellcheckLanguagesScreen({super.key});
 

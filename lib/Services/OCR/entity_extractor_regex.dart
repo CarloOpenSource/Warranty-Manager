@@ -1,10 +1,10 @@
-/// Regelbasierte Entitätserkennung für OCR-Texte – vollständig offline,
-/// ohne ML-Modelle oder Telemetrie.
+/// Rule-based entity recognition for OCR texts – fully offline,
+/// without ML models or telemetry.
 ///
-/// Erkennt Händler, Datum, Summe/Preis, Produktkandidaten, Hersteller,
-/// Garantiedauer und Seriennummern. Typische OCR-Verwechslungen
-/// (O statt 0, l statt 1 …) und Trennzeichen-Varianten (1.234,56 / 1,234.56 /
-/// 1'234.56) werden toleriert.
+/// Detects merchant, date, total/price, product candidates, manufacturer,
+/// warranty period and serial numbers. Typical OCR confusions
+/// (O instead of 0, l instead of 1 …) and separator variants (1.234,56 / 1,234.56 /
+/// 1'234.56) are tolerated.
 library;
 
 import 'dart:math' as math;
@@ -23,7 +23,7 @@ class ProductCandidate {
   });
 }
 
-/// Gesamtergebnis einer Beleg-/Verpackungsanalyse.
+/// Overall result of a receipt/packaging analysis.
 class ReceiptExtraction {
   final String merchant;
   final String date;
@@ -68,7 +68,7 @@ class EntityExtractorRegex {
   static final RegExp _priceLoose =
       RegExp(r'[0-9OolISBZG]{1,6}[.,][0-9OolISBZG]{2}');
 
-  /// Korrigiert OCR-Verwechslungen in einem Preis und normalisiert ihn.
+  /// Corrects OCR confusions in a price and normalizes it.
   static String? _loosePriceToValue(String raw) {
     final fixed = raw
         .replaceAll(RegExp('[Oo]'), '0')
@@ -81,8 +81,8 @@ class EntityExtractorRegex {
     return normalizeAmount(fixed);
   }
 
-  /// Zeichen, die OCR typischerweise verwechselt (Ziffer → Buchstabe).
-  /// Erweiterte Matrix mit zusätzlichen häufigen OCR-Fehlern.
+  /// Characters typically confused by OCR (digit → letter).
+  /// Extended matrix with additional frequent OCR errors.
   static const Map<String, String> _ocrConfusions = {
     '0': 'o',
     '1': 'l',
@@ -106,7 +106,7 @@ class EntityExtractorRegex {
     '-': '-',
   };
 
-  /// Monatsnamen/-kürzel (de/en/fr/es) über die ersten 3 Buchstaben.
+  /// Month names/abbreviations (de/en/fr/es) matched by the first 3 letters.
   static const Map<String, int> _monthPrefixes = {
     'jan': 1, 'fev': 2, 'feb': 2, 'mar': 3, 'apr': 4, 'abr': 4, 'avr': 4,
     'mai': 5, 'may': 5, 'jun': 6, 'jul': 7, 'jui': 7, 'aug': 8, 'ago': 8,
@@ -135,8 +135,8 @@ class EntityExtractorRegex {
   ];
 
 
-  /// Kleinschreibung, Akzente/Umlaute gefaltet, Whitespace vereinheitlicht.
-  /// Nur für Vergleiche gedacht, nie für die Anzeige.
+  /// Lowercase, accents/umlauts folded, whitespace unified.
+  /// Only intended for comparisons, never for display.
   static String fold(String s) {
     final lower = s.toLowerCase();
     final sb = StringBuffer();
@@ -193,7 +193,7 @@ class EntityExtractorRegex {
     return sb.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  /// Normalisiert OCR-Verwechslungen nur für den Vergleich (nie für Anzeige).
+  /// Normalizes OCR confusions only for comparison (never for display).
   static String _normalizeOcr(String s) {
     final folded = fold(s);
     final sb = StringBuffer();
@@ -203,8 +203,8 @@ class EntityExtractorRegex {
     return sb.toString();
   }
 
-  /// Normalisiert einen Betrag: 1.234,56 / 1,234.56 / 1'234.56 / 1 234,56
-  /// → 1234.56 (Punkt als Dezimaltrenner).
+  /// Normalizes an amount: 1.234,56 / 1,234.56 / 1'234.56 / 1 234,56
+  /// → 1234.56 (dot as decimal separator).
   static String normalizeAmount(String raw) {
     var s = raw
         .replaceAll(RegExp(r"[\s'\u00A0\u2019]"), '')
@@ -239,7 +239,7 @@ class EntityExtractorRegex {
     var manufacturer = extractManufacturer(text) ?? '';
     if (manufacturer.isEmpty && products.isNotEmpty) {
       final first = products.first.name.split(RegExp(r'\s+')).first;
-      // Händlernamen nie als Hersteller übernehmen (z. B. "ALDI MOBILE …").
+      // Never take a merchant name as the manufacturer (e.g. "ALDI MOBILE …").
       final isStore = stores.any((s) {
         final name = fold(s['name'] as String? ?? '');
         if (name.isNotEmpty && name == fold(first)) return true;
@@ -287,14 +287,14 @@ class EntityExtractorRegex {
         .where((l) => l.isNotEmpty)
         .toList();
     if (lines.isEmpty) return null;
-    // Händlername steht auf Belegen im Kopf: die ersten 25 Zeilen prüfen.
-    // Bewusst unabhängig von der Summenzone – ein frühes "Zwischensumme"
-    // (z. B. Saldo oben) darf den Kopfbereich nicht abschneiden.
+    // The merchant name is at the top of receipts: check the first 25 lines.
+    // Deliberately independent of the totals zone – an early "subtotal"
+    // (e.g. balance at the top) must not cut off the header area.
     final headLines = lines.take(25).toList();
     final head = headLines.join(' ').toLowerCase();
 
-    // 1) Whitelist in den Kopfzeilen (längste Variante zuerst, bei
-    //    Gleichstand die früheste im Text).
+    // 1) Whitelist in the header lines (longest variant first, in case of
+    //    a tie the earliest one in the text).
     final exact = <MapEntry<String, String>>[];
     final merged = <MapEntry<String, String>>[];
     final fuzzy = <MapEntry<String, String>>[];
@@ -313,7 +313,7 @@ class EntityExtractorRegex {
           exact.add(MapEntry(name, variant));
         } else if (compactVariant.length >= 4 &&
             compactHead.contains(compactVariant)) {
-          // OCR hat ein Leerzeichen verschluckt ("ALDI SUISSE" -> "ALDISUISSE").
+          // OCR swallowed a space ("ALDI SUISSE" -> "ALDISUISSE").
           merged.add(MapEntry(name, variant));
         } else if (compactVariant.length >= 5 &&
             _fuzzyContainsCompact(compactHead, compactVariant,
@@ -325,8 +325,8 @@ class EntityExtractorRegex {
     final matches =
         exact.isNotEmpty ? exact : (merged.isNotEmpty ? merged : fuzzy);
     if (matches.isNotEmpty) {
-      // Frühester Treffer im Kopf gewinnt (Händler steht oben), erst bei
-      // Gleichstand die längere Variante.
+      // Earliest hit in the header wins (merchant is at the top), only on
+      // a tie the longer variant.
       matches.sort((a, b) {
         final posA = foldedHead.indexOf(a.value);
         final posB = foldedHead.indexOf(b.value);
@@ -336,7 +336,7 @@ class EntityExtractorRegex {
       return matches.first.key;
     }
 
-    // 2) Domain/URL-Zeilen (z. B. amazon.de, mediamarkt.ch).
+    // 2) Domain/URL lines (e.g. amazon.de, mediamarkt.ch).
     final domainPattern = RegExp(
         r'(?:www\.)?([a-z0-9\-]{3,})\.(?:de|ch|at|com|net|fr|es|co\.uk|it|nl|be)',
         caseSensitive: false);
@@ -351,10 +351,10 @@ class EntityExtractorRegex {
       }
     }
 
-    // 3) Rechtsform in den Kopfzeilen (Adresszeilen wie "9127 SL Peterzell"
-    //    zählen nicht – sie beginnen mit einer Postleitzahl).
-    //    Im Dokument-Modus wird der ganze Text geprüft (Firmenblock steht
-    //    bei Rechnungen oft unten).
+    // 3) Legal form in the header lines (address lines like "9127 SL Peterzell"
+    //    don't count – they start with a postal code).
+    //    In document mode the whole text is checked (the company block is
+    //    often at the bottom of invoices).
     final legalLines = documentMode ? lines : headLines;
     for (final line in legalLines) {
       if (RegExp(r'^\d').hasMatch(line.trim())) continue;
@@ -364,7 +364,7 @@ class EntityExtractorRegex {
       }
     }
 
-    // 4) Erste sinnvolle Kopfzeile – nur im Kopfbereich (vor den Artikeln).
+    // 4) First sensible header line – only in the header area (before the items).
     final zones = _computeZones(lines);
     final headerLines = zones.itemStart > 0
         ? headLines.take(zones.itemStart).toList()
@@ -374,22 +374,22 @@ class EntityExtractorRegex {
       if (l.length < 3) continue;
       if (RegExp(r'^\d').hasMatch(l)) continue;
       if (RegExp(r'\d{4,}').hasMatch(l) && !_hasLegalForm(l)) continue;
-      if (RegExp(r'\d+[.,]\d{2}').hasMatch(l)) continue; // Preise/Summen
+      if (RegExp(r'\d+[.,]\d{2}').hasMatch(l)) continue; // prices/totals
       if (_isSummaryLine(line)) continue;
       if (_headerJunk.any((j) => l.contains(j))) continue;
       if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(l)) continue;
       if (_dateDmy.hasMatch(l) || _dateIso.hasMatch(l)) continue;
       if (!RegExp(r'[a-z]{3,}').hasMatch(l)) continue;
-      // Slogans/Sätze ("For mich und dich.") sind kein Händler.
+      // Slogans/sentences ("For mich und dich.") are not a merchant.
       final words = line.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
       final lowerWords =
           words.where((w) => w == w.toLowerCase()).length;
       if (l.trim().endsWith('.') && !_hasLegalForm(l)) continue;
       if (words.length >= 3 && lowerWords >= words.length - 1) continue;
-      // Firmennamen beginnen groß.
+      // Company names start with an uppercase letter.
       if (!RegExp(r'^[A-ZÄÖÜÀ-Ý]').hasMatch(line.trim())) continue;
-      // Nur firmenartige Zeilen: Rechtsform oder Domain – sonst lieber leer
-      // lassen als einen Adress-/Grafik-Rest als Händler.
+      // Only company-like lines: legal form or domain – otherwise better
+      // to leave empty than to use an address/graphic leftover as merchant.
       final hasLegal = _hasLegalForm(l);
       final hasDomain =
           RegExp(r'\.(de|ch|at|com|fr|es|it|nl|be|net|co\.uk)\b').hasMatch(l);
@@ -407,7 +407,7 @@ class EntityExtractorRegex {
     'postfach', 'service', 'hotline', 'artikel', 'artículo', 'artikelnummer',
   };
 
-  /// Häufige Wörter, die nie als Hersteller übernommen werden.
+  /// Common words that are never taken as a manufacturer.
   static const Set<String> _manufacturerStopWords = {
     'sie', 'du', 'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'ihr',
     'ihre', 'for', 'fur', 'für', 'you', 'your', 'the', 'and', 'und', 'pour',
@@ -417,8 +417,8 @@ class EntityExtractorRegex {
   };
 
   static bool _hasLegalForm(String lower) {
-    // Rechtsformen nur als eigenständige Wörter, nicht als Teilstring
-    // (sonst würde z. B. "Samsung" als "SA" erkannt).
+    // Legal forms only as standalone words, not as a substring
+    // (otherwise e.g. "Samsung" would be recognized as "SA").
     return RegExp(
             r'(^|[\s.,(])(gmbh|ag|kg|ohg|gbr|ltd|llc|inc|plc|corp|sa|sarl|sas|sl|s\.l\.|bv|nv|spa|srl|s\.a\.|ltda|e\.k\.|ek)([\s.,)]|$)')
         .hasMatch(lower);
@@ -433,8 +433,8 @@ class EntityExtractorRegex {
   }
 
 
-  /// Toleranter Schlüsselwort-Treffer: erkennt auch OCR-fehlerhafte
-  /// Schreibweisen wie „PRES" → „preis" oder „TOTAI" → „total".
+  /// Tolerant keyword matching: also recognizes OCR-misspelled
+  /// spellings like "PRES" → "preis" or "TOTAI" → "total".
   static bool _hasKeyword(List<String> keywords, String line) {
     final folded = fold(line);
     final tokens = folded
@@ -445,7 +445,7 @@ class EntityExtractorRegex {
       final keyword = fold(k);
       if (keyword.isEmpty) continue;
       if (_containsWord(folded, keyword)) return true;
-      if (keyword.contains(' ')) continue; // Phrasen nur exakt
+      if (keyword.contains(' ')) continue; // phrases only exactly
       final maxDist = keyword.length >= 6 ? 2 : 1;
       for (final t in tokens) {
         if ((t.length - keyword.length).abs() > maxDist) continue;
@@ -455,7 +455,7 @@ class EntityExtractorRegex {
     return false;
   }
 
-  /// Zählt Wechsel zwischen Groß- und Kleinschreibung (Buchstaben).
+  /// Counts transitions between uppercase and lowercase (letters).
   static int _caseTransitions(String s) {
     var count = 0;
     bool? lastUpper;
@@ -468,7 +468,7 @@ class EntityExtractorRegex {
     return count;
   }
 
-  /// Enthält der Text eine bekannte Marke?
+  /// Does the text contain a known brand?
   bool _hasBrand(String s) {
     final lower = fold(s);
     for (final b in manufacturers) {
@@ -507,12 +507,12 @@ class EntityExtractorRegex {
       return _formatDate(iso.group(3)!, iso.group(2)!, iso.group(1)!);
     }
 
-    // Monatsnamen: "5 de diciembre de 2026", "5 déc. 2026", "Dec 5, 2026"
+    // Month names: "5 de diciembre de 2026", "5 déc. 2026", "Dec 5, 2026"
     final named = _findNamedDate(line);
     if (named != null) return named;
 
-    // TT.MM.JJJJ – auch innerhalb von Codes suchen ("...9253/23.09.2026/..."):
-    // ungültige Treffer überspringen und ab der nächsten Position weitersuchen.
+    // DD.MM.YYYY – also search within codes ("...9253/23.09.2026/..."):
+    // skip invalid hits and continue from the next position.
     var offset = 0;
     while (offset < line.length) {
       final m = _dateDmy.firstMatch(line.substring(offset));
@@ -525,7 +525,7 @@ class EntityExtractorRegex {
       offset += m.start + 1;
     }
 
-    // Kompakt: 05122026 (nur bei 8 Ziffern mit plausiblen Werten)
+    // Compact: 05122026 (only for 8 digits with plausible values)
     final compact = _dateCompact.firstMatch(line);
     if (compact != null) {
       final d = int.tryParse(compact.group(1)!) ?? 0;
@@ -536,7 +536,7 @@ class EntityExtractorRegex {
       }
     }
 
-    // OCR-korrigierter Versuch (O→0, l→1 …)
+    // OCR-corrected attempt (O→0, l→1 …)
     final loose = _dateLoose.firstMatch(line);
     if (loose != null) {
       final fixed = loose
@@ -561,7 +561,7 @@ class EntityExtractorRegex {
 
   static String? _findNamedDate(String line) {
     final folded = fold(line);
-    // Tag Monat Jahr
+    // Day month year
     final dmy = RegExp(
             r'(\d{1,2})[.\s]*(?:de|del|of|er|\.)?\s*([a-z]{3,12})\.?,?\s*(?:de\s+|del\s+|of\s+)?(\d{2,4})')
         .allMatches(folded);
@@ -571,7 +571,7 @@ class EntityExtractorRegex {
         return _formatDate(m.group(1)!, '$month', m.group(3)!);
       }
     }
-    // Monat Tag Jahr (US)
+    // Month day year (US)
     final mdy = RegExp(r'([a-z]{3,12})\.?\s+(\d{1,2}),?\s+(\d{4})')
         .allMatches(folded);
     for (final m in mdy) {
@@ -607,13 +607,13 @@ class EntityExtractorRegex {
   String? extractAmount(String text) {
     final lines = text.split(RegExp(r'\r?\n'));
 
-    // 1) Summenzeilen über Schlüsselwörter (OCR-tolerant, z. B. PRES/TOTAI).
+    // 1) Total lines via keywords (OCR-tolerant, e.g. PRES/TOTAI).
     final totalValues = <String>[];
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       if (!_hasKeyword(_totalKeywords, line)) continue;
       var amounts = _amountsInLine(line);
-      // Betrag steht in der Folgezeile ("TOTAL CHF" / "90.95").
+      // The amount is on the following line ("TOTAL CHF" / "90.95").
       if (amounts.isEmpty && i + 1 < lines.length) {
         amounts = _amountsInLine(lines[i + 1]);
       }
@@ -623,7 +623,7 @@ class EntityExtractorRegex {
       return _largest(totalValues);
     }
 
-    // 2) Beträge mit Währungssymbol.
+    // 2) Amounts with a currency symbol.
     final withCurrency = <String>[];
     for (final line in lines) {
       final lower = line.toLowerCase();
@@ -637,7 +637,7 @@ class EntityExtractorRegex {
     }
     if (withCurrency.isNotEmpty) return _largest(withCurrency);
 
-    // 3) Größter Dezimalwert.
+    // 3) Largest decimal value.
     final all = <String>[];
     for (final line in lines) {
       all.addAll(_amountsInLine(line));
@@ -648,9 +648,9 @@ class EntityExtractorRegex {
   static final RegExp _amountLoose =
       RegExp(r'[0-9OolISBZG]{1,6}[.,][0-9OolISBZG]{2}');
 
-  /// Alle Beträge einer Zeile – auch mit OCR-Verwechslungen
-  /// (z. B. "23,4S" → 23.45). Datumsbestandteile (z. B. "05.12") werden
-  /// vorher entfernt, damit ein Kaufdatum nie als Preis zählt.
+  /// All amounts on a line – including OCR confusions
+  /// (e.g. "23,4S" → 23.45). Date parts (e.g. "05.12") are
+  /// removed beforehand so a purchase date never counts as a price.
   static List<String> _amountsInLine(String line) {
     final cleaned = line
         .replaceAll(_dateIso, ' ')
@@ -702,7 +702,7 @@ class EntityExtractorRegex {
       final String canonical =
           m.length <= 2 ? man.toUpperCase() : man[0].toUpperCase() + man.substring(1);
 
-      // Wortgrenzen-Suche im Originaltext (erhält die Original-Schreibweise).
+      // Word-boundary search in the original text (preserves the original spelling).
       final RegExp re;
       if (m.length <= 2) {
         re = RegExp(
@@ -716,7 +716,7 @@ class EntityExtractorRegex {
       if (match != null) {
         return match.group(2);
       }
-      // Toleranter Vergleich mit OCR-Verwechslungen (nur längere Marken).
+      // Tolerant comparison with OCR confusions (only for longer brands).
       if (m.length >= 4 && _containsWord(normalizedText, _normalizeOcr(m))) {
         return canonical;
       }
@@ -754,14 +754,14 @@ class EntityExtractorRegex {
               caseSensitive: false), '')
           .replaceAll(RegExp(r'\b(EAN|SKU|Art\.?-?Nr\.?|GTIN)\s*[:#]?\s*\d+\b',
               caseSensitive: false), '')
-          // EAN/GTIN/Artikelnummern (8–13 Ziffern) nie als Produktname.
+          // EAN/GTIN/item numbers (8–13 digits) never as a product name.
           .replaceAll(RegExp(r'\b\d{8,13}\b'), '')
           .replaceAll(RegExp(r'^\d{5,}\s+'), '')
           .replaceAll(RegExp(r'^[\d.\-•*#|/\s]+'), '')
           .trim();
       if (name.length < 3) return;
 
-      // Strikte sprachliche Plausibilität (echte Wörter, Vokal, Verhältnis).
+      // Strict linguistic plausibility (real words, vowel, ratio).
       if (!_isValidProductName(name)) return;
 
       final lower = fold(name);
@@ -769,8 +769,8 @@ class EntityExtractorRegex {
       if (RegExp(r'(strasse|str\.|weg|gasse|platz|allee)\s*\d').hasMatch(lower)) {
         return;
       }
-      // Ausschlusswörter als ganze Wörter prüfen ("bar" darf "Soundbar"
-      // nicht ausschließen, "phone" nicht "iPhone").
+      // Check exclusion words as whole words ("bar" must not exclude
+      // "Soundbar", "phone" must not exclude "iPhone").
       for (final w in _productExcludes) {
         final fw = fold(w);
         final hit = RegExp(r'^[a-z0-9]+$').hasMatch(fw)
@@ -780,16 +780,16 @@ class EntityExtractorRegex {
       }
 
       final price = normalizeAmount(rawPrice);
-      // Abgeschnittene Fragmente ("Monate Garantio (") sind keine Namen.
+      // Truncated fragments ("Monate Garantio (") are not names.
       if (RegExp(r'[\(\-\u2013]$').hasMatch(name.trim())) return;
-      // Zeichensalat aus Grafiken: unnatürlich viele Groß-/Klein-Wechsel
-      // ("c81GaY0owb"), echte Produktnamen haben gleichmäßige Schreibung.
+      // Character salad from graphics: unnaturally many case changes
+      // ("c81GaY0owb"), real product names have consistent casing.
       final letterCount =
           RegExp(r'[A-Za-zÀ-ÿ]').allMatches(name).length;
       if (letterCount > 0 && _caseTransitions(name) / letterCount > 0.4) {
         return;
       }
-      // Domains/URLs sind keine Produktnamen (z. B. "digitec.ch").
+      // Domains/URLs are not product names (e.g. "digitec.ch").
       if (RegExp(r'\.(ch|de|at|com|net|org|fr|es|it|nl|be)\b',
               caseSensitive: false)
           .hasMatch(name)) {
@@ -810,7 +810,7 @@ class EntityExtractorRegex {
         }
       }
 
-      // Ranking: Marke, Modell-Token, Preis, Länge.
+      // Ranking: brand, model token, price, length.
       var score = 0.0;
       if (man.isNotEmpty) score += 0.8;
       if (RegExp(r'[A-Za-z]{2,}[\-]?\d{2,}[A-Za-z0-9]*').hasMatch(name)) {
@@ -840,8 +840,8 @@ class EntityExtractorRegex {
       }
       final matches = _priceRegex.allMatches(line).toList();
 
-      // OCR hat den Preis verfälscht (z. B. "l,29")? Tolerant nachbessern,
-      // damit die Produktzeile nicht verloren geht.
+      // OCR distorted the price (e.g. "l,29")? Repair it tolerantly
+      // so the product line is not lost.
       if (matches.isEmpty) {
         final loose = _priceLoose.allMatches(line).toList();
         if (loose.isNotEmpty) {
@@ -854,7 +854,7 @@ class EntityExtractorRegex {
           }
         }
       }
-      // Reine Preiszeile (z. B. "899,00"): Name aus der Vorzeile.
+      // Pure price line (e.g. "899,00"): name from the previous line.
       if (matches.length == 1 && _isPurePriceLine(line)) {
         if (pendingName != null) {
           add(pendingName, matches.first.group(1)!);
@@ -870,7 +870,7 @@ class EntityExtractorRegex {
 
       if (matches.isEmpty) {
         if (_looksLikeProductText(line)) {
-          // Eine Zeile mit bekannter Marke nicht durch Müll ersetzen.
+          // Don't replace a line with a known brand with junk.
           final oldHasBrand = _hasBrand(pendingName ?? '');
           final newHasBrand = _hasBrand(line);
           if (!(oldHasBrand && !newHasBrand)) pendingName = line;
@@ -878,7 +878,7 @@ class EntityExtractorRegex {
         continue;
       }
 
-      // Preis am Zeilenende ist der Zeilensumme am nächsten.
+      // A price at the end of the line is closest to the line total.
       final price = matches.last.group(1)!;
       final before = line.substring(0, matches.first.start).trim();
       if (before.isEmpty) {
@@ -887,11 +887,11 @@ class EntityExtractorRegex {
           pendingName = null;
         }
       } else if (_hasKeyword(_priceLabelKeywords, before)) {
-        // Preis-Label (z. B. "PRES 9,50") ist kein Produkt.
+        // Price label (e.g. "PRES 9,50") is not a product.
         pendingName = null;
       } else {
-        // Kurzer/Müll-Text vor dem Preis (z. B. "1m 3.50"): Produktname aus
-        // der Vorzeile übernehmen ("Cantadou Knoblauch" + "3.50").
+        // Short/junk text before the price (e.g. "1m 3.50"): take the product
+        // name from the previous line ("Cantadou Knoblauch" + "3.50").
         final beforeLetters =
             RegExp(r'[A-Za-zÀ-ÿ]').allMatches(before).length;
         if (beforeLetters < 3 && pendingName != null) {
@@ -907,26 +907,26 @@ class EntityExtractorRegex {
     return candidates;
   }
 
-  /// Berechnet Artikel-Zone (Start) und Fuß-Zone (Ende) eines Belegs.
+  /// Computes the item zone (start) and footer zone (end) of a receipt.
   static ({int itemStart, int zoneEnd}) _computeZones(List<String> lines) {
     final dateIdx = lines.indexWhere(_isDateLine);
-    // Erste echte Artikelzeile (Text + Preis, keine Summen-/Datumszeile).
+    // First real item line (text + price, not a total/date line).
     var firstPriced = -1;
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       if (_isSummaryLine(line)) continue;
-      // Datumszeilen sehen wie Preise aus ("23.09.2026") – überspringen.
+      // Date lines look like prices ("23.09.2026") – skip them.
       if (_isDateLine(line)) continue;
-      // Reine Preiszeilen zählen als Artikelzeile (Name in der Zeile davor),
-      // andere Nicht-Produkt-Zeilen (IDs, Metadaten) nicht.
+      // Pure price lines count as an item line (name on the line before),
+      // other non-product lines (IDs, metadata) do not.
       if (_isNonProductLine(line) && !_isPurePriceLine(line)) continue;
       if (_priceRegex.hasMatch(line)) {
         firstPriced = i;
         break;
       }
     }
-    // Summen-Marker erst nach Kopf/Datum/erstem Artikel suchen – sonst
-    // würden UID-Zeilen im Kopf den Artikelbereich abschneiden.
+    // Search for the totals marker only after header/date/first item – otherwise
+    // UID lines in the header would cut off the item area.
     final searchStarts = <int>[
       if (dateIdx >= 0) dateIdx,
       if (firstPriced >= 0) firstPriced,
@@ -938,19 +938,19 @@ class EntityExtractorRegex {
 
     var itemStart = 0;
     if (firstPriced >= 0 && (dateIdx < 0 || firstPriced < dateIdx)) {
-      // Produktzeile vor der Datumszeile: zwei Zeilen davor beginnen
-      // (mehrzeilige Produktnamen).
+      // Product line before the date line: start two lines earlier
+      // (for multi-line product names).
       itemStart = math.max(0, firstPriced - 2);
     } else if (dateIdx >= 0 && dateIdx < zoneEnd) {
-      // Artikel beginnen nach der Datumszeile im Kopf.
+      // Items start after the date line in the header.
       itemStart = dateIdx + 1;
     }
     return (itemStart: itemStart, zoneEnd: zoneEnd);
   }
 
-  /// Öffentlich: Index der ersten Fuß-Zeile im Roh-Text (oder -1).
-  /// Wird genutzt, um z. B. die Rechtschreibprüfung nur auf Kopf-/Artikel-
-  /// zeilen anzuwenden.
+  /// Public: index of the first footer line in the raw text (or -1).
+  /// Used e.g. to apply the spellcheck only to header/item
+  /// lines.
   static int findSummaryLineIndex(String text) {
     final raw = text.split('\n');
     final indexes = <int>[];
@@ -967,13 +967,13 @@ class EntityExtractorRegex {
     return indexes[zones.zoneEnd];
   }
 
-  /// Erste Zeile der Fuß-Zone (Summe/Zahlung/Steuer oder Barcode),
-  /// gesucht ab [from]. Nur starke Marker beenden die Artikel-Zone –
-  /// Metadaten wie UID/Tel/Filiale (die auch im Kopf stehen können) nicht.
+  /// First line of the footer zone (total/payment/tax or barcode),
+  /// searched from [from]. Only strong markers end the item zone –
+  /// metadata like UID/tel/store (which can also appear in the header) does not.
   static int _findSummaryStart(List<String> lines, {required int from}) {
     for (var i = from; i < lines.length; i++) {
       final line = lines[i];
-      // Datumszeilen sind kein Summen-Marker (01.12.2026 sieht wie ein Preis aus).
+      // Date lines are not a totals marker (01.12.2026 looks like a price).
       if (_isDateLine(line)) continue;
       if (i > from + 2 && _isBarcodeLine(line)) return i;
       final lower = fold(line);
@@ -984,7 +984,7 @@ class EntityExtractorRegex {
     return -1;
   }
 
-  /// Starke Marker, ab denen die Artikel-Zone endet.
+  /// Strong markers from which the item zone ends.
   static const List<String> _zoneEndWords = [
     'summe', 'total', 'zwischensumme', 'subtotal', 'sous-total', 'montant',
     'importe', 'gesamt', 'gesamtsumme', 'endsumme', 'endbetrag', 'endtotal',
@@ -1001,7 +1001,7 @@ class EntityExtractorRegex {
     'custo total', 'total acumulado', '總額', '小計', '小計 subtotal',
   ];
 
-  /// Datumszeile (strikt oder mit Datums-Schlüsselwort + toleranter Form).
+  /// Date line (strict or with a date keyword + tolerant format).
   static bool _isDateLine(String line) {
     if (_dateDmy.hasMatch(line) || _dateIso.hasMatch(line)) return true;
     final lower = fold(line);
@@ -1010,9 +1010,9 @@ class EntityExtractorRegex {
     return hasKeyword && _dateLoose.hasMatch(line);
   }
 
-  /// Sprachliche Plausibilität eines Produktnamens: echte Wörter mit
-  /// mindestens einem Vokal, sinnvolles Buchstaben-/Ziffern-Verhältnis,
-  /// kein Zeichensalat.
+  /// Linguistic plausibility of a product name: real words with
+  /// at least one vowel, sensible letter/digit ratio,
+  /// no character salad.
   static bool _isValidProductName(String name) {
     final l = fold(name);
     final letters = RegExp(r'[a-z]').allMatches(l).length;
@@ -1021,12 +1021,12 @@ class EntityExtractorRegex {
     if (letters < 3) return false;
     if (letters / (letters + digits) < 0.5) return false;
     if (symbols > letters) return false;
-    // Mindestens ein Vokal (gegen Konsonanten-Rauschen wie "XQZTR BNFG").
+    // At least one vowel (against consonant noise like "XQZTR BNFG").
     if (!RegExp(r'[aeiouyàéèêëîïôûùüä]').hasMatch(l)) return false;
     return true;
   }
 
-  /// Barcode-Balken, Trennlinien oder reine Nummernfolgen (EAN/GTIN/IDs).
+  /// Barcode bars, separator lines or pure number sequences (EAN/GTIN/IDs).
   static bool _isBarcodeLine(String line) {
     final t = line.trim();
     if (RegExp(r'^[-=_*#~.\s]{4,}$').hasMatch(t)) return true;
@@ -1035,7 +1035,7 @@ class EntityExtractorRegex {
     return false;
   }
 
-  /// Zeile, die überwiegend ein Code ist (EAN, SKU, Seriennummer).
+  /// Line that is mostly a code (EAN, SKU, serial number).
   static bool _isCodeLine(String line) {
     if (RegExp(r'\b(EAN|SKU|GTIN|Art\.?-?Nr\.?|Seriennummer|Serial)\b',
             caseSensitive: false)
@@ -1047,32 +1047,32 @@ class EntityExtractorRegex {
   }
 
   static const List<String> _productExcludes = [
-    // Summen / Rundung / Anpassungen
+    // Totals / rounding / adjustments
     'summe', 'total', 'subtotal', 'zwischensumme', 'gesamt', 'endbetrag',
     'endsumme', 'gesamtsumme', 'endtotal',
     'montant', 'importe', 'rundung', 'rappenrundung', 'rounding', 'arrondi',
     'redondeo', 'differenz', 'saldo', 'balance',
-    // Steuern / Pfand
+    // Taxes / deposit
     'mwst', 'mehrwertsteuer', 'ust', 'tax', 'steuer', 'vat', 'tva', 'iva',
     'pfand', 'depot', 'leergut',
-    // Zahlungsarten / Rückgeld
+    // Payment methods / change
     'bar', 'bargeld', 'cash', 'karte', 'card', 'ec', 'maestro', 'visa',
     'mastercard', 'twint', 'apple pay', 'google pay', 'rückgeld',
     'wechselgeld', 'change', 'monnaie', 'cambio', 'gegeben', 'bezahlt',
     'especes', 'espèces', 'carte', 'zahlung', 'payment',
-    // Rabatte / Loyalty
+    // Discounts / loyalty
     'rabatt', 'discount', 'remise', 'descuento', 'cumulus', 'superpunkte',
     'payback', 'coupon', 'gutschein', 'aktion', 'garantie', 'monate',
     'monat', 'jahre', 'jahr', 'years', 'months',
     'sie sparen', 'you save', 'vous economisez', 'ahorra',
-    // Metadaten / Footer
+    // Metadata / footer
     'kassenbon', 'beleg', 'bon', 'quittung', 'receipt', 'ticket',
     'rechnung', 'invoice', 'factura', 'datum', 'date', 'fecha', 'uhrzeit',
     'heure', 'hora', 'filiale', 'kassier', 'tel', 'telefon', 'phone', 'fax',
     'iban', 'uid', 'che-', 'kasse', 'kassen',
     'trinkgeld', 'tip', 'danke', 'merci', 'gracias', 'thank you',
     'auf wiedersehen', 'a bientot', 'hasta luego',
-    // Zusätzliche Ausschlusswörter
+    // Additional exclusion words
     'barcode', 'ean', 'gtin', 'seriennummer', 'serial', 'modell',
     'modellnummer', 'artikelnummer', 'articlenr', 'ean code',
     'pzn', 'mpn', 'upc', 'sku', 'skunummer',
@@ -1081,13 +1081,13 @@ class EntityExtractorRegex {
     'kontakt', 'contact', 'info', 'hotline', 'service',
 ];
 
-  /// Zeile besteht (nahezu) nur aus einem Preis.
+  /// Line consists (almost) only of a price.
   static bool _isPurePriceLine(String line) {
     return RegExp(r'^[^\w]{0,3}\d{1,6}[.,]\d{2}\s*[€$]?\s*[A-Za-z*%]{0,3}$')
         .hasMatch(line.trim());
   }
 
-  /// Typische Summen-/Zahlungszeilen, die nie ein Produkt sind.
+  /// Typical total/payment lines that are never a product.
   static bool _isSummaryLine(String line) {
     final lower = fold(line);
     const words = [
@@ -1103,7 +1103,7 @@ class EntityExtractorRegex {
       'authorization', 'genehmigung', 'kartenzahlung', 'trinkgeld', 'tip',
       'kunde', 'customer', 'filiale', 'danke', 'merci', 'gracias',
       'thank you', 'auf wiedersehen', 'a bientot', 'hasta luego',
-      // Rundung / Anpassungen
+      // Rounding / adjustments
       'rundung', 'rappenrundung', 'rounding', 'arrondi', 'redondeo',
       'differenz', 'montant', 'importe', 'gesamt', 'endbetrag',
       'mehrwertsteuer', 'vat', 'depot', 'leergut', 'bargeld', 'twint',
@@ -1125,7 +1125,7 @@ class EntityExtractorRegex {
     });
   }
 
-  /// Nicht-Produkt-Zeilen (Zahlung, Steuer, Metadaten).
+  /// Non-product lines (payment, tax, metadata).
   static bool _isNonProductLine(String line) {
     final l = fold(line);
     const junk = [
@@ -1187,11 +1187,11 @@ class EntityExtractorRegex {
     'pay now', 'to pay', 'belopp', 'sum', 'totalbelopp',
   ];
 
-  /// Sieht wie eine Produktbezeichnung aus (kein Müll, kein Datum, kein Preis).
+  /// Looks like a product name (no junk, no date, no price).
   static bool _looksLikeProductText(String line) {
     final l = line.trim();
     if (l.length < 3 || l.length > 60) return false;
-    // Slogans/Sätze enden mit Punkt – keine Produktnamen.
+    // Slogans/sentences end with a period – not product names.
     if (l.endsWith('.') && !RegExp(r'\d').hasMatch(l)) return false;
     if (_priceRegex.hasMatch(l)) return false;
     if (isLabelLine(l)) return false;
@@ -1205,9 +1205,9 @@ class EntityExtractorRegex {
   }
 
 
-  /// Erkennt „2 Jahre Garantie", „24 Monate", „2 years warranty",
-  /// „garantie 2 ans", „garantía 2 años" → Monate. Nur bei eindeutigem
-  /// Garantie-Kontext.
+  /// Recognizes "2 Jahre Garantie", "24 Monate", "2 years warranty",
+  /// "garantie 2 ans", "garantía 2 años" → months. Only with an
+  /// unambiguous warranty context.
   int? extractWarrantyMonths(String text) {
     final lower = fold(text);
     final hasWarrantyWord = RegExp(
@@ -1256,8 +1256,8 @@ class EntityExtractorRegex {
     return pattern.hasMatch(haystack);
   }
 
-  /// Fuzzy-Suche im zusammengezogenen Text (ohne Leerzeichen), robust gegen
-  /// verschluckte Leerzeichen und abgeschnittene Zeilen.
+  /// Fuzzy search in the compacted text (without spaces), robust against
+  /// swallowed spaces and truncated lines.
   static bool _fuzzyContainsCompact(
       String compactHaystack, String compactNeedle, int maxDistance) {
     if (compactNeedle.length < 5) return false;

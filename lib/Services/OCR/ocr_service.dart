@@ -40,7 +40,7 @@ class OcrService {
     await _extendDataLoaded();
   }
 
-  /// Erweiterte Händler- und Hersteller-Listen nach Basis-Daten-Ladung.
+  /// Extended dealer and manufacturer lists after loading the base data.
   static Future<void> _extendDataLoaded() async {
     final additionalStores = [
       {'name': 'Amazon', 'variants': ['amazon', 'amzn', 'amazon.de', 'amazon.co.uk']},
@@ -199,16 +199,16 @@ class OcrService {
   static PaddleOcrEngine? _engine;
   static String? _engineModel;
 
-  /// Gewähltes Erkennungsmodell: 'latin' (Standard) oder 'multilingual'.
+  /// Selected recognition model: 'latin' (default) or 'multilingual'.
   static String ocrModel = 'latin';
 
-  /// Prüft, ob ein Basismodell installiert ist (für UI-Entscheidungen).
+  /// Checks whether a base model is installed (for UI decisions).
   static Future<bool> hasModels() => OcrModelManager.hasBaseModels();
 
   Future<OcrEngine> _ensureEngine() async {
     if (_engine != null && _engineModel == ocrModel) return _engine!;
     if (_engine != null) {
-      // Modellwechsel: alte Engine sauber freigeben.
+      // Model switch: release the old engine cleanly.
       try {
         await _engine!.dispose();
       } catch (_) {}
@@ -217,7 +217,7 @@ class OcrService {
 
     final detPath = await OcrModelManager.requireFile('det.onnx');
 
-    // Gewähltes Modell; fehlt es, auf das andere installierte zurückfallen.
+    // Selected model; if missing, fall back to the other installed one.
     var model = ocrModel;
     String? recPath;
     String? dictPath;
@@ -249,25 +249,25 @@ class OcrService {
     return engine;
   }
 
-  /// Lädt die Modelle vorab, damit Fehler beim Init früh und sichtbar
-  /// auftreten (statt mitten in der Analyse).
+  /// Preloads the models so that initialization errors occur early and
+  /// visibly (instead of in the middle of an analysis).
   Future<void> warmUp() async {
     await _ensureEngine();
   }
 
-  /// Letztes Debug-Verzeichnis (nur Debug-Builds) – für „Diagnose teilen".
+  /// Last debug directory (debug builds only) – for "Share diagnosis".
   static String? lastDebugDir;
 
-  /// Konfidenz pro erkannter Zeile (0..100) der letzten OCR – für die
-  /// konservative Rechtschreibprüfung.
+  /// Confidence per detected line (0..100) of the last OCR – for the
+  /// conservative spellcheck.
   static Map<String, double> lastLineConfidence = const {};
 
-  /// Erkannte Zeilen mit Position der letzten OCR (für die Layout-Auswertung).
+  /// Detected lines with position from the last OCR (for layout evaluation).
   static List<LayoutLine> lastLines = const [];
 
-  /// Dreht das Bild gemäß EXIF-Orientierung (die OCR-Engine wertet EXIF
-  /// nicht aus – ein Handyfoto wäre sonst seitwärts). Nur wenn nötig:
-  /// ohne Drehung bleiben die Original-Bytes erhalten.
+  /// Rotates the image according to the EXIF orientation (the OCR engine
+  /// does not evaluate EXIF – otherwise a phone photo would be sideways).
+  /// Only when needed: without rotation the original bytes are kept.
   static Future<Uint8List> _ensureUpright(Uint8List bytes) async {
     try {
       final exif = img.decodeJpgExif(bytes);
@@ -312,9 +312,9 @@ class OcrService {
         text: result.text,
       );
 
-      // Full-Scan mit Hintergrund/Störtext: Beleg-Bereich zuschneiden und
-      // kontrast-normalisieren, wenn die Qualität nicht gut ist. Nur
-      // übernehmen, wenn es messbar besser wird.
+      // Full scan with background/clutter: crop the receipt area and
+      // normalize contrast when the quality is poor. Only
+      // use the result when it measurably improves.
       if (cleanReceipt && result.score < 0.8 && sw.elapsedMilliseconds < 12000) {
         try {
           final tempDir = await getTemporaryDirectory();
@@ -370,9 +370,9 @@ class OcrService {
       await debug?.log('ERROR paddle: $e');
       rethrow;
     } finally {
-      // Engine nach dem Scan freigeben: gibt den nativen Speicher
-      // (ONNX-Arena, OpenCV-Puffer) zurück und verhindert OOM bei
-      // wiederholten Scans. Wird beim nächsten Scan neu erzeugt.
+      // Release the engine after the scan: returns the native memory
+      // (ONNX arena, OpenCV buffers) and prevents OOM on
+      // repeated scans. It is recreated on the next scan.
       try {
         await _engine?.dispose();
       } catch (_) {}
@@ -382,7 +382,7 @@ class OcrService {
   }
 
   /// Crops a region from [sourcePath] given normalized rect (0..1) and runs OCR.
-  /// Die Koordinaten beziehen sich auf das angezeigte (EXIF-korrigierte) Bild.
+  /// The coordinates refer to the displayed (EXIF-corrected) image.
   Future<String> recognizeRegion(String sourcePath, Rect region,
       {bool cleanReceipt = true}) async {
     try {
@@ -391,7 +391,7 @@ class OcrService {
       if (decoded == null) {
         return await recognizeText(sourcePath);
       }
-      // Gleiche Orientierung wie die Anzeige im Auswahl-Dialog.
+      // Same orientation as displayed in the selection dialog.
       decoded = img.bakeOrientation(decoded);
 
       final x = (region.left * decoded.width).round().clamp(0, decoded.width - 1);
@@ -410,7 +410,7 @@ class OcrService {
     }
   }
 
-  /// Marken-/Händlernamen, die die Rechtschreibprüfung nie verändern darf.
+  /// Brand/dealer names that the spellchecker must never change.
   static Future<Set<String>> protectedBrandWords() async {
     await _ensureDataLoaded();
     final out = <String>{};
@@ -429,7 +429,7 @@ class OcrService {
     return out;
   }
 
-  /// Schreibt Spellcheck-Korrekturen in den Debug-Export (nur Debug-Builds).
+  /// Writes spellcheck corrections to the debug export (debug builds only).
   static Future<void> logSpellcheckCorrections(
       Iterable<SpellcheckSegment> segments) async {
     final session = OcrDebugSession.last;
@@ -454,7 +454,7 @@ class OcrService {
     );
     final extraction = extractor.extract(text, documentMode: documentMode);
 
-    // Produktname: ersten Kandidaten nehmen, der nicht nur die Marke ist.
+    // Product name: take the first candidate that is not just the brand.
     String name = '';
     for (final p in extraction.products) {
       if (extraction.manufacturer.isNotEmpty &&

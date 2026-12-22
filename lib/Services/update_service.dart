@@ -8,7 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'Helpers/abi_helper.dart';
 import 'Helpers/connectivity_helper.dart';
 
-/// Eine APK-Datei aus einem GitHub-Release.
+/// An APK file from a GitHub release.
 class UpdateApkAsset {
   final String name;
   final String url;
@@ -33,7 +33,7 @@ class UpdateInfo {
   final int apkSize;
   final String? apkSha256;
 
-  /// Build-Nummer aus dem Release-Namen/Tag (falls angegeben, z. B. „+24").
+  /// Build number from the release name/tag (if given, e.g. „+24").
   final int? buildNumber;
   final String notes;
 
@@ -50,7 +50,7 @@ class UpdateInfo {
     this.notes = '',
   });
 
-  /// Größe des Downloads in MB, z. B. „64.6 MB".
+  /// Download size in MB, e.g. „64.6 MB".
   String get apkSizeLabel =>
       apkSize <= 0 ? '' : '${(apkSize / 1024 / 1024).toStringAsFixed(1)} MB';
 }
@@ -77,8 +77,8 @@ class ApkDownloadResult {
   bool get isSuccess => path != null;
 }
 
-/// Prüft auf GitHub Releases nach Updates – nur wenn online und nur, wenn
-/// der Nutzer es in den Einstellungen erlaubt hat.
+/// Checks GitHub releases for updates – only when online and only if
+/// the user has allowed it in the settings.
 class UpdateService {
   UpdateService._();
 
@@ -90,7 +90,7 @@ class UpdateService {
 
   static String get releasePageUrl => 'https://github.com/$repo/releases';
 
-  /// Prüft die GitHub-API. [includeBeta] schließt Pre-Releases ein.
+  /// Queries the GitHub API. [includeBeta] includes pre-releases.
   static Future<UpdateInfo?> check({required bool includeBeta}) async {
     if (kIsWeb) return null;
     if (!await isOnline()) return null;
@@ -175,11 +175,11 @@ class UpdateService {
     }
   }
 
-  /// Wählt den neuesten passenden App-Release aus der GitHub-Liste.
+  /// Selects the newest matching app release from the GitHub list.
   ///
-  /// Releases ohne APK-Assets (z. B. die OCR-Modelle) werden ignoriert.
-  /// [includeBeta] false → nur stabile Releases (kein Pre-Release und kein
-  /// Beta/Alpha/RC-Tag); true → auch Vorabversionen (neueste zuerst).
+  /// Releases without APK assets (e.g. the OCR models) are ignored.
+  /// [includeBeta] false → stable releases only (no pre-release and no
+  /// beta/alpha/RC tag); true → also pre-release versions (newest first).
   static Map<String, dynamic>? selectRelease(
     List<Map<String, dynamic>> releases, {
     required bool includeBeta,
@@ -201,10 +201,10 @@ class UpdateService {
     return null;
   }
 
-  /// Wählt aus den Release-Assets die zur Prozess-ABI passende APK.
+  /// Selects the APK from the release assets that matches the process ABI.
   ///
-  /// Reihenfolge: exakt passende ABI → zweite kompatible ABI (z. B. arm64 →
-  /// armeabi-v7a) → Universal-APK nur für arm64. Nie eine inkompatible APK.
+  /// Order: exact ABI match → second compatible ABI (e.g. arm64 →
+  /// armeabi-v7a) → universal APK only for arm64. Never an incompatible APK.
   static UpdateApkAsset? selectApkAsset({
     required ProcessAbi abi,
     required List<UpdateApkAsset> assets,
@@ -220,7 +220,7 @@ class UpdateService {
         final hit = byName[exact.toLowerCase()];
         if (hit != null) return hit;
       }
-      // Ältere Release-Namen: über Namensbestandteile suchen.
+      // Older release names: search by name components.
       for (final keyword in abiKeywords(candidate)) {
         for (final asset in assets) {
           final name = asset.name.toLowerCase();
@@ -234,9 +234,9 @@ class UpdateService {
       final hit = find(candidate);
       if (hit != null) return hit;
     }
-    // Universal-APK nur, wenn kein ABI-Asset vorhanden ist und arm64 läuft.
-    // Ältere Releases haben genau eine APK ohne ABI im Namen – sie wird wie
-    // die Universal-APK behandelt (nur arm64, nie für andere ABIs).
+    // Universal APK only if no ABI-specific asset exists and arm64 is running.
+    // Older releases have exactly one APK without an ABI in the name – it is
+    // treated like the universal APK (arm64 only, never for other ABIs).
     if (abi.isArm64) {
       final universal = byName['app-release.apk'];
       if (universal != null) return universal;
@@ -257,7 +257,7 @@ class UpdateService {
     return false;
   }
 
-  /// Namensbestandteile der ABI-APKs (Flutter-Standard: `app-<abi>-release.apk`).
+  /// Name components of the ABI APKs (Flutter default: `app-<abi>-release.apk`).
   static List<String> abiKeywords(ProcessAbi abi) {
     switch (abi) {
       case ProcessAbi.arm64V8a:
@@ -273,18 +273,18 @@ class UpdateService {
     }
   }
 
-  /// Build-Nummer aus dem versionCode.
+  /// Build number derived from the versionCode.
   ///
-  /// Split-APKs haben ABI-Offsets (armeabi +1000, arm64 +2000, x86_64 +4000).
-  /// Der Offset wird herausgerechnet – 2023 → 23. Setzt Build-Nummern
-  /// kleiner als 1000 voraus (Flutter-Standard).
+  /// Split APKs have ABI offsets (armeabi +1000, arm64 +2000, x86_64 +4000).
+  /// The offset is subtracted – 2023 → 23. Assumes build numbers
+  /// smaller than 1000 (Flutter default).
   static int buildNumberFromVersionCode(int versionCode) {
     if (versionCode <= 0) return 0;
     return versionCode % 1000;
   }
 
-  /// Liest eine Build-Nummer aus Tag/Release-Name, z. B. „V1.5.0+24",
-  /// „V1.5.0 build 24" oder „V1.5.0 (24)". Sonst null.
+  /// Reads a build number from a tag/release name, e.g. „V1.5.0+24",
+  /// „V1.5.0 build 24" or „V1.5.0 (24)". Returns null otherwise.
   static int? parseBuildNumber(String text) {
     final lower = text.toLowerCase();
     final match =
@@ -300,11 +300,11 @@ class UpdateService {
     return RegExp(r'^[0-9a-f]{64}$').hasMatch(hash) ? hash : null;
   }
 
-  /// Vergleicht z. B. „v1.5.0" mit „1.4.0" (Suffixe wie -beta zählen nicht
-  /// als neuer als die stabile Basisversion).
+  /// Compares e.g. „v1.5.0" with „1.4.0" (suffixes like -beta do not count
+  /// as newer than the stable base version).
   ///
-  /// Sind Version und Beta-Index gleich, entscheidet die Build-Nummer
-  /// (falls auf beiden Seiten bekannt).
+  /// If version and beta index are equal, the build number decides
+  /// (if known on both sides).
   static bool isNewer(
     String latestTag,
     String currentVersion, {
@@ -316,9 +316,9 @@ class UpdateService {
     for (var i = 0; i < 3; i++) {
       if (l[i] != c[i]) return l[i] > c[i];
     }
-    // Gleiche Basisversion: Beta-Index vergleichen. So werden auch neue
-    // Beta-Versionen erkannt (V1.4Beta3 > V1.4Beta2), eine Beta aber nie
-    // gegenüber derselben stabilen Version angeboten.
+    // Same base version: compare the beta index. This way new beta
+    // versions are also detected (V1.4Beta3 > V1.4Beta2), while a beta is
+    // never offered against the same stable version.
     final latestBeta = _betaIndex(latestTag);
     final currentBeta = _betaIndex(currentVersion);
     if (latestBeta != currentBeta) return latestBeta > currentBeta;
@@ -328,7 +328,7 @@ class UpdateService {
     return false;
   }
 
-  /// Index einer Vorabversion ("V1.4Beta2" → 2). Stabile Version = 999.
+  /// Index of a pre-release ("V1.4Beta2" → 2). Stable version = 999.
   static int _betaIndex(String version) {
     final lower = version.toLowerCase();
     final m = RegExp(r'(?:beta|alpha|rc|pre)[ .\-_]*(\d+)').firstMatch(lower);
@@ -338,8 +338,8 @@ class UpdateService {
   }
 
   static List<int> _parse(String version) {
-    // Suffixe wie "Beta2", "-rc1", "alpha" abschneiden: V1.4Beta2 ist 1.4.0,
-    // nicht 1.4.2 – die Zahl hinter "Beta" ist keine Patch-Version.
+    // Strip suffixes like "Beta2", "-rc1", "alpha": V1.4Beta2 is 1.4.0,
+    // not 1.4.2 – the number after "Beta" is not a patch version.
     final base = version
         .toLowerCase()
         .split(RegExp(r'beta|alpha|rc|pre|dev|hotfix'))
@@ -355,10 +355,10 @@ class UpdateService {
     return nums;
   }
 
-  /// Lädt die passende APK in einen Temp-Ordner. [onProgress] liefert 0..1.
+  /// Downloads the matching APK into a temp folder. [onProgress] reports 0..1.
   ///
-  /// Nach dem Download werden Dateigröße und (falls im Release vorhanden)
-  /// die SHA-256-Prüfsumme kontrolliert, bevor die Installation startet.
+  /// After the download, the file size and (if available in the release)
+  /// the SHA-256 checksum are verified before the installation starts.
   static Future<ApkDownloadResult> downloadApk(
     UpdateInfo info, {
     void Function(double)? onProgress,
@@ -412,7 +412,7 @@ class UpdateService {
         return const ApkDownloadResult.failure(
             ApkDownloadError.sizeMismatch);
       }
-      // SHA-256 prüfen (GitHub liefert den Asset-Digest).
+      // Verify the SHA-256 checksum (GitHub provides the asset digest).
       final expected = info.apkSha256;
       if (expected != null && expected.isNotEmpty) {
         final digest = await sha256.bind(file.openRead()).first;
@@ -440,11 +440,10 @@ class UpdateService {
     } catch (_) {}
   }
 
-  /// Löscht heruntergeladene Update-APKs früherer Sitzungen.
+  /// Deletes update APKs downloaded in earlier sessions.
   ///
-  /// Es werden ausschliesslich die eigenen `update_*`-Ordner im Temp-
-  /// Verzeichnis entfernt – keine anderen temporären Dateien (Erinnerungen,
-  /// Bilder, OCR-Debug usw.) werden angefasst.
+  /// Only our own `update_*` folders in the temp directory are removed –
+  /// no other temporary files (reminders, images, OCR debug etc.) are touched.
   static Future<void> cleanupDownloadedApks() async {
     if (kIsWeb) return;
     try {

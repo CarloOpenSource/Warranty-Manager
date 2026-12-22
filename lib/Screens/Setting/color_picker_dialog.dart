@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../Services/settings_provider.dart';
 
-/// Ergebnis des Farb-Pickers: gewählte Farbe oder auf Standard zurückgesetzt.
+/// Result of the color picker: chosen color or reset to default.
 class ColorPickerResult {
   final Color? color;
   final bool cleared;
@@ -23,9 +23,9 @@ Color? _parseHex(String input) {
   return Color(0xFF000000 | v);
 }
 
-/// Zeigt einen Dialog zur Auswahl einer Farbe (Hex-Feld + RGB-Schieberegler,
-/// optional mit Deckkraft-Regler und „Keine Farbe"-Option).
-/// Gibt null zurück, wenn der Nutzer abbricht.
+/// Shows a dialog for picking a color (hex field + RGB sliders,
+/// optionally with an opacity slider and a "no color" option).
+/// Returns null if the user cancels.
 Future<ColorPickerResult?> showAppColorPicker(
   BuildContext context, {
   required String lang,

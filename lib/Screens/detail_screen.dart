@@ -33,7 +33,7 @@ class _DetailScreenState extends State<DetailScreen> {
   final GlobalKey _printKey = GlobalKey();
   final GlobalKey _backKey = GlobalKey();
 
-  // Version-Counter für Bilder, um Cache zu umgehen nach Bearbeitung
+  // Image version counter to bypass the cache after editing
   final Map<String, int> _imageVersions = {};
 
   void _incrementImageVersion(String path) {

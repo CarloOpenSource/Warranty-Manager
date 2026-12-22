@@ -1,6 +1,6 @@
 // Web stub for OcrService (OCR not available on web).
-// WICHTIG: Diese Datei muss unter lib/Services/OCR/ocr_service_web.dart liegen,
-// damit der bedingte Import in add_screen.dart greift:
+// IMPORTANT: This file must be located at lib/Services/OCR/ocr_service_web.dart,
+// so that the conditional import in add_screen.dart takes effect:
 //   import '…/OCR/ocr_service.dart'
 //       if (dart.library.html) '…/OCR/ocr_service_web.dart';
 import 'package:flutter/material.dart' show Rect;
@@ -11,16 +11,16 @@ class OcrService {
   OcrService._();
   static final OcrService instance = OcrService._();
 
-  /// Nur Debug-Builds: Pfad des letzten OCR-Diagnose-Exports.
+  /// Debug builds only: path of the last OCR diagnostics export.
   static String? lastDebugDir;
 
-  /// Gewähltes Erkennungsmodell ('latin' | 'multilingual') – Web: Stub.
+  /// Selected recognition model ('latin' | 'multilingual') – web: stub.
   static String ocrModel = 'latin';
 
-  /// Konfidenz pro erkannter Zeile der letzten OCR (Web: leer).
+  /// Confidence per detected line of the last OCR (web: empty).
   static Map<String, double> lastLineConfidence = const {};
 
-  /// Erkannte Zeilen mit Position (Web: leer).
+  /// Detected lines with position (web: empty).
   static List<LayoutLine> lastLines = const [];
 
   Future<String> recognizeText(String imagePath,
@@ -51,10 +51,10 @@ class OcrService {
           String text) async =>
       [];
 
-  /// Marken-/Händlernamen für die Rechtschreibprüfung (Web: leer).
+  /// Brand/dealer names for the spellchecker (web: empty).
   static Future<Set<String>> protectedBrandWords() async => <String>{};
 
-  /// Debug-Export der Spellcheck-Korrekturen (Web: no-op).
+  /// Debug export of the spellcheck corrections (web: no-op).
   static Future<void> logSpellcheckCorrections(
       Iterable<SpellcheckSegment> segments) async {}
 

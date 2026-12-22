@@ -1,4 +1,4 @@
-// Übersetzungen: Spanisch (es)
+// Translations: Spanish (es)
 const Map<String, String> translationsEs = {
   'today': 'Hoy',
   'day_singular': 'día',

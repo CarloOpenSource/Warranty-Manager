@@ -6,7 +6,7 @@ import '../../Services/OCR/ocr_model_manager.dart';
 import '../../Services/settings_provider.dart';
 import 'ocr_model_setup.dart';
 
-/// Verwaltet die heruntergeladenen OCR-Modelle (installieren, löschen).
+/// Manages the downloaded OCR models (install, delete).
 class OcrModelsScreen extends StatefulWidget {
   const OcrModelsScreen({super.key});
 

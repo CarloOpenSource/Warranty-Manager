@@ -40,35 +40,35 @@ void main() async {
 
   await detectProcessAbi();
 
-  // Heruntergeladene Update-APKs früherer Sitzungen aufräumen.
+  // Clean up update APKs downloaded in earlier sessions.
   await UpdateService.cleanupDownloadedApks();
 
   final List<String> missingFiles = await StartupCheck.findMissingFiles();
 
-  // Erlaubt:
-  //   • portraitUp      → Handy aufrecht (Standard)
-  //   • landscapeLeft   → Handy nach links gedreht (90°)
-  //   • landscapeRight  → Handy nach rechts gedreht (90°, andere Seite)
+  // Allowed:
+  //   • portraitUp      → phone upright (default)
+  //   • landscapeLeft   → phone rotated left (90°)
+  //   • landscapeRight  → phone rotated right (90°, other side)
   //
-  // NICHT erlaubt:
-  //   • portraitDown    → Handy auf den Kopf gestellt (180°)
+  // NOT allowed:
+  //   • portraitDown    → phone upside down (180°)
   //
-  // Grund: portraitDown verursacht auf vielen Geräten (Samsung OneUI,
-  // MIUI/HyperOS, Pixel) Probleme mit der System-Navigationsleiste
-  // (Nav-Bar nicht erreichbar, Status-Bar verschwindet, Touch-Geste wird
-  // als Rotations-Geste interpretiert). Beide Landscape-Richtungen sind
-  // unproblematisch, weil die System-Leisten an der jeweiligen
-  // Bildschirmkante bleiben.
+  // Reason: portraitDown causes problems with the system navigation bar
+  // on many devices (Samsung OneUI, MIUI/HyperOS, Pixel) – the nav bar
+  // becomes unreachable, the status bar disappears, and touch gestures
+  // are misinterpreted as rotation gestures. Both landscape directions
+  // are fine because the system bars stay at their respective screen
+  // edge.
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
 
-  // edgeToEdge: App zeichnet hinter Status- und Nav-Bar, das OS blendet
-  // die Leisten mit Transparenz ein. SafeArea sorgt dafür, dass Inhalte
-  // nicht darunter liegen. Verhindert, dass die System-Bars nach einer
-  // Rotation dauerhaft verschwinden (Immersion-Modus hängt fest).
+  // edgeToEdge: the app draws behind the status and nav bars; the OS
+  // overlays them with transparency. SafeArea ensures that content does
+  // not sit underneath them. Prevents the system bars from permanently
+  // disappearing after a rotation (immersion mode getting stuck).
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   runApp(
@@ -87,18 +87,18 @@ void main() async {
 class MyApp extends StatelessWidget {
   final List<String> missingFiles;
 
-  // Die System-Einstellung des Nutzers (Barrierefreiheit → Schriftgröße) wird
-  // in der gesamten App respektiert, aber auf den Bereich
-  // [kMinTextScaleFactor, kMaxTextScaleFactor] begrenzt.
+  // The user's system setting (Accessibility → font size) is respected
+  // throughout the app, but clamped to the range
+  // [kMinTextScaleFactor, kMaxTextScaleFactor].
   //
-  // kMinTextScaleFactor: verhindert, dass Text durch sehr kleine
-  //                      System-Einstellungen unleserlich wird.
-  // kMaxTextScaleFactor: das "obere Maximum". Selbst wenn der Nutzer im
-  //                      System 200 % einstellt, bleibt die Skalierung
-  //                      in der App auf diesen Faktor begrenzt.
+  // kMinTextScaleFactor: prevents text from becoming unreadable due to
+  //                      very small system settings.
+  // kMaxTextScaleFactor: the "upper maximum". Even if the user sets
+  //                      200% in the system, scaling in the app stays
+  //                      limited to this factor.
   //
-  // Zum Ändern des Maximums einfach kMaxTextScaleFactor anpassen
-  // (z. B. 1.5 für mehr Barrierefreiheit).
+  // To change the maximum, simply adjust kMaxTextScaleFactor
+  // (e.g. 1.5 for better accessibility).
   static const double kMinTextScaleFactor = 0.3;
   static const double kMaxTextScaleFactor = 1.5;
 
@@ -109,9 +109,9 @@ class MyApp extends StatelessWidget {
     final settings = Provider.of<SettingsProvider>(context);
 
     return MaterialApp(
-      // Globaler Messenger für Fehlermeldungen auch ohne lokalen Kontext.
+      // Global messenger for error messages, usable without a local context.
       scaffoldMessengerKey: appMessengerKey,
-      // Navigator-Key, damit Notification-Tap den Detail-Screen öffnen kann
+      // Navigator key so a notification tap can open the detail screen
       navigatorKey: NotificationService.navigatorKey,
       onGenerateTitle: (context) => getText(settings.languageCode, 'app_title'),
       debugShowCheckedModeBanner: false,
@@ -143,10 +143,10 @@ class MyApp extends StatelessWidget {
         final double scaleX = data.size.width / designSize.width;
         final double scaleY = data.size.height / designSize.height;
 
-        // Der System-TextScaler wird hart auf den erlaubten Bereich geklemmt.
-        // Da wir den gesamten `child` (inkl. Navigator) in diese MediaQuery
-        // wickeln, gilt das Clamping systemweit: für alle Screens, Dialoge,
-        // BottomSheets und SnackBars gleichermaßen.
+        // The system TextScaler is hard-clamped to the allowed range.
+        // Because we wrap the entire `child` (incl. the Navigator) in this
+        // MediaQuery, the clamp applies app-wide: to all screens, dialogs,
+        // bottom sheets and snack bars alike.
         final TextScaler clampedTextScaler = data.textScaler.clamp(
           minScaleFactor: kMinTextScaleFactor,
           maxScaleFactor: kMaxTextScaleFactor,
@@ -203,13 +203,13 @@ class MyApp extends StatelessWidget {
           primarySwatch: Colors.blue,
           scaffoldBackgroundColor: const Color(0xFFF4F6F9),
           cardColor: Colors.white,
-          // ── Ripple-Effekt: dezenter, theme-freundlicher (kein weißer Flash
-          // im Dark Mode) ────────────────────────────────────────────────────
+          // ── Ripple effect: subtle, theme-friendly (no white flash in
+          // dark mode) ────────────────────────────────────────────────────
           splashColor: Colors.grey.withValues(alpha: 0.18),
           highlightColor: Colors.grey.withValues(alpha: 0.10),
-          // InkSparkle ist der moderne Ripple (Material 3), der sich an die
-          // clipBehavior der umgebenden Card/Container anpasst.
-          // Fallback auf InkRipple für ältere Android-Versionen.
+          // InkSparkle is the modern ripple (Material 3), which adapts to
+          // the clipBehavior of the surrounding Card/Container.
+          // Falls back to InkRipple on older Android versions.
           splashFactory: InkSparkle.splashFactory,
           cardTheme: CardThemeData(
             clipBehavior: Clip.antiAlias,
@@ -357,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  /// Prüft beim Start (nur wenn aktiviert und online) auf Updates.
+  /// Checks for updates on startup (only if enabled and online).
   DateTime? _lastUpdateCheck;
 
   Future<void> _checkForUpdates() async {
@@ -370,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       if (settings.updateCheckMode == 'off') return;
-      // Update-Umfang „Nur OCR-Modelle": keine App-Update-Prüfung.
+      // Update scope "OCR models only": skip the app update check.
       if (settings.updateScope == 'ocr') return;
       final result = await UpdateService.check(
           includeBeta: settings.updateChannel == 'beta');
@@ -378,8 +378,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  /// Öffnet bei Bedarf den Detail-Screen, wenn die App durch einen
-  /// Notification-Tap gestartet wurde.
+  /// Opens the detail screen if needed when the app was started by a
+  /// notification tap.
   Future<void> _processPendingNotificationTap() async {
     if (!mounted) return;
     final payload = NotificationService.consumePendingPayload();
@@ -423,16 +423,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _ladeListe();
     }
 
-    // Widget-Daten auch nach Updates/Imports aktuell halten.
+    // Keep widget data up to date even after updates/imports.
     await ReminderWidget.update(_gerateListe);
 
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
 
-    // Einmalige Migration: Modelle, die die alte APK-Version aus den Assets
-    // entpackt hatte, in den neuen Modellordner übernehmen – so bleibt OCR
-    // bei bestehenden Nutzern ohne erneuten Download erhalten.
+    // One-time migration: move models that the old APK version unpacked
+    // from the assets into the new model folder – this keeps OCR working
+    // for existing users without a re-download.
     if (!settings.ocrSetupDone) {
       final migrated = await OcrModelManager.migrateLegacyModels();
       if (migrated) {
@@ -466,15 +466,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _starteTutorialKomplett();
       });
     } else if (!settings.ocrSetupDone && !kIsWeb) {
-      // „Später" beim Erststart: erneut fragen, solange keine bewusste
-      // Entscheidung (Ja/Nein) getroffen wurde.
+      // "Later" on first launch: ask again until a deliberate
+      // decision (yes/no) has been made.
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await _zeigeOcrEinrichtung();
       });
     }
   }
 
-  /// Einmalige OCR-Abfrage beim ersten Start (ja/nein, Paketauswahl, Download).
+  /// One-time OCR prompt on first start (yes/no, package selection, download).
   Future<void> _zeigeOcrEinrichtung() async {
     if (!mounted || kIsWeb) return;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -817,7 +817,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       final String jsonString = jsonEncode(_gerateListe);
       await prefs.setString('gerate_liste', jsonString);
-      // Homescreen-Widget mit den nächsten Ablaufdaten versorgen.
+      // Supply the home screen widget with the upcoming expiry dates.
       await ReminderWidget.update(_gerateListe);
     } catch (e) {
       // ignore
@@ -1078,7 +1078,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 height: 75,
                 child: Builder(
                   builder: (context) {
-                    // Kachel-Bilder (Vorschau) bevorzugen, sonst Kassenbon-Fotos
+                    // Prefer tile images (preview), otherwise receipt photos
                     final kachelPfadeText = gerat['kachelPfade'];
                     final kachelListe =
                         (kachelPfadeText != null && kachelPfadeText.isNotEmpty)
@@ -1302,9 +1302,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           title: Text(getText(lang, 'app_title')),
           toolbarHeight: isLandscape ? 40.0 : 56.0,
         ),
-        // AbsorbPointer blockiert sämtliche Interaktion während des
-        // Tutorials. SafeArea(top: false) sorgt dafür, dass der Inhalt nicht
-        // hinter der System-Navigationsleiste verschwindet.
+        // AbsorbPointer blocks all interaction during the tutorial.
+        // SafeArea(top: false) keeps the content from disappearing
+        // behind the system navigation bar.
         body: AbsorbPointer(
           absorbing: _isTutorialActive,
           child: SafeArea(
@@ -1529,9 +1529,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       scrollCacheExtent:
                                           const ScrollCacheExtent.pixels(
                                               500.0),
-                                      // Bottom-Padding, damit die letzte Karte
-                                      // nicht vom FAB / der Navigationsleiste
-                                      // verdeckt wird.
+                                      // Bottom padding so the last card is
+                                      // not hidden by the FAB / navigation bar.
                                       padding: const EdgeInsets.only(
                                           top: 0, bottom: 90),
                                       itemCount: gefilterteListe.length,
@@ -1593,11 +1592,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                                       .redAccent.shade400
                                                   : Colors.blue.shade600;
 
-                                          // Aktuelle Wisch-Richtung
-                                          // (null = Ruhezustand) – bestimmt die
-                                          // Farbe der Unterlage, die hinter den
-                                          // abgerundeten Ecken der Card
-                                          // sichtbar ist.
+                                          // Current swipe direction
+                                          // (null = idle) – determines the
+                                          // color of the backdrop visible
+                                          // behind the card's rounded corners.
                                           DismissDirection? aktiveRichtung;
 
                                           return Padding(
@@ -1768,10 +1766,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child:
               Icon(Icons.add, color: settings.onAppButtonColor, size: 28),
         ),
-        // SafeArea liegt INNERHALB der BottomAppBar, damit die
-        // CircularNotchedRectangle-Aussparung exakt mittig bleibt und der
-        // FAB (centerDocked) sauber in der Aussparung sitzt – auch im
-        // Querformat.
+        // SafeArea sits INSIDE the BottomAppBar so that the
+        // CircularNotchedRectangle notch stays exactly centered and the
+        // FAB (centerDocked) sits cleanly in the notch – also in
+        // landscape mode.
         bottomNavigationBar: BottomAppBar(
           shape: const CircularNotchedRectangle(),
           color: settings.bottomBarColor(context),

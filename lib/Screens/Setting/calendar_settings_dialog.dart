@@ -480,9 +480,9 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
     );
   }
 
-  //  FIX: ICS-Option immer sichtbar (nicht nur wenn providers.isEmpty
-  //       oder selected == 'ics'). Jeder Nutzer soll immer alle
-  //       Optionen sehen können.
+  //  FIX: Always show the ICS option (not only when providers.isEmpty
+  //       or selected == 'ics'). Every user should always be able to
+  //       see all options.
   void _showProviderPicker(SettingsProvider settings, String lang) {
     showDialog<void>(
       context: context,
@@ -627,8 +627,8 @@ class _CalendarSettingsContentState extends State<_CalendarSettingsContent> {
                   : 'calendar_test_failed'),
           textAlign: TextAlign.center,
         ),
-        // Technisches Protokoll, damit man ohne logcat sieht, WAS genau
-        // auf dem Gerät erkannt wurde und woran das Schreiben scheitert.
+        // Technical log so you can see without logcat exactly WHAT
+        // was detected on the device and where the write fails.
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(

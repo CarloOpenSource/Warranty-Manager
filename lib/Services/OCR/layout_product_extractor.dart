@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-/// Eine Textzeile mit Position (aus der OCR) – unabhängig von der Engine,
-/// damit die Datei auch im Web-Build kompiliert.
+/// A text line with position (from the OCR) – independent of the engine,
+/// so the file also compiles in the web build.
 class LayoutLine {
   final String text;
   final double left;
@@ -23,13 +23,13 @@ class LayoutLine {
   double get centerY => (top + bottom) / 2;
 }
 
-/// Paart Produktnamen und Preise über die räumliche Anordnung der Textzeilen
-/// (zusätzlich zur reinen Text-Auswertung).
+/// Pairs product names and prices via the spatial arrangement of text lines
+/// (in addition to pure text evaluation).
 ///
-/// Idee: Zeilen mit ähnlicher y-Position bilden ein „Band" (eine Tabellenzeile).
-/// Innerhalb eines Bands ist der Preis der Betrag am weitesten rechts, der Name
-/// der Text links davon. Damit lassen sich mehrspaltige Rechnungen sauber
-/// zuordnen:  `SIGN Wallet Cover …   |   24.90`
+/// Idea: lines with a similar y-position form a "band" (a table row).
+/// Within a band the price is the amount farthest to the right, the name
+/// is the text to its left. This allows multi-column invoices to be
+/// matched cleanly:  `SIGN Wallet Cover …   |   24.90`
 class LayoutProductExtractor {
   LayoutProductExtractor._();
 
@@ -42,7 +42,7 @@ class LayoutProductExtractor {
     final sorted = List<LayoutLine>.from(lines)
       ..sort((a, b) => a.top.compareTo(b.top));
 
-    // Zeilen zu Bändern gruppieren (vertikale Überlappung/Nähe).
+    // Group lines into bands (vertical overlap/proximity).
     final bands = <List<LayoutLine>>[];
     for (final line in sorted) {
       if (bands.isNotEmpty) {
@@ -66,7 +66,7 @@ class LayoutProductExtractor {
     for (final band in bands) {
       band.sort((a, b) => a.left.compareTo(b.left));
 
-      // Preis: rechteste Zeile, die mit einem Betrag endet.
+      // Price: rightmost line that ends with an amount.
       LayoutLine? priceLine;
       RegExpMatch? priceMatch;
       for (final l in band.reversed) {
@@ -79,14 +79,14 @@ class LayoutProductExtractor {
       }
       if (priceLine == null || priceMatch == null) continue;
 
-      // Name: alles links vom Preis (inkl. Text vor dem Betrag in der Preiszeile).
+      // Name: everything to the left of the price (incl. text before the amount in the price line).
       final nameParts = <String>[];
       for (final l in band) {
         var t = l.text.trim();
         if (identical(l, priceLine)) {
           t = t.substring(0, priceMatch.start).trim();
         } else if (l.left >= priceLine.left) {
-          continue; // rechts vom Preis → ignorieren
+          continue; // right of the price → ignore
         }
         if (t.isNotEmpty) nameParts.add(t);
       }

@@ -2,17 +2,17 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Prüft die Ed25519-Signatur des OCR-Manifests.
+/// Verifies the Ed25519 signature of the OCR manifest.
 ///
-/// [manifestBytes] sind die exakten Bytes der `ocr_models.json`,
-/// [signatureBase64] die detached Signatur (`ocr_models.json.sig`) und
-/// [publicKeyBase64] der in der App eingebettete öffentliche Schlüssel.
+/// [manifestBytes] are the exact bytes of `ocr_models.json`,
+/// [signatureBase64] the detached signature (`ocr_models.json.sig`) and
+/// [publicKeyBase64] the public key embedded in the app.
 ///
-/// Dieselbe Datei kann je nach Plattform mit CRLF (Windows-Checkout) oder
-/// LF (Linux/macOS-Checkout, Repo-Blob) vorliegen. Deshalb wird neben den
-/// unveränderten Bytes auch die auf LF normalisierte Fassung geprüft –
-/// das akzeptiert sowohl neuere, kanonisch LF-signierte Manifeste als auch
-/// ältere Release-Assets, deren Signatur über CRLF-Bytes erzeugt wurde.
+/// The same file may exist with CRLF (Windows checkout) or
+/// LF (Linux/macOS checkout, repo blob) depending on the platform. Therefore
+/// besides the unchanged bytes, the LF-normalized version is also verified –
+/// this accepts both newer, canonically LF-signed manifests and
+/// older release assets whose signature was produced over CRLF bytes.
 Future<bool> verifyManifestSignature({
   required List<int> manifestBytes,
   required String signatureBase64,
@@ -41,7 +41,7 @@ Future<bool> verifyManifestSignature({
   }
 }
 
-/// Normalisiert CRLF- und CR-Zeilenenden zu LF.
+/// Normalizes CRLF and CR line endings to LF.
 List<int> _normalizeLineEndings(List<int> bytes) {
   final normalized = <int>[];
   for (var i = 0; i < bytes.length; i++) {

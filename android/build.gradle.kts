@@ -5,11 +5,11 @@ allprojects {
     }
 }
 
-// Definiert den neuen Build-Ordner auf oberster Ebene korrekt
+// Correctly defines the new top-level build folder
 val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
 rootProject.layout.buildDirectory.value(newBuildDir)
 
-// Weist allen Unterprojekten (wie :app) den neuen Pfad zu
+// Assigns the new path to all subprojects (such as :app)
 subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
@@ -23,7 +23,7 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 
-    // 🎯 Erzwingt Java 17 für ALLE Plugins & Unterprojekte (entfernt die Java-8-Warnung)
+    // 🎯 Forces Java 17 for ALL plugins & subprojects (removes the Java 8 warning)
     tasks.withType<JavaCompile>().configureEach {
         sourceCompatibility = "17"
         targetCompatibility = "17"

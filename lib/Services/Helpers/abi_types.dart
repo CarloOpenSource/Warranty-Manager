@@ -1,8 +1,8 @@
-/// ABI, in der der laufende Prozess tatsächlich ausgeführt wird.
+/// ABI under which the current process is actually running.
 ///
-/// Wichtig: Das ist nicht zwangsläufig die beste ABI des Geräts. Ein
-/// arm64-Gerät kann die App auch als 32-bit-Prozess (armeabi-v7a) ausführen,
-/// wenn nur die 32-bit-APK installiert ist.
+/// Important: this is not necessarily the device's best ABI. An
+/// arm64 device can still run the app as a 32-bit process (armeabi-v7a)
+/// if only the 32-bit APK is installed.
 enum ProcessAbi {
   arm64V8a,
   armeabiV7a,
@@ -14,7 +14,7 @@ enum ProcessAbi {
 extension ProcessAbiInfo on ProcessAbi {
   bool get isArm64 => this == ProcessAbi.arm64V8a;
 
-  /// Flutter-Standardname der passenden Release-APK
+  /// Flutter's default name of the matching release APK
   /// (`flutter build apk --release --split-per-abi`).
   String? get apkAssetName {
     switch (this) {
@@ -30,11 +30,11 @@ extension ProcessAbiInfo on ProcessAbi {
     }
   }
 
-  /// Kompatible ABIs in absteigender Priorität.
+  /// Compatible ABIs in descending priority order.
   ///
-  /// Ein arm64-Prozess kann – wenn das Gerät 32-bit unterstützt – auch die
-  /// armeabi-v7a-APK installieren. Umgekehrt ist eine arm64-APK auf einem
-  /// 32-bit-Prozess nie kompatibel.
+  /// An arm64 process can – if the device supports 32-bit – also install
+  /// the armeabi-v7a APK. Conversely, an arm64 APK is never compatible
+  /// with a 32-bit process.
   List<ProcessAbi> get compatibleAbis {
     switch (this) {
       case ProcessAbi.arm64V8a:
@@ -51,7 +51,7 @@ extension ProcessAbiInfo on ProcessAbi {
   }
 }
 
-/// Wandelt den nativen String (`"arm64-v8a"`, `"armeabi-v7a"`, …) um.
+/// Converts the native string (`"arm64-v8a"`, `"armeabi-v7a"`, …) to an enum value.
 ProcessAbi parseProcessAbi(String? value) {
   switch (value?.toLowerCase()) {
     case 'arm64-v8a':

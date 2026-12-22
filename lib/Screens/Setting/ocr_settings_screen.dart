@@ -8,9 +8,9 @@ import '../spellcheck_languages_screen.dart';
 import 'ocr_model_setup.dart';
 import 'ocr_models_screen.dart';
 
-/// Zentrale OCR-Einstellungen (Offline-OCR + Rechtschreibprüfung).
-/// Erreichbar über eine einzige Kachel im Einstellungs-Screen –
-/// gleiche Logik wie bei den Wischgesten.
+/// Central OCR settings (offline OCR + spell check).
+/// Reachable via a single tile on the settings screen –
+/// same logic as for the swipe gestures.
 class OcrSettingsScreen extends StatelessWidget {
   const OcrSettingsScreen({super.key});
 
@@ -146,8 +146,8 @@ class OcrSettingsScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                      // Modellverwaltung: auch bei ausgeschalteter OCR
-                      // erreichbar, damit Modelle nachinstalliert werden können.
+                      // Model management: also reachable while OCR is turned
+                      // off, so models can be installed later.
                       if (supported) ...[
                         const SizedBox(height: 12),
                         GroupedCard(

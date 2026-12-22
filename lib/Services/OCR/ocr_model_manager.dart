@@ -10,7 +10,7 @@ import '../Helpers/abi_helper.dart';
 import '../Helpers/connectivity_helper.dart';
 import 'ocr_manifest_signature.dart';
 
-/// Eine einzelne Datei eines Modell-Pakets.
+/// A single file of a model package.
 class OcrModelFile {
   final String name;
   final int size;
@@ -32,7 +32,7 @@ class OcrModelFile {
       );
 }
 
-/// Ein Modell-Paket (z. B. „Basis + Latein").
+/// A model package (e.g. "Base + Latin").
 class OcrModelPackage {
   final String id;
   final String name;
@@ -67,11 +67,11 @@ class OcrModelPackage {
 
   int get totalSize => files.fold(0, (sum, f) => sum + f.size);
 
-  /// Größe in MB, z. B. „12.9 MB".
+  /// Size in MB, e.g. "12.9 MB".
   String get sizeLabel => '${(totalSize / 1024 / 1024).toStringAsFixed(1)} MB';
 }
 
-/// Das Manifest (als Release-Asset veröffentlicht).
+/// The manifest (published as a release asset).
 class OcrModelManifest {
   final int schema;
   final List<OcrModelPackage> packages;
@@ -97,7 +97,7 @@ class OcrModelManifest {
   }
 }
 
-/// Modell fehlt beim Scannen.
+/// Model missing during scanning.
 class OcrModelMissingException implements Exception {
   final String fileName;
   const OcrModelMissingException(this.fileName);
@@ -106,40 +106,40 @@ class OcrModelMissingException implements Exception {
   String toString() => 'OCR model missing: $fileName';
 }
 
-/// Download wurde vom Nutzer abgebrochen.
+/// Download was canceled by the user.
 class OcrDownloadCanceled implements Exception {
   const OcrDownloadCanceled();
 }
 
-/// Keine Internetverbindung beim Download.
+/// No internet connection during download.
 class OcrNoInternetException implements Exception {
   const OcrNoInternetException();
 }
 
-/// Prüfsumme der heruntergeladenen Datei stimmt nicht.
+/// Checksum of the downloaded file does not match.
 class OcrChecksumException implements Exception {
   final String fileName;
   const OcrChecksumException(this.fileName);
 }
 
-/// Download war unvollständig (Dateien fehlen oder haben die falsche Größe).
+/// Download was incomplete (files are missing or have the wrong size).
 class OcrIncompleteException implements Exception {
   const OcrIncompleteException();
 }
 
-/// Schreibfehler / zu wenig Speicherplatz.
+/// Write error / not enough storage space.
 class OcrStorageException implements Exception {
   final Object cause;
   const OcrStorageException(this.cause);
 }
 
-/// HTTP-Fehler beim Download.
+/// HTTP error during download.
 class OcrHttpException implements Exception {
   final int statusCode;
   const OcrHttpException(this.statusCode);
 }
 
-/// Metadaten eines installierten Pakets (Version + Dateien).
+/// Metadata of an installed package (version + files).
 class InstalledOcrPackage {
   final String id;
   final String version;
@@ -166,55 +166,55 @@ class InstalledOcrPackage {
       };
 }
 
-/// Verwaltet die separat heruntergeladenen OCR-Modelle im internen Speicher.
+/// Manages the separately downloaded OCR models in internal storage.
 class OcrModelManager {
   OcrModelManager._();
 
-  /// Manifest als GitHub-Release-Asset (zusammen mit den Modelldateien).
+  /// Manifest as a GitHub release asset (together with the model files).
   static const String manifestUrl =
       'https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ocr_models.json';
 
-  /// Detached Ed25519-Signatur des Manifests (Release-Asset).
+  /// Detached Ed25519 signature of the manifest (release asset).
   static const String manifestSignatureUrl =
       'https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ocr_models.json.sig';
 
-  /// Öffentlicher Signaturschlüssel (privat liegt er bei den Release-Daten,
-  /// erzeugt mit tool/ocr_models/sign_manifest.dart). Leer = Prüfung aus.
+  /// Public signature key (the private one is kept with the release data,
+  /// generated with tool/ocr_models/sign_manifest.dart). Empty = verification off.
   static const String manifestPublicKey =
       'rnJ5m4boSRSZyEkLcTmnlJo4QCyeuNNhWBdH2Ihh7WQ=';
 
   static const String basePackageId = 'base_latin';
   static const String multilingualPackageId = 'multilingual';
 
-  /// Dateien, die für die Basis-Erkennung immer gebraucht werden.
+  /// Files that are always needed for base recognition.
   static const List<String> baseRequiredFiles = [
     'det.onnx',
     'latin_rec.onnx',
     'latin_ppocr_keys_utf8.txt',
   ];
 
-  /// Wird bei jeder Änderung an den Modelldateien erhöht – die OCR-Engine
-  /// erkennt daran, dass ihre gecachten Modelle ungültig sind.
+  /// Incremented on every change to the model files – the OCR engine
+  /// uses this to detect that its cached models are invalid.
   static int modelsRevision = 0;
 
   static OcrModelManifest? _manifest;
   static Directory? _dir;
   static final Map<String, InstalledOcrPackage> _installed = {};
 
-  /// OCR wird nur auf arm64 (Android) und iOS unterstützt.
+  /// OCR is only supported on arm64 (Android) and iOS.
   ///
-  /// Entscheidend ist die ABI des laufenden Prozesses – ein arm64-Gerät kann
-  /// die App als 32-bit-Prozess ausführen, dann fehlen die OCR-Bibliotheken.
+  /// What matters is the ABI of the running process – an arm64 device can
+  /// run the app as a 32-bit process, in which case the OCR libraries are missing.
   static bool get supportsOcr {
     if (kIsWeb) return false;
     if (Platform.isAndroid) return currentProcessAbi.isArm64;
     if (Platform.isIOS) return true;
-    // Windows/Linux/macOS: kein OCR-Plugin vorhanden.
+    // Windows/Linux/macOS: no OCR plugin available.
     return false;
   }
 
-  /// Wie [supportsOcr], prüft zusätzlich, ob die nativen OCR-Bibliotheken in
-  /// dieser APK wirklich geladen werden können (Probe-Load in try/catch).
+  /// Like [supportsOcr], additionally checks whether the native OCR libraries
+  /// in this APK can actually be loaded (probe load in try/catch).
   static Future<bool> canRunOcr() async {
     if (!supportsOcr) return false;
     if (!Platform.isAndroid) return true;
@@ -229,14 +229,14 @@ class OcrModelManager {
     return _dir = dir;
   }
 
-  /// Pfad einer installierten Datei oder null.
+  /// Path of an installed file or null.
   static Future<String?> filePath(String name) async {
     final dir = await modelsDir();
     final file = File(path.join(dir.path, name));
     return file.existsSync() ? file.path : null;
   }
 
-  /// Pfad einer benötigten Datei – wirft [OcrModelMissingException].
+  /// Path of a required file – throws [OcrModelMissingException].
   static Future<String> requireFile(String name) async {
     final p = await filePath(name);
     if (p == null) throw OcrModelMissingException(name);
@@ -244,7 +244,7 @@ class OcrModelManager {
   }
 
 
-  /// Lädt das Manifest (mit lokalem Cache für Offline-Fälle).
+  /// Loads the manifest (with a local cache for offline cases).
   static Future<OcrModelManifest?> fetchManifest(
       {bool forceRefresh = false}) async {
     if (_manifest != null && !forceRefresh) return _manifest;
@@ -267,7 +267,7 @@ class OcrModelManager {
       final response = await request.close();
       if (response.statusCode != 200) return _manifest;
       final body = await response.transform(utf8.decoder).join();
-      // Signatur prüfen, bevor das Manifest akzeptiert und gecacht wird.
+      // Verify the signature before the manifest is accepted and cached.
       if (!await _verifyManifest(body, client)) return _manifest;
       final manifest = OcrModelManifest.parse(body);
       await cacheFile.writeAsString(body);
@@ -279,7 +279,7 @@ class OcrModelManager {
     }
   }
 
-  /// Prüft die Ed25519-Signatur des Manifests (Release-Asset `.sig`).
+  /// Verifies the Ed25519 signature of the manifest (release asset `.sig`).
   static Future<bool> _verifyManifest(String body, HttpClient client) async {
     if (manifestPublicKey.isEmpty) return true;
     try {
@@ -300,8 +300,8 @@ class OcrModelManager {
   }
 
 
-  /// Alle Dateien eines Pakets vorhanden (Größe geprüft – die Prüfsumme
-  /// wurde beim Download bereits verifiziert)?
+  /// All files of a package present (size checked – the checksum
+  /// was already verified during download)?
   static Future<bool> isPackageInstalled(OcrModelPackage p) async {
     if (p.files.isEmpty) return false;
     for (final f in p.files) {
@@ -312,7 +312,7 @@ class OcrModelManager {
     return true;
   }
 
-  /// Installierte Größe eines Pakets in Bytes.
+  /// Installed size of a package in bytes.
   static Future<int> installedSize(OcrModelPackage p) async {
     var sum = 0;
     for (final f in p.files) {
@@ -322,7 +322,7 @@ class OcrModelManager {
     return sum;
   }
 
-  /// Ist überhaupt ein Basismodell installiert?
+  /// Is any base model installed at all?
   static Future<bool> hasBaseModels() async {
     for (final name in baseRequiredFiles) {
       if (await filePath(name) == null) return false;
@@ -330,14 +330,14 @@ class OcrModelManager {
     return true;
   }
 
-  /// Ist das mehrsprachige Erkennungsmodell installiert?
+  /// Is the multilingual recognition model installed?
   static Future<bool> hasMultilingualModel() async {
     if (await filePath('rec.onnx') == null) return false;
     if (await filePath('ppocr_keys_v5_utf8.txt') == null) return false;
     return true;
   }
 
-  /// Gesamter Speicherplatz aller OCR-Modelldateien.
+  /// Total disk space of all OCR model files.
   static Future<int> totalInstalledSize() async {
     final dir = await modelsDir();
     var sum = 0;
@@ -351,18 +351,18 @@ class OcrModelManager {
     return sum;
   }
 
-  /// Version eines installierten Pakets (aus den Metadaten), sonst null.
+  /// Version of an installed package (from the metadata), otherwise null.
   static Future<String?> installedVersion(OcrModelPackage p) async {
     if (!await isPackageInstalled(p)) return null;
     final meta = await _installedMetadata();
     return meta[p.id]?.version;
   }
 
-  /// Muss das installierte Paket aktualisiert werden?
+  /// Does the installed package need to be updated?
   ///
-  /// Vergleicht Version und Datei-Prüfsummen aus dem Manifest mit den
-  /// Metadaten des installierten Pakets. Ohne Metadaten (z. B. nach
-  /// Migration aus der alten APK) wird kein Update gemeldet.
+  /// Compares version and file checksums from the manifest with the
+  /// metadata of the installed package. Without metadata (e.g. after
+  /// migration from the old APK) no update is reported.
   static Future<bool> needsUpdate(OcrModelPackage p) async {
     if (!await isPackageInstalled(p)) return false;
     final meta = await _installedMetadata();
@@ -427,8 +427,8 @@ class OcrModelManager {
   }
 
 
-  /// Prüft die installierten Dateien gegen die Manifest-Prüfsummen.
-  /// Gibt die Namen beschädigter oder fehlender Dateien zurück.
+  /// Checks the installed files against the manifest checksums.
+  /// Returns the names of corrupted or missing files.
   static Future<List<String>> brokenFiles(OcrModelPackage p) async {
     final broken = <String>[];
     for (final f in p.files) {
@@ -449,7 +449,7 @@ class OcrModelManager {
     return broken;
   }
 
-  /// Löscht einzelne Dateien eines Pakets (z. B. beschädigte).
+  /// Deletes individual files of a package (e.g. corrupted ones).
   static Future<void> deleteFiles(
       OcrModelPackage p, List<String> names) async {
     for (final name in names) {
@@ -462,7 +462,7 @@ class OcrModelManager {
     }
   }
 
-  /// Löscht alle Dateien eines Pakets.
+  /// Deletes all files of a package.
   static Future<void> deletePackage(OcrModelPackage p) async {
     for (final f in p.files) {
       final pth = await filePath(f.name);
@@ -478,7 +478,7 @@ class OcrModelManager {
     modelsRevision++;
   }
 
-  /// Löscht alle heruntergeladenen OCR-Modelle.
+  /// Deletes all downloaded OCR models.
   static Future<void> deleteAll() async {
     final dir = await modelsDir();
     try {
@@ -496,11 +496,11 @@ class OcrModelManager {
   }
 
 
-  /// Lädt alle Dateien eines Pakets mit Fortschritt und SHA-256-Prüfung.
+  /// Downloads all files of a package with progress and SHA-256 verification.
   ///
-  /// Jede Datei wird zuerst als `.part` geschrieben, geprüft und erst nach
-  /// erfolgreicher Prüfung umbenannt. Ein Abbruch löscht die temporäre Datei;
-  /// ein erneuter Aufruf lädt nur fehlende Dateien.
+  /// Each file is first written as `.part`, verified and only renamed
+  /// after successful verification. Canceling deletes the temporary file;
+  /// a retry downloads only missing files.
   static Future<void> downloadPackage(
     OcrModelPackage p, {
     required void Function(double progress) onProgress,
@@ -512,7 +512,7 @@ class OcrModelManager {
     final total = p.files.fold<int>(0, (sum, f) => sum + f.size);
     if (total <= 0) return;
 
-    // Speicherplatz vorab prüfen (20 MB Reserve für Metadaten/Temp-Dateien).
+    // Check free space upfront (20 MB reserve for metadata/temp files).
     final free = await freeDiskSpace();
     if (free > 0 && free < total + 20 * 1024 * 1024) {
       throw OcrStorageException(
@@ -561,7 +561,7 @@ class OcrModelManager {
           await sink.close();
         }
 
-        // Prüfsumme: erst nach erfolgreicher Prüfung umbenennen.
+        // Checksum: only rename after successful verification.
         final digest = await sha256.bind(temp.openRead()).first;
         if (digest.toString().toLowerCase() != f.sha256.toLowerCase()) {
           throw OcrChecksumException(f.name);
@@ -586,7 +586,7 @@ class OcrModelManager {
     onProgress(1.0);
   }
 
-  /// Lädt nur fehlende oder veraltete Dateien eines Pakets (Update).
+  /// Downloads only missing or outdated files of a package (update).
   static Future<void> updatePackage(
     OcrModelPackage p, {
     required void Function(double progress) onProgress,
@@ -614,7 +614,7 @@ class OcrModelManager {
         onProgress: onProgress, isCanceled: isCanceled);
   }
 
-  /// Pakete mit verfügbaren Updates (installiert + Manifest neuer).
+  /// Packages with available updates (installed + manifest newer).
   static Future<List<OcrModelPackage>> availableUpdates() async {
     final manifest = await fetchManifest();
     if (manifest == null) return const [];
@@ -626,9 +626,9 @@ class OcrModelManager {
   }
 
 
-  /// Übernimmt Modelle, die eine frühere App-Version aus den APK-Assets in
-  /// den Dokumente-Ordner (`paddle/`) entpackt hat. Danach wird der alte
-  /// Ordner aufgeräumt. Gibt true zurück, wenn etwas übernommen wurde.
+  /// Takes over models that an earlier app version extracted from the APK
+  /// assets into the documents folder (`paddle/`). Afterwards the old
+  /// folder is cleaned up. Returns true if anything was taken over.
   static Future<bool> migrateLegacyModels() async {
     try {
       if (kIsWeb) return false;

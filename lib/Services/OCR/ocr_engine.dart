@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart' show Offset, Rect;
 import 'package:flutter_paddle_ocr_v5/flutter_paddle_ocr_v5.dart' as paddle;
 
-/// Eine erkannte Textzeile mit optionaler Position und Konfidenz.
+/// A detected text line with optional position and confidence.
 class OcrLine {
   final String text;
   final Rect? bbox;
@@ -12,7 +12,7 @@ class OcrLine {
   const OcrLine(this.text, {this.bbox, this.confidence});
 }
 
-/// Ergebnis einer OCR-Erkennung inkl. Qualitäts-Score (0..1).
+/// Result of an OCR recognition including quality score (0..1).
 class OcrResult {
   final String text;
   final List<OcrLine> lines;
@@ -23,12 +23,12 @@ class OcrResult {
   bool get isEmpty => text.trim().isEmpty;
 }
 
-/// Austauschbare OCR-Engine.
+/// Interchangeable OCR engine.
 abstract class OcrEngine {
   Future<OcrResult> recognize(Uint8List imageBytes);
 }
 
-/// PaddleOCR-Implementierung (PP-OCRv5, ONNX Runtime, vollständig offline).
+/// PaddleOCR implementation (PP-OCRv5, ONNX Runtime, fully offline).
 class PaddleOcrEngine implements OcrEngine {
   PaddleOcrEngine({
     required this.detPath,
@@ -53,12 +53,12 @@ class PaddleOcrEngine implements OcrEngine {
         dict: dictPath,
       ),
       cpuThreadNum: 4,
-      // PP-OCRv5 mobile: Optimierte Werte für bessere Erkennungsqualität.
-      // detDbThresh: Detektions-Schwelle (0.2–0.3, niedriger = mehr False Positives)
+      // PP-OCRv5 mobile: optimized values for better detection quality.
+      // detDbThresh: detection threshold (0.2–0.3, lower = more false positives)
       detDbThresh: 0.25,
-      // detDbBoxThresh: Box-Bestimmungs-Schwelle (0.5–0.7, niedriger = größere Boxen)
+      // detDbBoxThresh: box determination threshold (0.5–0.7, lower = larger boxes)
       detDbBoxThresh: 0.55,
-      // detDbUnclipRatio: Box-Ausdehnungs-Verhältnis (1.0–2.0)
+      // detDbUnclipRatio: box expansion ratio (1.0–2.0)
       detDbUnclipRatio: 1.6,
     );
     _ocr = engine;
@@ -76,7 +76,7 @@ class PaddleOcrEngine implements OcrEngine {
       runRecognition: true,
     );
 
-    // In Lesereihenfolge bringen (oben → unten, links → rechts).
+    // Bring into reading order (top → bottom, left → right).
     final sorted = List<paddle.OcrResult>.from(raw)
       ..sort((a, b) {
         final ay = a.points.isEmpty ? 0.0 : a.points.first.dy;
@@ -120,8 +120,8 @@ class PaddleOcrEngine implements OcrEngine {
   }
 }
 
-/// Qualitäts-Score (0..1): Wortkonfidenz, Plausibilität der Tokens und
-/// inhaltliche Signale (Datum, Betrag, Summen-/Händler-Schlüsselwörter).
+/// Quality score (0..1): word confidence, token plausibility and
+/// content signals (date, amount, total/merchant keywords).
 double scoreOcrText(String text, List<OcrLine> lines) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return 0;

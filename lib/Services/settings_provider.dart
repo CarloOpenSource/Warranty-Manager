@@ -130,13 +130,13 @@ class SettingsProvider with ChangeNotifier {
   Color? get widgetCustomColor => _widgetCustomColor;
   Color? get notifCustomColor => _notifCustomColor;
 
-  /// Effektive Widget-Farbe: App-Akzentfarbe, wenn der Regler aktiv ist –
-  /// sonst die eigene Widget-Farbe (falls gewählt).
+  /// Effective widget color: app accent color if the toggle is on –
+  /// otherwise the custom widget color (if chosen).
   Color? get widgetAccentColor =>
       _widgetUseAppAccent ? _accentColor : _widgetCustomColor;
 
-  /// Effektive Benachrichtigungsfarbe: App-Akzentfarbe, wenn der Regler
-  /// aktiv ist – sonst die eigene Benachrichtigungsfarbe (falls gewählt).
+  /// Effective notification color: app accent color if the toggle is
+  /// on – otherwise the custom notification color (if chosen).
   Color? get notificationAccentColor =>
       _notifUseAppAccent ? _accentColor : _notifCustomColor;
 
@@ -259,7 +259,7 @@ class SettingsProvider with ChangeNotifier {
         [getText(_languageCode, 'app_title')],
         '${getText(_languageCode, 'license_summary')}\n\n${getText(_languageCode, 'license_legalese')}',
       );
-      // Gebündelte Open-Source-Lizenzen (offline in der App enthalten).
+      // Bundled open-source licenses (included offline in the app).
       try {
         final onnx =
             await rootBundle.loadString('assets/licenses/ONNXRUNTIME_LICENSE.txt');
@@ -915,8 +915,8 @@ class SettingsProvider with ChangeNotifier {
   }
 
   Future<void> setSelectedCurrencies(List<String> symbols) async {
-    // Max. 10 Währungen, Duplikate entfernen. Die Standard-Währung ist
-    // immer enthalten (nimmt bei Bedarf einen Platz ein).
+    // Max. 10 currencies, duplicates removed. The default currency is
+    // always included (takes a slot if necessary).
     final set = symbols.toSet();
     if (!set.contains(_currencySymbol)) {
       set.add(_currencySymbol);
@@ -953,10 +953,11 @@ class SettingsProvider with ChangeNotifier {
   bool _spellcheckEnabled = true;
   List<String> _spellcheckLanguages = <String>[];
 
-  // 'latin' (Standard) oder 'multilingual' (bisheriges Modell).
+  // 'latin' (default) or 'multilingual' (previous model).
   String _ocrModel = 'multilingual';
 
-  // Dokument-Modus (Rechnung/Kaufbeleg statt Kassenbon) in den OCR-Optionen.
+  // Document mode (invoice/purchase receipt instead of cash register slip)
+  // in the OCR options.
   bool _documentModeEnabled = false;
 
   bool get documentModeEnabled => _documentModeEnabled;
@@ -971,7 +972,7 @@ class SettingsProvider with ChangeNotifier {
   bool _ocrSetupDone = false;
   bool _receiptAnalysisEnabled = true;
   bool _documentAnalysisEnabled = true;
-  // 'app' (nur Basis-App) | 'ocr' (nur Modelle) | 'all'
+  // 'app' (base app only) | 'ocr' (models only) | 'all'
   String _updateScope = 'all';
 
   bool get ocrSetupDone => _ocrSetupDone;
@@ -1007,7 +1008,7 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setString('update_scope', scope);
   }
 
-  // 'off' | 'browser' (nur Releases-Seite öffnen) | 'auto' (In-App installieren)
+  // 'off' | 'browser' (only open the releases page) | 'auto' (install in-app)
   String _updateCheckMode = 'auto';
   // 'stable' | 'beta'
   String _updateChannel = 'stable';
@@ -1040,8 +1041,8 @@ class SettingsProvider with ChangeNotifier {
 
   bool get spellcheckEnabled => _spellcheckEnabled;
 
-  /// Gespeicherte Sprachen; ist nichts gespeichert, wird die App-Sprache
-  /// als Standard verwendet.
+  /// Saved languages; if nothing is saved, the app language is
+  /// used as the default.
   List<String> get spellcheckLanguages => _spellcheckLanguages.isEmpty
       ? <String>[_languageCode]
       : _spellcheckLanguages;
@@ -1100,7 +1101,7 @@ class SettingsProvider with ChangeNotifier {
     _autoUpdateCalendar = false;
     _preferredCalendarApp = 'system';
     _defaultReminderMinutes = 1440;
-    _notifTemplate = []; // >>> NEU
+    _notifTemplate = []; // >>> NEW
     _widgetUseAppAccent = true;
     _notifUseAppAccent = true;
     _widgetCustomColor = null;

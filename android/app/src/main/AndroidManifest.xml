@@ -1,24 +1,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Update-Prüfung über GitHub (nur wenn in den Einstellungen aktiviert)
-         und Installation der heruntergeladenen APK -->
+    <!-- Update check via GitHub (only when enabled in the settings)
+         and installation of the downloaded APK -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
-    <!-- Benachrichtigungen; exakte Alarme sind für die gewünschte
-         Erinnerungsuhrzeit nötig, mit Fallback auf ungenaue Alarme -->
+    <!-- Notifications; exact alarms are required for the desired
+         reminder time, with a fallback to inexact alarms -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
 
-    <!-- Direkte Kalender-Integration (optional; ICS-Export funktioniert ohne) -->
+    <!-- Direct calendar integration (optional; ICS export works without it) -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
-    <!-- Kamera wird über den System-Intent (image_picker) gestartet,
-         daher ist keine CAMERA-Berechtigung nötig. -->
+    <!-- Camera is launched via the system intent (image_picker),
+         so no CAMERA permission is required. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
@@ -50,9 +50,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Receiver für Benachrichtigungen nach Geräte-Neustart.
-             BOOT_COMPLETED ist ein System-Broadcast und funktioniert
-             auch mit exported="false". -->
+        <!-- Receiver for notifications after a device restart.
+             BOOT_COMPLETED is a system broadcast and also works
+             with exported="false". -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
             android:exported="false"
@@ -70,7 +70,7 @@
             android:exported="false"
             android:enabled="true" />
 
-        <!-- Homescreen-Widget "Erinnerungen" -->
+        <!-- Home screen widget "Reminders" -->
         <receiver
             android:name=".ReminderWidgetProvider"
             android:exported="true"
@@ -91,7 +91,7 @@
             </intent-filter>
         </service>
 
-        <!-- Konfigurationsseite für das Widget (vom Launcher aus) -->
+        <!-- Configuration screen for the widget (launched from the launcher) -->
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"
@@ -106,7 +106,7 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <!-- Ermöglicht die Installation der heruntergeladenen Update-APK. -->
+        <!-- Allows the downloaded update APK to be installed. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Radius der Card-Ecken – muss mit dem CardTheme in main.dart übereinstimmen.
+/// Radius of the card corners – must match the CardTheme in main.dart.
 const double _kCardRadius = 14.0;
 
 const _kTopRadius = BorderRadius.only(
@@ -13,13 +13,13 @@ const _kBottomRadius = BorderRadius.only(
 );
 const _kAllRadius = BorderRadius.all(Radius.circular(_kCardRadius));
 
-/// Baut eine [Card] mit mehreren Einträgen, bei denen der Ink-Ripple exakt
-/// an die abgerundeten Ecken angepasst ist:
+/// Builds a [Card] with multiple entries where the ink ripple fits
+/// exactly to the rounded corners:
 ///
-///  • erstes Element   → oben abgerundet
-///  • letztes Element  → unten abgerundet
-///  • einziges Element → rundum abgerundet
-///  • mittlere Elemente → eckig (liegen nie an einer Kartenecke)
+///  • first item     → rounded at the top
+///  • last item      → rounded at the bottom
+///  • single item    → rounded on all sides
+///  • middle items   → square (never touch a card corner)
 class GroupedCard extends StatelessWidget {
   final List<GroupedCardItem> items;
   final double elevation;
@@ -134,10 +134,10 @@ class GroupedCardItem {
   }
 
   Widget _buildSwitch(BorderRadius radius) {
-    // Material mit clipBehavior ist die einzig zuverlässige Methode,
-    // den SwitchListTile-Ripple an den Ecken abzuschneiden.
-    // ClipRRect allein reicht nicht, weil der Ink-Layer von Flutter
-    // ÜBER dem Clip gerendert wird.
+    // A Material with clipBehavior is the only reliable way to clip the
+    // SwitchListTile ripple at the corners.
+    // ClipRRect alone is not enough because Flutter renders the ink
+    // layer ON TOP of the clip.
     return Material(
       type: MaterialType.transparency,
       borderRadius: radius,

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 
-/// Ergebnis einer Token-Korrektur (auch für Tests/Diagnose).
+/// Result of a token correction (also used for tests/diagnostics).
 class SpellcheckCorrection {
   final String original;
   final String corrected;
@@ -14,8 +14,8 @@ class SpellcheckCorrection {
   bool get changed => original != corrected;
 }
 
-/// Textabschnitt nach der Korrektur – [original] ist gesetzt, wenn das Wort
-/// geändert wurde (für die gelbe Markierung im Review-Dialog).
+/// Text segment after correction – [original] is set when the word
+/// was changed (for the yellow highlighting in the review dialog).
 class SpellcheckSegment {
   final String text;
   final String? original;
@@ -46,13 +46,13 @@ class _LanguageIndex {
   }
 }
 
-/// 100 % offline OCR-Rechtschreibprüfung mit konservativer Auto-Korrektur.
+/// 100 % offline OCR spellchecking with conservative auto-correction.
 ///
-/// - Gewichtete OCR-Kosten (häufige Verwechslungen sind „billiger")
-/// - Distanz-gewichtetes Ranking statt reiner Häufigkeit
-/// - Sprach-Prior (App-Sprache zählt mehr)
-/// - Komposita-Erkennung (Kühl + Schrank)
-/// - Konfidenz-Modus: sicher gelesene Zeilen werden kaum angetastet
+/// - Weighted OCR costs (frequent confusions are "cheaper")
+/// - Distance-weighted ranking instead of pure frequency
+/// - Language prior (app language counts more)
+/// - Compound-word detection (Kühl + Schrank)
+/// - Confidence mode: confidently read lines are hardly touched
 class OcrSpellchecker {
   OcrSpellchecker({
     required this.dictionaries,
@@ -60,13 +60,13 @@ class OcrSpellchecker {
     this.primaryLanguage,
   });
 
-  /// languageCode ('de'|'en'|'fr'|'es') → (Wort → Häufigkeit).
+  /// languageCode ('de'|'en'|'fr'|'es') → (word → frequency).
   final Map<String, Map<String, int>> dictionaries;
 
-  /// Wörter, die nie verändert werden (z. B. Marken/Händlernamen).
+  /// Words that are never changed (e.g. brand/dealer names).
   final Set<String> protectedWords;
 
-  /// Bevorzugte Sprache (App-/OCR-Sprache). Andere Sprachen zählen halb.
+  /// Preferred language (app/OCR language). Other languages count half.
   final String? primaryLanguage;
 
   static const List<String> supportedLanguages = ['de', 'en', 'fr', 'es'];
@@ -77,7 +77,7 @@ class OcrSpellchecker {
   List<_LanguageIndex> get _indexes => _indexCache ??=
       dictionaries.entries.map((e) => _LanguageIndex(e.key, e.value)).toList();
 
-  /// Sprach-Prior: 1.0 für die Primärsprache, sonst 0.5.
+  /// Language prior: 1.0 for the primary language, otherwise 0.5.
   double _priorFor(String lang) =>
       (primaryLang == null || lang == primaryLang) ? 1.0 : 0.5;
 
@@ -86,9 +86,9 @@ class OcrSpellchecker {
           ? primaryLanguage
           : null;
 
-  /// Typische Produktbegriffe (Elektronik, Möbel, Haushalt) in DE/EN/FR/ES.
-  /// Werden mit hoher Gewichtung in alle Wörterbücher übernommen, damit
-  /// OCR-Fehler in Produktnamen zuverlässig korrigiert werden.
+  /// Typical product terms (electronics, furniture, household) in DE/EN/FR/ES.
+  /// Added with a high weight to all dictionaries so that OCR errors
+  /// in product names are corrected reliably.
   static const List<String> productTerms = [
     'fernseher', 'television', 'televiseur', 'televisor', 'bildschirm',
     'kopfhörer', 'kopfhorer', 'headphones', 'earphones', 'earbuds', 'casque',
@@ -171,23 +171,23 @@ class OcrSpellchecker {
   ];
 
   static const List<String> domainTerms = [
-    // Deutsch
+    // German
     'garantie', 'garantieschein', 'rechnung', 'quittung', 'kasse', 'kassenbon',
     'beleg', 'belegnummer', 'summe', 'zwischensumme', 'mwst', 'ust', 'pfand',
     'leergut', 'rabatt', 'gutschein', 'filiale', 'kaufdatum', 'gesamt',
     'endsumme', 'rückgeld', 'karte', 'hersteller', 'händler', 'betrag',
     'preis', 'stück', 'retoure', 'umtausch', 'kundendienst', 'seriennummer',
     'modellnummer', 'artikelnummer', 'transaktion', 'kartenzahlung',
-    // Englisch
+    // English
     'warranty', 'receipt', 'invoice', 'subtotal', 'total', 'tax', 'vat',
     'cash', 'card', 'change', 'discount', 'store', 'purchase', 'date',
     'refund', 'deposit', 'amount', 'return', 'exchange', 'customer service',
     'serial number', 'model number', 'item number', 'transaction',
-    // Französisch
+    // French
     'facture', 'ticket', 'caisse', 'sous-total', 'tva', 'remise', 'monnaie',
     'espèces', 'magasin', 'achat', 'montant', 'pièce', 'prix', 'retour',
     'échange', 'service client', 'numéro de série', 'référence',
-    // Spanisch
+    // Spanish
     'garantía', 'factura', 'recibo', 'iva', 'descuento', 'tarjeta',
     'efectivo', 'cambio', 'tienda', 'compra', 'fecha', 'depósito',
     'importe', 'devolución', 'precio', 'atención al cliente',
@@ -199,7 +199,7 @@ class OcrSpellchecker {
     ...productTerms.map((t) => t.toLowerCase()),
   };
 
-  /// Lädt die gebündelten Wörterbücher (gecacht).
+  /// Loads the bundled dictionaries (cached).
   static Future<Map<String, Map<String, int>>> loadDictionaries(
       List<String> languages) async {
     final result = <String, Map<String, int>>{};
@@ -222,7 +222,7 @@ class OcrSpellchecker {
         map[word] = freq;
       }
     } catch (_) {
-      // Ohne Wörterbuch bleibt die Korrektur einfach aus.
+      // Without a dictionary, correction is simply skipped.
     }
     for (final term in [...domainTerms, ...productTerms]) {
       final key = term.toLowerCase();
@@ -231,19 +231,19 @@ class OcrSpellchecker {
     return map;
   }
 
-  /// Korrigiert einen kompletten OCR-Text und behält Leerraum/Zeilenumbrüche
-  /// exakt bei.
+  /// Corrects a complete OCR text and preserves whitespace/line breaks
+  /// exactly.
   ///
-  /// [confidenceOf] liefert die OCR-Konfidenz (0..100) je Zeile: ab 95 werden
-  /// nur noch exakte visuelle Korrekturen angewendet.
+  /// [confidenceOf] returns the OCR confidence (0..100) per line: from 95
+  /// onwards only exact visual corrections are applied.
   String correctText(String text,
           {double? Function(String line)? confidenceOf}) =>
       correctTextSegments(text, confidenceOf: confidenceOf)
           .map((s) => s.text)
           .join();
 
-  /// Wie [correctText], liefert aber Segmente: korrigierte Wörter sind mit
-  /// [SpellcheckSegment.original] markiert (für gelbe Hervorhebung).
+  /// Like [correctText], but returns segments: corrected words are marked
+  /// with [SpellcheckSegment.original] (for yellow highlighting).
   List<SpellcheckSegment> correctTextSegments(String text,
       {double? Function(String line)? confidenceOf}) {
     final segments = <SpellcheckSegment>[];
@@ -254,8 +254,8 @@ class OcrSpellchecker {
         segments.add(SpellcheckSegment(text.substring(last, lineMatch.start)));
       }
       final conf = confidenceOf?.call(line);
-      // Nur bei perfekter Konfidenz (100) auf spekulative Korrekturen
-      // verzichten – PaddleOCR liefert oft 99.x für saubere Zeilen.
+      // Skip speculative corrections only at perfect confidence (100) –
+      // PaddleOCR often returns 99.x for clean lines.
       final conservative = conf != null && conf >= 100;
 
       var lineLast = 0;
@@ -310,13 +310,13 @@ class OcrSpellchecker {
     return !RegExp(r'[A-Za-z0-9À-ÿ]').hasMatch(ch);
   }
 
-  /// Korrigiert ein einzelnes Wort – nur bei eindeutigem Ergebnis.
+  /// Corrects a single word – only when the result is unambiguous.
   SpellcheckCorrection correctToken(String token,
       {bool conservative = false}) {
     final unchanged = SpellcheckCorrection(token, token, 'unchanged');
     if (token.length < 4) return unchanged;
 
-    // URLs, E-Mails, Pfade nie verändern.
+    // Never modify URLs, e-mails, paths.
     if (token.contains('://') ||
         token.contains('@') ||
         token.contains('www.') ||
@@ -336,12 +336,12 @@ class OcrSpellchecker {
 
     final isDomainKeyword = domainTerms.any((t) => t.toLowerCase() == lower);
     final isAllCaps = token == token.toUpperCase() && letters >= 3;
-    // camelCase/Marken wie "iPhone", "MacBook" schützen – reine Großschreibung
-    // (SAMSUNG, RECHNUNQ) ist kein camelCase.
+    // Protect camelCase/brands like "iPhone", "MacBook" – pure uppercase
+    // (SAMSUNG, RECHNUNQ) is not camelCase.
     if (RegExp(r'[a-z][A-Z]').hasMatch(token)) return unchanged;
 
-    // Kompositum aus bekannten Wörtern (Kühl + Schrank) → nicht ändern –
-    // außer ein Produktbegriff liegt eindeutig näher (grafixkarte →
+    // Compound of known words (Kühl + Schrank) → leave unchanged –
+    // unless a product term is clearly closer (grafixkarte →
     // grafikkarte).
     if (_isCompoundWord(lower)) {
       final hits = _search(lower, _maxErrorsFor(lower.length));
@@ -355,8 +355,8 @@ class OcrSpellchecker {
       return SpellcheckCorrection(token, token, 'compound');
     }
 
-    // 1) Visuelle OCR-Verwechslungen – eindeutig oder klar häufigster,
-    //    und nur für nicht völlig exotische Wörter.
+    // 1) Visual OCR confusions – unambiguous or clearly the most frequent,
+    //    and only for not completely exotic words.
     final visual = _lookupVisual(_visualVariants(lower));
     if (visual.isNotEmpty) {
       final entries = visual.entries.toList()
@@ -369,15 +369,15 @@ class OcrSpellchecker {
       }
     }
 
-    // Reine Großschreibung: visuelle Korrekturen sind erlaubt, Fuzzy nur
-    // für bekannte Beleg-/Produktbegriffe (z. B. PRES → PREIS).
+    // Pure uppercase: visual corrections are allowed, fuzzy only
+    // for known receipt/product terms (e.g. PRES → PREIS).
     final allCapsNeedsBoost = isAllCaps && !isDomainKeyword;
 
-    // 2) Tolerante Suche mit gewichteten Kosten.
+    // 2) Fuzzy search with weighted costs.
     final maxErrors = _maxErrorsFor(lower.length);
     final hits = _search(lower, maxErrors);
     if (hits.isEmpty) return unchanged;
-    // Nächster Kandidat zuerst, dann Häufigkeit.
+    // Nearest candidate first, then frequency.
     hits.sort((a, b) {
       final byCost = a.cost.compareTo(b.cost);
       if (byCost != 0) return byCost;
@@ -389,9 +389,9 @@ class OcrSpellchecker {
           ..sort((a, b) => b.frequency.compareTo(a.frequency));
 
     if (sameCost.length == 1) {
-      // Genau ein Kandidat mit der kleinsten Distanz → eindeutig, sofern er
-      // nicht deutlich schlechter bewertet wird als der beste
-      // Frequenz-Kandidat.
+      // Exactly one candidate with the smallest distance → unambiguous,
+      // unless it is rated clearly worse than the best
+      // frequency candidate.
       final bestScoreHit = hits.reduce((a, b) => a.score >= b.score ? a : b);
       final acceptable = top.frequency >= 20 &&
           top.score >= bestScoreHit.score - 1.0;
@@ -409,18 +409,18 @@ class OcrSpellchecker {
         return SpellcheckCorrection(token, token, 'ambiguous');
       }
     }
-    // Distanz muss zur Wortlänge passen.
+    // Distance must match the word length.
     if (top.cost > math.max(1.0, lower.length / 3)) {
       return SpellcheckCorrection(token, token, 'ambiguous');
     }
-    // Großschreibung nur zu bekannten Beleg-/Produktbegriffen korrigieren.
+    // Uppercase: only correct to known receipt/product terms.
     if (allCapsNeedsBoost && !_boostedTerms.contains(top.word)) {
       return unchanged;
     }
     return SpellcheckCorrection(token, _applyCase(token, top.word), 'fuzzy');
   }
 
-  /// Erlaubte (gewichtete) Fehlerzahl je Wortlänge: 4–7 → 1 … 20+ → 5.
+  /// Allowed (weighted) error count per word length: 4–7 → 1 … 20+ → 5.
   static int _maxErrorsFor(int length) => (length ~/ 4).clamp(1, 5);
 
 
@@ -452,7 +452,7 @@ class OcrSpellchecker {
     return found.values.toList();
   }
 
-  /// Prüft, ob ein Wort in einem der aktivierten Wörterbücher vorkommt.
+  /// Checks whether a word appears in one of the enabled dictionaries.
   bool isKnownWord(String lower) {
     for (final dict in dictionaries.values) {
       if (dict.containsKey(lower)) return true;
@@ -460,11 +460,11 @@ class OcrSpellchecker {
     return false;
   }
 
-  /// Zerlegbarkeit in 2–3 bekannte Teilwörter (deutsche Komposita).
+  /// Decomposability into 2–3 known subwords (German compounds).
   bool _isCompoundWord(String lower) {
     if (lower.length < 6) return false;
     final n = lower.length;
-    // dp[i] = true, wenn lower[0..i) zerlegbar ist.
+    // dp[i] = true if lower[0..i) can be decomposed.
     final dp = List<bool>.filled(n + 1, false);
     final parts = List<int>.filled(n + 1, 0);
     dp[0] = true;
@@ -495,7 +495,7 @@ class OcrSpellchecker {
   }
 
 
-  /// Substitutionskosten: häufige OCR-Verwechslungen sind billig.
+  /// Substitution costs: frequent OCR confusions are cheap.
   static double _substitutionCost(String a, String b) {
     if (a == b) return 0;
     final pair = a + b;
@@ -520,11 +520,11 @@ class OcrSpellchecker {
     return cheap[pair] ?? 1.0;
   }
 
-  /// Gewichtete Levenshtein-Distanz, bandbreitenbeschränkt auf [maxCost].
+  /// Weighted Levenshtein distance, band-limited to [maxCost].
   static double _weightedDistance(String a, String b, double maxCost) {
     if ((a.length - b.length).abs() > maxCost) return maxCost + 1;
     final n = b.length;
-    // Bandbreite in Zeichen: jeder Edit kostet mindestens 0.2.
+    // Band width in characters: every edit costs at least 0.2.
     final band = math.max(1, (maxCost / 0.2).ceil());
     var prev = List<double>.generate(n + 1, (i) => i.toDouble());
     for (var i = 0; i < a.length; i++) {
@@ -585,7 +585,7 @@ class OcrSpellchecker {
         variants.add(lower.substring(0, i) + r + lower.substring(i + 1));
       }
     }
-    // Mehrzeichen-Verwechslungen (rn <-> m, cl <-> d, vv <-> w, ii <-> u)
+    // Multi-character confusions (rn <-> m, cl <-> d, vv <-> w, ii <-> u)
     const multi = {'rn': 'm', 'cl': 'd', 'vv': 'w', 'ii': 'u'};
     for (final entry in multi.entries) {
       if (lower.contains(entry.key)) {

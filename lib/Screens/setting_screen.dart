@@ -563,8 +563,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
 
-      // Widget-Konfiguration (Standard + Instanzen) liegt im Support-
-      // Verzeichnis und muss explizit mit exportiert werden.
+      // Widget configuration (default + instances) lives in the support
+      // directory and must be exported explicitly as well.
       try {
         final supportDir = await getApplicationSupportDirectory();
         final widgetConfigFile =
@@ -645,7 +645,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     'auto_update_calendar',
     'preferred_calendar_app',
     'default_reminder_minutes',
-    'notif_template', // >>> NEU
+    'notif_template', // >>> NEW
     'use_ocr',
     'widget_use_app_accent',
     'widget_custom_color',
@@ -826,9 +826,9 @@ for (final field in ['bildPfade', 'kachelPfade']) {
   entry[field] = neuePfade;
 }
 
-// Zugeschnittene Foto-Kopien (bildBearbeitungen) remappen: sowohl der
-// Original-Pfad (Schlüssel) als auch der Pfad der bearbeiteten Kopie
-// (Wert 'edited') müssen auf Dateien im neuen App-Dokumentenordner zeigen.
+// Remap cropped photo copies (bildBearbeitungen): both the original
+// path (key) and the path of the edited copy (value 'edited') must
+// point to files in the new app documents folder.
 final rohBearbeitungen = entry['bildBearbeitungen']?.toString() ?? '';
 if (rohBearbeitungen.isNotEmpty) {
   try {
@@ -931,8 +931,8 @@ gueltige.add(entry);
           }
         });
 
-        // Widget-Konfiguration in den Support-Ordner zurückschreiben,
-        // damit Widget (Standard + Instanzen) sofort übernommen wird.
+        // Write the widget configuration back to the support folder so
+        // the widget (default + instances) picks it up immediately.
         try {
           final importedConfig =
               File('${extractPath.path}/${ReminderWidget.configFileName}');
@@ -1124,7 +1124,7 @@ gueltige.add(entry);
 
   Future<void> _zeigeDatenschutzerklaerung(
       BuildContext context, String lang) async {
-    // Ohne INTERNET-Berechtigung ist nur der Verbindungsstatus prüfbar.
+    // Without the INTERNET permission, only the connection status can be checked.
     if (await isOnline()) {
       final Uri url = Uri.parse(kPrivacyPolicyUrl);
 

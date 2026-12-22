@@ -111,7 +111,7 @@ class _AddScreenState extends State<AddScreen> {
   bool _istEigeneGarantieSelected = false;
   String _kategorie = 'electronics';
 
-  // Version-Counter für Bilder, um Cache zu umgehen nach Bearbeitung
+  // Version counter for images to bypass the cache after editing
   final Map<String, int> _imageVersions = {};
 
   void _incrementImageVersion(String path) {
@@ -493,8 +493,8 @@ class _AddScreenState extends State<AddScreen> {
     return XFile(zielPfad);
   }
 
-  /// Wendet die EXIF-Orientierung dauerhaft an und entfernt sie.
-  /// Danach stimmen Anzeige, PDF-Export und OCR immer überein.
+  /// Bakes the EXIF orientation in permanently and strips it.
+  /// Afterwards display, PDF export and OCR always agree.
   Future<void> _bakeExifOrientation(String pfad) async {
     try {
       final bytes = await File(pfad).readAsBytes();
@@ -513,7 +513,7 @@ class _AddScreenState extends State<AddScreen> {
         await File(pfad).writeAsBytes(Uint8List.fromList(baked));
       }
     } catch (_) {
-      // Bei Fehlern bleibt das Original erhalten (OCR korrigiert EXIF selbst).
+      // On errors the original is kept (OCR fixes EXIF itself).
     }
   }
 
@@ -548,7 +548,7 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _analysiereFoto(String bildPfad) async {
-    // Backward-compat: fragt den Nutzer, falls kein Modus übergeben wurde.
+    // Backward-compat: asks the user if no mode was passed.
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
     final modus = await showDialog<String>(
@@ -575,8 +575,8 @@ class _AddScreenState extends State<AddScreen> {
 
   Route<void>? _ladeRoute;
 
-  /// Entfernt Zeilen mit sehr niedriger OCR-Konfidenz (< 25) – dort steht
-  /// fast nur Zeichensalat, der den Parser verwirrt.
+  /// Removes lines with very low OCR confidence (< 25) – those are almost
+  /// pure gibberish that confuses the parser.
   String _filterLowConfidence(String text) {
     final conf = OcrService.lastLineConfidence;
     if (conf.isEmpty) return text;
@@ -600,10 +600,10 @@ class _AddScreenState extends State<AddScreen> {
     if (kDebugMode) debugPrint('[OCR] $message');
   }
 
-  /// Abdunkelndes Lade-Overlay während der OCR-Analyse.
-  /// Hell: weißlich abgedunkelt, Dunkel: schwarz abgedunkelt.
-  /// Wird als exakte Route gehalten, damit sie zuverlässig nur sich selbst
-  /// schließt (kein versehentliches Poppen des Review-Dialogs).
+  /// Dimming loading overlay during the OCR analysis.
+  /// Light: dimmed whitish, Dark: dimmed black.
+  /// Kept as an exact route so it reliably only closes itself
+  /// (no accidental popping of the review dialog).
   void _zeigeLadeOverlay(String lang) {
     if (_ladeRoute != null || !mounted) return;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -655,13 +655,13 @@ class _AddScreenState extends State<AddScreen> {
     if (!mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     if (route.isActive) {
-      // Entfernt genau diese Route – unabhängig davon, was oben liegt.
+      // Removes exactly this route – no matter what is on top.
       navigator.removeRoute(route);
     }
   }
 
-  /// Startzeit des laufenden Scans – verhindert, dass ein hängender Lauf
-  /// alle weiteren Scans blockiert.
+  /// Start time of the running scan – prevents a hanging run from
+  /// blocking all further scans.
   DateTime? _analyseStart;
 
   Future<void> _analysiereFotoModus(String bildPfad, String modus,
@@ -680,8 +680,8 @@ class _AddScreenState extends State<AddScreen> {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final lang = settings.languageCode;
 
-    // Sicherheitsnetz: Wenn das Lade-Overlay geschlossen ist, aber der
-    // Review-Dialog nie erscheint, bekommt der Nutzer eine Meldung.
+    // Safety net: if the loading overlay was closed but the review
+    // dialog never appears, the user gets a message.
     var checkDialog = false;
     var dialogOpened = false;
     var hadError = false;
@@ -697,20 +697,20 @@ class _AddScreenState extends State<AddScreen> {
         _zeigeFehler(getText(lang, 'ocr_disabled'));
         return;
       }
-      // Das OCR-Plugin ist nur auf arm64 verfügbar.
+      // The OCR plugin is only available on arm64.
       if (!OcrModelManager.supportsOcr) {
         _ocrLog('Abbruch: nicht unterstützte Plattform/ABI');
         _zeigeFehler(getText(lang, 'ocr_unsupported_device'));
         return;
       }
-      // Engine vorab initialisieren – Fehler erscheinen sofort und sichtbar.
+      // Pre-initialize the engine – errors show up immediately and visibly.
       try {
         OcrService.ocrModel = settings.ocrModel;
         await OcrService.instance.warmUp();
       } catch (e) {
         if (e is OcrModelMissingException && mounted) {
-          // Modelle fehlen (z. B. nach Neuinstallation oder Löschen):
-          // kein Absturz, sondern Nachladen anbieten.
+          // Models are missing (e.g. after a reinstall or deletion):
+          // no crash – offer to re-download instead.
           _ocrLog('OCR-Modell fehlt: ${e.fileName}');
           final installed = await showOcrModelsMissingPrompt(context, settings);
           if (!installed) return;
@@ -735,8 +735,8 @@ class _AddScreenState extends State<AddScreen> {
       }
       _ocrLog('Start: modus=$modus, bild=$bildPfad');
 
-      // Wörterbücher parallel zur OCR laden – vermeidet die Pause nach der
-      // Erkennung (erster Scan: Laden dauert einen Moment).
+      // Load dictionaries in parallel with the OCR – avoids the pause
+      // after recognition (first scan: loading takes a moment).
       final dictionariesFuture = settings.spellcheckEnabled
           ? OcrSpellchecker.loadDictionaries(settings.spellcheckLanguages)
           : null;
@@ -763,13 +763,13 @@ class _AddScreenState extends State<AddScreen> {
 
       final hasText = text.trim().isNotEmpty;
       if (!hasText) {
-        // Kein Text: trotzdem den Review-Dialog öffnen, damit der Nutzer
-        // erneut analysieren oder abbrechen kann (statt stiller Rückkehr).
+        // No text: still open the review dialog so the user can
+        // re-analyze or cancel (instead of silently returning).
         _ocrLog('Warnung: kein Text erkannt – Dialog mit Wiederholen-Option');
       }
 
-      // Offline-Rechtschreibprüfung: nur eindeutige OCR-Fehler korrigieren.
-      // Der Rohtext bleibt für Review-Dialog und Debug-Export erhalten.
+      // Offline spell check: only fix clear OCR errors.
+      // The raw text is kept for the review dialog and debug export.
       final rawText = text;
       String correctedText = text;
       List<SpellcheckSegment>? spellcheckSegments;
@@ -781,8 +781,8 @@ class _AddScreenState extends State<AddScreen> {
             protectedWords: await OcrService.protectedBrandWords(),
             primaryLanguage: lang,
           );
-          // Steuer- und Zahlungszeilen werden nie korrigiert; der Rest des
-          // Textes schon, damit auch untere Belegabschnitte korrigiert werden.
+          // Tax and payment lines are never corrected; the rest of the
+          // text is, so lower receipt sections get corrected as well.
           final conf = OcrService.lastLineConfidence;
           final rawLines = text.split('\n');
           final correctedLines = <String>[];
@@ -821,8 +821,8 @@ class _AddScreenState extends State<AddScreen> {
 
       final candidates = await OcrService.extractCandidates(correctedText);
 
-      // Layout-Auswertung zusätzlich: Name und Preis über die Position
-      // paaren (hilft besonders bei mehrspaltigen Rechnungen).
+      // Additional layout evaluation: pair name and price by their
+      // positions (helps especially with multi-column invoices).
       final layoutCandidates =
           LayoutProductExtractor.extract(OcrService.lastLines);
       final mergedCandidates = <Map<String, String>>[];
@@ -849,13 +849,13 @@ class _AddScreenState extends State<AddScreen> {
 
       if (!mounted) {
         _ocrLog('Abbruch: Widget nicht mehr mounted');
-        // Meldung übernimmt das finally-Sicherheitsnetz.
+        // The message is handled by the finally safety net.
         checkDialog = true;
         return;
       }
       checkDialog = true;
-      // Overlay erst schließen, wenn alles fertig ist – Dialog direkt danach,
-      // damit kein leerer Moment entsteht.
+      // Only close the overlay once everything is done – open the dialog
+      // right after, so there is no empty moment in between.
       _schliesseLadeOverlay();
       dialogOpened = true;
       final choice =
@@ -863,9 +863,9 @@ class _AddScreenState extends State<AddScreen> {
               lang, parsed, mergedCandidates, rawText, spellcheckSegments);
       _ocrLog('Dialog-Ergebnis: '
           '${choice == null ? "abgelehnt" : choice == "retry" ? "erneut analysieren" : "übernommen"}');
-      if (choice == null) return; // abgelehnt
+      if (choice == null) return; // declined
       if (choice == 'retry') {
-        // Guard freigeben, sonst würde der erneute Aufruf ignoriert.
+        // Release the guard, otherwise the repeat call would be ignored.
         _analyseStart = null;
         await _analysiereFotoModus(bildPfad, modus, dokument: dokument);
         return;
@@ -920,7 +920,7 @@ class _AddScreenState extends State<AddScreen> {
       if (mounted) _zeigeFehler('${getText(lang, 'ocr_failed')}: $e');
     } finally {
       _analyseStart = null;
-      // Sicherheitsnetz: Overlay immer schließen (idempotent).
+      // Safety net: always close the overlay (idempotent).
       _schliesseLadeOverlay();
       if (checkDialog && !dialogOpened && !hadError) {
         _ocrLog('Sicherheitsnetz: Dialog nicht geöffnet -> Fehlermeldung');
@@ -936,7 +936,7 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  /// Teilt den Debug-Export der letzten OCR-Analyse (nur Debug-Builds).
+  /// Shares the debug export of the last OCR analysis (debug builds only).
   Future<void> _shareOcrDebug() async {
     final dir = OcrService.lastDebugDir;
     if (dir == null) return;
@@ -953,9 +953,9 @@ class _AddScreenState extends State<AddScreen> {
     } catch (_) {}
   }
 
-  /// Zeigt die erkannten Daten zur Prüfung an.
-  /// Rückgabe: `null` = nicht übernehmen, `'retry'` = erneut analysieren,
-  /// `Map<String,String>` = ausgewählte Felder übernehmen.
+  /// Shows the recognized data for review.
+  /// Return: `null` = discard, `'retry'` = analyze again,
+  /// `Map<String,String>` = apply the selected fields.
   Future<Object?> _zeigeOcrErgebnisDialog(
     String lang,
     Map<String, String> parsed,
@@ -1079,8 +1079,8 @@ class _AddScreenState extends State<AddScreen> {
                               }
                             }),
                           ),
-                      // Rohtext zur Kontrolle anzeigen (hilfreich bei
-                      // schlechter Erkennung).
+                      // Show the raw text for checking (helpful with
+                      // poor recognition).
                       if (rawText.trim().isNotEmpty)
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
@@ -1244,8 +1244,8 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  /// Wählt ein Foto (Kamera/Galerie) und analysiert es direkt im gewünschten
-  /// Modus – [asDocument] true = Dokument, false = Beleg.
+  /// Picks a photo (camera/gallery) and analyzes it directly in the
+  /// desired mode – [asDocument] true = document, false = receipt.
   Future<void> _waehleFotoUndAnalysiere(bool asDocument) async {
     final lang =
         Provider.of<SettingsProvider>(context, listen: false).languageCode;
@@ -1275,11 +1275,11 @@ class _AddScreenState extends State<AddScreen> {
       if (picked == null || !mounted) return;
       await _analysiereFotoModus(picked.path, 'whole', dokument: asDocument);
     } catch (_) {
-      // Fehler werden im Analyse-Dialog gemeldet.
+      // Errors are reported in the analysis dialog.
     }
   }
 
-  /// Ein Analyse-Bereich (Hineinziehen oder Antippen) für Beleg/Dokument.
+  /// An analysis area (drag in or tap) for receipt/document.
   Widget _buildAnalysisDropArea({
     required bool asDocument,
     required IconData icon,
@@ -1348,8 +1348,9 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  /// Analyse-Bereiche im Dokument-Modus: links Dokument, rechts Beleg.
-  /// Ist nur eine Analyse-Art aktiviert, wird sie in voller Breite gezeigt.
+  /// Analysis areas in document mode: document on the left, receipt on
+  /// the right. If only one analysis type is enabled, it is shown at
+  /// full width.
   Widget _buildAnalysisAreas(SettingsProvider settings) {
     final lang = settings.languageCode;
     final showReceipt = settings.receiptAnalysisEnabled;
@@ -1385,7 +1386,7 @@ class _AddScreenState extends State<AddScreen> {
     return showDocument ? documentArea : receiptArea;
   }
 
-  /// Bisheriger einzelner Analyse-Bereich (OCR an, Dokument-Modus aus).
+  /// Previous single analysis area (OCR on, document mode off).
   Widget _buildLegacyAnalysisArea(SettingsProvider settings) {
     final lang = settings.languageCode;
     return DragTarget<String>(
@@ -1618,8 +1619,8 @@ class _AddScreenState extends State<AddScreen> {
     return localizeTimeOfDay(time.hour, time.minute, lang, useAmPm);
   }
 
-  /// Dedupliziert Vorschläge ohne Beachtung der Groß-/Kleinschreibung
-  /// (behält die erste Schreibweise bei).
+  /// Deduplicates suggestions case-insensitively
+  /// (keeps the first spelling).
   List<String> _dedupeSuggestions(Iterable<String> values) {
     final seen = <String>{};
     final out = <String>[];
@@ -1698,7 +1699,7 @@ class _AddScreenState extends State<AddScreen> {
         errorMsg += '${getText(lang, "error_price_invalid")}\n';
       }
 
-      // Store (Laden) ist optional; Hersteller ist Pflicht.
+      // Store is optional; manufacturer is required.
       if (hersteller.isEmpty) {
         _herstellerError = true;
         hasError = true;
@@ -2809,9 +2810,9 @@ class _RegionSelectorDialogState extends State<_RegionSelectorDialog> {
                 _boxKey.currentContext?.findRenderObject() as RenderBox?;
             final size = renderBox?.size ?? const Size(1, 1);
              final rect = Rect.fromPoints(_start!, _current!);
-             // Bild wird mit BoxFit.contain angezeigt -> tatsaechliche
-             // Bildflaeche (offset/size) berechnen und Koordinaten darauf mappen,
-             // damit die Auswahl nicht verzerrt wird.
+             // Image is displayed with BoxFit.contain -> compute the actual
+             // image area (offset/size) and map coordinates onto it,
+             // so the selection is not distorted.
              double imgLeft = 0, imgTop = 0, imgW = size.width, imgH = size.height;
              final imgSize = _imageSize;
              if (imgSize != null && imgSize.width > 0 && imgSize.height > 0) {
