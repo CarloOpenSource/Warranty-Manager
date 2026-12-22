@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:garantiemanager/ui/grouped_card.dart';
 import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
 import 'package:garantiemanager/services/settings_provider.dart';
-import 'package:garantiemanager/screens/spellcheck_languages_screen.dart';
+import 'package:garantiemanager/screens/settings/spellcheck_languages_screen.dart';
 import 'ocr_model_setup.dart';
 import 'ocr_models_screen.dart';
 
