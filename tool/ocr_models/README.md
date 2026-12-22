@@ -18,6 +18,21 @@ Speicher (`getApplicationSupportDirectory()/ocr_models`) geladen.
 
 Die App lädt sie zur Laufzeit herunter – sie sind bewusst nicht im Repo.
 
+## Lokale Python-Skripte (Vergleich/Konvertierung)
+
+`compare_rec.py`, `convert_latin_rec.py` und `extract_latin_dict.py`
+brauchen eine lokale Python-Umgebung. Die exakten Paketversionen stehen in
+`tool/ocr_models/requirements.txt`:
+
+```powershell
+cd tool/ocr_models
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+```
+
+`.venv/`, `.cache/` und `models/` sind gitignored; die Anzeige der Caches in
+der IDE ist zusätzlich in `.vscode/settings.json` deaktiviert.
+
 ## Manifest-Format (`ocr_models.json`)
 
 ```json

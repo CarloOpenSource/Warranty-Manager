@@ -104,6 +104,28 @@ Notes for maintainers:
 
 **System Requirements:** Android 7.0+ (API 24). Offline OCR additionally requires a 64-bit ARM device (`arm64-v8a`, which covers practically all current phones and tablets). On 32-bit and `x86_64` devices the app works fully, just without OCR.
 
+## Project Structure
+
+| Path | What it contains |
+|---|---|
+| `lib/main.dart` | App entry point and the home screen |
+| `lib/screens/` | All screens (add, detail, edit, expiry, settings, splash, …) |
+| `lib/screens/settings/` | Settings sub-screens: colors, gestures, notifications, OCR, widgets, updates, … |
+| `lib/screens/tutorial/` | Onboarding tutorial |
+| `lib/services/` | App services: settings, notifications, calendar sync, startup checks, updates |
+| `lib/services/ocr/` | Offline OCR pipeline: engine, spellchecker, entity extraction, model management |
+| `lib/ui/` | Shared UI building blocks: design tokens, grouped cards, animations, snackbars |
+| `lib/utils/` | Helpers without UI: ABI detection, version, connectivity, reminder widget, crop helper |
+| `lib/translations/` | DE/EN/FR/ES string maps |
+| `test/` | Unit tests plus receipt fixtures in `test/fixtures/receipts/` |
+| `tool/` | Developer scripts: OCR model packaging (`tool/ocr_models/`), image optimization, 16KB page-size check |
+| `packages/flutter_paddle_ocr_v5/` | Local fork of the Paddle OCR plugin (built with 16KB-page linking) |
+| `android/` | Native Android side, including the home-screen reminder widget in Kotlin |
+| `web/` | Web build target (GitHub Pages deployment) |
+| `assets/` | Logo, fonts, license texts, OCR/spellcheck dictionaries |
+
+The app currently targets **Android and web only** (see `.github/workflows/`). Other platform folders (`ios`, `macos`, `windows`, `linux`) are not part of the build and can be regenerated with `flutter create --platforms=<platform> .` if ever needed.
+
 ## Privacy Policy
 Warranty Manager does not collect, store, or transmit any personal data. All information entered into the application, including photos and OCR results, remains stored and processed locally on your device.
 

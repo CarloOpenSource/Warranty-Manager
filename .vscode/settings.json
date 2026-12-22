@@ -1,0 +1,6 @@
+{
+    "files.exclude": {
+        "tool/ocr_models/.venv": true,
+        "tool/ocr_models/.cache": true
+    }
+}
