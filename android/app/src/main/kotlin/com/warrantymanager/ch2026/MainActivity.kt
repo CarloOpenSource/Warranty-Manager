@@ -103,8 +103,8 @@ class MainActivity : FlutterActivity() {
                         result.success(ids.toList())
                     }
                     "openWidgetConfig" -> {
-                        // Öffnet die native Widget-Konfiguration für eine
-                        // Instanz (oder den Standard, wenn id fehlt/0).
+                        // Opens the native widget configuration for an
+                        // instance (or the default if id is missing/0).
                         val id = call.argument<Int>("id") ?: 0
                         val intent = Intent(this, WidgetConfigActivity::class.java).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -121,9 +121,9 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * ABI, in der dieser Prozess tatsächlich läuft – nicht die beste ABI
-     * des Geräts. os.arch und Process.is64Bit() beschreiben den laufenden
-     * Prozess (z. B. „armv8l" für einen 32-bit-Prozess auf arm64-Hardware).
+     * ABI this process actually runs in – not the device's best ABI.
+     * os.arch and Process.is64Bit() describe the running process
+     * (e.g. "armv8l" for a 32-bit process on arm64 hardware).
      */
     private fun processAbi(): String {
         val arch = (System.getProperty("os.arch") ?: "").lowercase()
@@ -135,7 +135,7 @@ class MainActivity : FlutterActivity() {
                 arch.contains("i386") || arch.contains("i686") ->
                 return if (is64) "x86_64" else "x86"
         }
-        // Fallback: Geräte-ABIs.
+        // Fallback: device ABIs.
         val supported = Build.SUPPORTED_ABIS.toList()
         if (is64) {
             if (supported.contains("arm64-v8a")) return "arm64-v8a"
@@ -146,7 +146,7 @@ class MainActivity : FlutterActivity() {
         return supported.firstOrNull() ?: "unknown"
     }
 
-    /** Lädt testweise die OCR-Bibliothek – false, wenn sie fehlt. */
+    /** Probe-loads the OCR library – false if it is missing. */
     private fun probeOcrLibraries(): Boolean {
         return try {
             System.loadLibrary("Native")

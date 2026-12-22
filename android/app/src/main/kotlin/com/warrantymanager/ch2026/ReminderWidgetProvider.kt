@@ -24,13 +24,13 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /**
- * Scrollbares Homescreen-Widget mit den nächsten Garantie-Ablaufdaten.
+ * Scrollable home-screen widget showing upcoming warranty expiry dates.
  *
- * Die App schreibt pro Widget-Instanz die gerenderten Zeilen nach
- * files/reminder_widget[_<id>].json; die Darstellung (Farbe, Deckkraft,
- * Eckenradius) liegt in files/widget_config.json und wird hier pro
- * Instanz gelesen. Dadurch lassen sich Widgets sowohl in der App als
- * auch über die native Konfigurationsseite des Launchers einstellen.
+ * The app writes the rendered rows per widget instance to
+ * files/reminder_widget[_<id>].json; the appearance (color, opacity,
+ * corner radius) is stored in files/widget_config.json and read here
+ * per instance. This allows configuring widgets both in the app and
+ * via the launcher's native configuration page.
  */
 class ReminderWidgetProvider : AppWidgetProvider() {
 
@@ -80,10 +80,10 @@ class ReminderWidgetProvider : AppWidgetProvider() {
     }
 
     private fun buildViews(context: Context, widgetId: Int): RemoteViews {
-        // Zwischen zwei identischen Layouts wechseln: Manche Launcher
-        // wenden bei gleicher Layout-ID die alten RemoteViews erneut an
-        // und ignorieren Farbänderungen. Die wechselnde Layout-ID
-        // erzwingt einen Neuaufbau mit den aktuellen Werten.
+        // Switch between two identical layouts: some launchers re-apply
+        // the old RemoteViews when the layout ID stays the same and ignore
+        // color changes. The alternating layout ID forces a rebuild with
+        // the current values.
         val prefs = context.getSharedPreferences(
             "reminder_widget_state", Context.MODE_PRIVATE
         )
@@ -182,7 +182,7 @@ class ReminderWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** Liefert die Einträge für die scrollbare Widget-Liste. */
+/** Provides the entries for the scrollable widget list. */
 class ReminderWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(
         intent: Intent
@@ -307,7 +307,7 @@ private object ReminderWidgetEntries {
                     return WidgetData(readRows(JSONArray(raw)), null)
                 }
             } catch (_: Exception) {
-                // Nächste Datei versuchen.
+                // Try the next file.
             }
         }
         return WidgetData(emptyList(), null)

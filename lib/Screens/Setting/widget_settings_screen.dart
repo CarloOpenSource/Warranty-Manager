@@ -7,12 +7,12 @@ import '../../Services/Helpers/snackbar_helper.dart';
 import '../../Services/settings_provider.dart';
 import 'color_picker_dialog.dart';
 
-/// Widget-Baukasten: analog zum Benachrichtigungs-Template können hier die
-/// Bausteine und das Trennzeichen des Homescreen-Widgets angepasst werden.
-/// Änderungen werden sofort gespeichert und an das Widget übergeben.
-/// Über die Auswahl oben lässt sich der Standard oder ein einzelnes
-/// Widget (Instanz) bearbeiten – dieselben Werte, die auch die native
-/// Konfigurationsseite des Launchers schreibt.
+/// Widget builder: like the notification template, the building blocks and
+/// separator of the home-screen widget can be customized here.
+/// Changes are saved immediately and passed to the widget.
+/// The selection at the top lets you edit the default or a single widget
+/// (instance) – the same values that the launcher's native configuration
+/// page writes.
 class WidgetSettingsScreen extends StatefulWidget {
   const WidgetSettingsScreen({super.key});
 
@@ -49,7 +49,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Änderungen von der Launcher-Konfigurationsseite übernehmen.
+    // Pick up changes from the launcher configuration page.
     if (state == AppLifecycleState.resumed && _loaded) {
       _load();
     }
@@ -636,7 +636,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     final foreground =
         accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
     final subForeground = foreground.withValues(alpha: 0.85);
-    // padding so Text bei großen Eckenradien nicht abgehackt wird
+    // Padding so the text is not clipped at large corner radii.
     final previewPadding = _cornerRadius * 0.75 + 4 > 12
         ? (_cornerRadius * 0.75 + 4).roundToDouble()
         : 12.0;

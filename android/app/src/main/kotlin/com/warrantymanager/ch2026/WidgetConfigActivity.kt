@@ -20,10 +20,10 @@ import android.widget.Toast
 import kotlin.math.roundToInt
 
 /**
- * Native Konfigurationsseite für das Widget. Wird vom Launcher beim
- * Platzieren und (je nach Launcher) beim Bearbeiten geöffnet. Schreibt
- * dieselbe widget_config.json wie die App – Änderungen wirken sofort
- * im Widget und werden in der App übernommen.
+ * Native configuration page for the widget. Opened by the launcher when
+ * the widget is placed and (depending on the launcher) when it is edited.
+ * Writes the same widget_config.json as the app – changes take effect in
+ * the widget immediately and are picked up by the app.
  */
 class WidgetConfigActivity : Activity() {
 

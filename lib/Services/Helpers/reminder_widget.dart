@@ -8,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notification_template_helper.dart';
 
-/// Konfiguration eines einzelnen Widgets (Standard oder konkrete Instanz):
-/// Bausteine, Trennzeichen, Farbe, Deckkraft und Eckenradius.
+/// Configuration of a single widget (default or a specific instance):
+/// building blocks, separator, color, opacity, and corner radius.
 class WidgetInstanceConfig {
   List<Map<String, String>> template;
   String separatorMode;
@@ -114,9 +114,9 @@ class WidgetInstanceConfig {
       );
 }
 
-/// Gesamte Widget-Konfiguration: Standardwert plus Einträge pro
-/// Widget-Instanz (Android-Widget-ID). Wird in `widget_config.json`
-/// gespeichert und ist Teil des Backups.
+/// Complete widget configuration: default value plus entries per widget
+/// instance (Android widget ID). Stored in `widget_config.json` and
+/// included in the backup.
 class WidgetConfigFile {
   WidgetInstanceConfig defaultConfig;
   final Map<int, WidgetInstanceConfig> instances;
@@ -167,8 +167,8 @@ class WidgetConfigFile {
   }
 }
 
-/// Konfiguration des Homescreen-Widgets (Bausteine + Trennzeichen),
-/// analog zur Benachrichtigungs-Vorlage, aber getrennt gespeichert.
+/// Configuration of the home-screen widget (building blocks + separator),
+/// similar to the notification template but stored separately.
 class WidgetRenderConfig {
   final List<Map<String, String>> template;
   final String separatorMode;
@@ -186,8 +186,8 @@ class WidgetRenderConfig {
       NotificationTemplateHelper.resolveSeparator(separatorMode, customSeparator);
 }
 
-/// Rendert die Widget-Zeilen aus den Geräte-Daten und übergibt sie an das
-/// native Android-Widget (scrollbare Liste in `reminder_widget.json`).
+/// Renders the widget rows from the device data and passes them to the
+/// native Android widget (scrollable list in `reminder_widget.json`).
 class ReminderWidget {
   ReminderWidget._();
 
@@ -200,7 +200,7 @@ class ReminderWidget {
   static const String useAppAccentKey = 'widget_use_app_accent';
   static const String configFileName = 'widget_config.json';
 
-  /// Standard: Name + verbleibende Tage, getrennt mit „ – ".
+  /// Default: name + days left, separated by " – ".
   static List<Map<String, String>> defaultTemplate() =>
       WidgetInstanceConfig.standard().template;
 
@@ -209,8 +209,8 @@ class ReminderWidget {
     return File(path.join(dir.path, name));
   }
 
-  /// Lädt die komplette Widget-Konfiguration. Fehlt die Datei, werden die
-  /// bisherigen SharedPreferences-Werte einmalig übernommen (Migration).
+  /// Loads the complete widget configuration. If the file is missing, the
+  /// previous SharedPreferences values are taken over once (migration).
   static Future<WidgetConfigFile> loadConfigFile() async {
     try {
       final file = await _supportFile(configFileName);
@@ -272,7 +272,7 @@ class ReminderWidget {
     await file.writeAsString(jsonEncode(config.toJson()));
   }
 
-  /// Aktuelle Widget-IDs vom System (null = Abfrage fehlgeschlagen).
+  /// Current widget IDs from the system (null = query failed).
   static Future<List<int>?> getWidgetIds() async {
     try {
       final ids = await _channel.invokeListMethod<int>('getWidgetIds');
@@ -282,7 +282,7 @@ class ReminderWidget {
     }
   }
 
-  /// Kompatibilitäts-Wrapper: Render-Konfiguration des Standards.
+  /// Compatibility wrapper: render configuration of the default entry.
   static Future<WidgetRenderConfig> loadConfig() async {
     final file = await loadConfigFile();
     return file.defaultConfig.toRenderConfig();
@@ -298,9 +298,9 @@ class ReminderWidget {
     await saveConfigFile(file);
   }
 
-  /// Aktualisiert die Widget-Daten (no-op auf anderen Plattformen).
-  /// Schreibt die Standard-Datei plus eine Datei pro Widget-Instanz mit
-  /// eigener Konfiguration.
+  /// Updates the widget data (no-op on other platforms).
+  /// Writes the default file plus one file per widget instance with its
+  /// own configuration.
   static Future<void> update(List<Map<String, String>> devices) async {
     if (!Platform.isAndroid) return;
     try {
@@ -360,12 +360,12 @@ class ReminderWidget {
       }
       await _channel.invokeMethod('updateWidgets');
     } catch (_) {
-      // Widget ist optional – Fehler dürfen die App nicht stören.
+      // The widget is optional – errors must not break the app.
     }
   }
 
-  /// Lädt die gespeicherten Geräte neu und aktualisiert das Widget
-  /// (z. B. nach einer Änderung im Widget-Baukasten).
+  /// Reloads the stored devices and updates the widget
+  /// (e.g. after a change in the widget builder).
   static Future<void> refreshFromStorage() async {
     if (!Platform.isAndroid) return;
     try {
@@ -383,7 +383,7 @@ class ReminderWidget {
     } catch (_) {}
   }
 
-  /// Alle Geräte mit Ablauf ab heute, aufsteigend nach Ablaufdatum.
+  /// All devices expiring from today on, ascending by expiry date.
   static List<Map<String, String>> sortedUpcoming(
       List<Map<String, String>> devices) {
     final now = DateTime.now();
@@ -398,7 +398,7 @@ class ReminderWidget {
     return upcoming.map((e) => e.value).toList();
   }
 
-  /// Rendert für jedes Gerät eine Widget-Zeile aus der Vorlage.
+  /// Renders one widget row per device from the template.
   static List<String> renderRows({
     required List<Map<String, String>> devices,
     required WidgetRenderConfig config,
