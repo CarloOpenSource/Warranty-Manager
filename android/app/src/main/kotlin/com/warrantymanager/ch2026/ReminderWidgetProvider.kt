@@ -166,7 +166,16 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         )
         views.setOnClickPendingIntent(R.id.widget_title, pending)
         views.setOnClickPendingIntent(R.id.widget_empty, pending)
-        views.setPendingIntentTemplate(R.id.widget_list, pending)
+        // The list template gets its own MUTABLE PendingIntent: fill-in
+        // intents from list rows are only applied to mutable records, and
+        // the direct-click record must not be shared with the template.
+        val templatePending = PendingIntent.getActivity(
+            context,
+            widgetId + TEMPLATE_REQUEST_CODE_OFFSET,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+        views.setPendingIntentTemplate(R.id.widget_list, templatePending)
 
         val adapterIntent = Intent(context, ReminderWidgetService::class.java).apply {
             putExtra("appWidgetId", widgetId)
@@ -179,6 +188,10 @@ class ReminderWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "com.warrantymanager.ch2026.REFRESH_WIDGET"
+
+        // Request-code offset so the mutable list-template PendingIntent never
+        // collides with the immutable direct-click record of the same widget.
+        private const val TEMPLATE_REQUEST_CODE_OFFSET = 10000
     }
 }
 
