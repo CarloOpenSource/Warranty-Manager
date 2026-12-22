@@ -1,0 +1,4 @@
+# OCR-Manifest und Signatur bytegenau mit LF-Zeilenenden, sonst passt die
+# Ed25519-Signatur je nach Checkout-Plattform (Windows CRLF vs. Linux LF) nicht.
+tool/ocr_models/ocr_models.json text eol=lf
+tool/ocr_models/ocr_models.json.sig text eol=lf
