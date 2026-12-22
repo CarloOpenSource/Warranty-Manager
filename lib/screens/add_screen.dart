@@ -8,23 +8,23 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../Services/settings_provider.dart';
-import '../Services/notification_service.dart';
-import 'package:garantiemanager/Manual/tutorial.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/services/notification_service.dart';
+import 'package:garantiemanager/screens/tutorial/tutorial.dart';
 import 'dart:convert';
-import '../Services/calendar_service.dart';
-import 'package:garantiemanager/Screens/edit_screen.dart';
+import 'package:garantiemanager/services/calendar_service.dart';
+import 'package:garantiemanager/screens/edit_screen.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:garantiemanager/Services/OCR/ocr_service.dart'
-    if (dart.library.html) 'package:garantiemanager/Services/OCR/ocr_service_web.dart';
-import 'package:garantiemanager/Services/OCR/ocr_model_manager.dart';
-import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
-import 'package:garantiemanager/Services/OCR/layout_product_extractor.dart';
-import '../Services/Helpers/app_messenger.dart';
-import '../Services/Helpers/app_design.dart';
+import 'package:garantiemanager/services/ocr/ocr_service.dart'
+    if (dart.library.html) 'package:garantiemanager/services/ocr/ocr_service_web.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/ocr/ocr_spellchecker.dart';
+import 'package:garantiemanager/services/ocr/layout_product_extractor.dart';
+import 'package:garantiemanager/ui/app_messenger.dart';
+import 'package:garantiemanager/ui/app_design.dart';
 import 'package:image/image.dart' as img;
-import '../Services/Helpers/snackbar_helper.dart';
-import 'Setting/ocr_model_setup.dart';
+import 'package:garantiemanager/ui/snackbar_helper.dart';
+import 'package:garantiemanager/screens/settings/ocr_model_setup.dart';
 
 class _SettingsTimeLocalizations extends DefaultMaterialLocalizations {
   final String lang;

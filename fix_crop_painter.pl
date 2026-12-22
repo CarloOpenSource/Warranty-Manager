@@ -2,7 +2,7 @@ use strict;
 use warnings;
 use utf8;
 
-open(my $fh, "<:encoding(UTF-8)", "lib/Screens/edit_screen.dart") or die $!;
+open(my $fh, "<:encoding(UTF-8)", "lib/screens/edit_screen.dart") or die $!;
 my $content = do { local $/; <$fh> };
 close $fh;
 

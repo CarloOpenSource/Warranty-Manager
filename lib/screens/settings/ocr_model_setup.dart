@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../Services/OCR/ocr_model_manager.dart';
-import '../../Services/settings_provider.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 
 /// Asks on first launch whether offline OCR should be set up.
 ///

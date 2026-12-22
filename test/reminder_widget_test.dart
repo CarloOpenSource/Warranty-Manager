@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/Helpers/notification_template_helper.dart';
-import 'package:garantiemanager/Services/Helpers/reminder_widget.dart';
+import 'package:garantiemanager/utils/notification_template_helper.dart';
+import 'package:garantiemanager/utils/reminder_widget.dart';
 
 Map<String, String> _device(String name, String expiry) => {
       'name': name,

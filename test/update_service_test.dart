@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/Helpers/abi_types.dart';
-import 'package:garantiemanager/Services/update_service.dart';
+import 'package:garantiemanager/utils/abi_types.dart';
+import 'package:garantiemanager/services/update_service.dart';
 
 UpdateApkAsset _asset(String name, {int size = 1000}) => UpdateApkAsset(
       name: name,

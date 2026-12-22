@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Translations/translations_de.dart';
-import 'package:garantiemanager/Translations/translations_en.dart';
-import 'package:garantiemanager/Translations/translations_es.dart';
-import 'package:garantiemanager/Translations/translations_fr.dart';
+import 'package:garantiemanager/translations/translations_de.dart';
+import 'package:garantiemanager/translations/translations_en.dart';
+import 'package:garantiemanager/translations/translations_es.dart';
+import 'package:garantiemanager/translations/translations_fr.dart';
 
 void main() {
   test('alle Übersetzungsdateien enthalten dieselben Keys', () {

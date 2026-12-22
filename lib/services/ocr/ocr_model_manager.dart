@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-import '../Helpers/abi_helper.dart';
-import '../Helpers/connectivity_helper.dart';
+import 'package:garantiemanager/utils/abi_helper.dart';
+import 'package:garantiemanager/utils/connectivity_helper.dart';
 import 'ocr_manifest_signature.dart';
 
 /// A single file of a model package.

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/ocr_model_manager.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
 
 /// Prüft das ausgelieferte OCR-Manifest (tool/ocr_models/ocr_models.json).
 void main() {

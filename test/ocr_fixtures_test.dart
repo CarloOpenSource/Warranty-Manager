@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/entity_extractor_regex.dart';
+import 'package:garantiemanager/services/ocr/entity_extractor_regex.dart';
 
 /// Realistische Rauschen-Varianten eines Belegtextes (deterministisch).
 String addNoise(String text, Random rnd) {

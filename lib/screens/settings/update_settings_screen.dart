@@ -5,12 +5,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../Services/Helpers/grouped_card.dart';
-import '../../Services/Helpers/abi_helper.dart';
-import '../../Services/Helpers/app_version.dart';
-import '../../Services/OCR/ocr_model_manager.dart';
-import '../../Services/settings_provider.dart';
-import '../../Services/update_service.dart';
+import 'package:garantiemanager/ui/grouped_card.dart';
+import 'package:garantiemanager/utils/abi_helper.dart';
+import 'package:garantiemanager/utils/app_version.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/services/update_service.dart';
 import 'ocr_model_setup.dart';
 
 /// Update settings: check mode, channel (stable/beta) and installation.

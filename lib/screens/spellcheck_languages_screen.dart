@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../Services/OCR/ocr_spellchecker.dart';
-import '../Services/settings_provider.dart';
+import 'package:garantiemanager/services/ocr/ocr_spellchecker.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 
 /// Display name of a language (always in the language itself).
 String languageName(String code) {

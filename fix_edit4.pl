@@ -1,7 +1,7 @@
 use strict;
 use warnings;
 
-my $path = "lib/Screens/edit_screen.dart";
+my $path = "lib/screens/edit_screen.dart";
 open(my $fh, "<:encoding(UTF-8)", $path) or die $!;
 my @lines = <$fh>;
 close $fh;

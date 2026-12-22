@@ -5,8 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'Helpers/abi_helper.dart';
-import 'Helpers/connectivity_helper.dart';
+import 'package:garantiemanager/utils/abi_helper.dart';
+import 'package:garantiemanager/utils/connectivity_helper.dart';
 
 /// An APK file from a GitHub release.
 class UpdateApkAsset {

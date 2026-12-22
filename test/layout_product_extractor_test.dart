@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/layout_product_extractor.dart';
+import 'package:garantiemanager/services/ocr/layout_product_extractor.dart';
 
 void main() {
   test('paart Name links mit Preis rechts im selben Band', () {

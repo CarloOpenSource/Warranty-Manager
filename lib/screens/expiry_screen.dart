@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../Services/notification_service.dart';
-import '../Services/settings_provider.dart';
-import 'Setting/calendar_settings_dialog.dart';
-import 'package:garantiemanager/Manual/tutorial.dart';
+import 'package:garantiemanager/services/notification_service.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/screens/settings/calendar_settings_dialog.dart';
+import 'package:garantiemanager/screens/tutorial/tutorial.dart';
 import 'detail_screen.dart';
-import '../Services/calendar_service.dart';   
+import 'package:garantiemanager/services/calendar_service.dart';   
 import 'dart:convert';
-import '../Services/Helpers/snackbar_helper.dart';
+import 'package:garantiemanager/ui/snackbar_helper.dart';
 
 class ExpiryScreen extends StatefulWidget {
   final List<Map<String, String>> gerateListe;

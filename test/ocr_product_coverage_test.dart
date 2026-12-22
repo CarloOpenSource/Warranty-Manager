@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+import 'package:garantiemanager/services/ocr/ocr_spellchecker.dart';
 
 /// Repräsentative Produktnamen aus Elektronik, Möbeln und Haushalt
 /// (DE/EN/FR/ES gemischt) – unabhängig von der internen Liste gewählt.

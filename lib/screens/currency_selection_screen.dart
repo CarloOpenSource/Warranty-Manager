@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../Services/settings_provider.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 
 /// Separate screen for selecting the default currency and the up to 10
 /// available currencies (for the price selection in add_screen).

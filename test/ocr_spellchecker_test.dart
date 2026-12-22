@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+import 'package:garantiemanager/services/ocr/ocr_spellchecker.dart';
 
 void main() {
   // Kleine, kontrollierte Wörterbücher für deterministische Tests.

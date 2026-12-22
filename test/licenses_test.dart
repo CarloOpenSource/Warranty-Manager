@@ -6,7 +6,7 @@ void main() {
   test('alle registrierten Lizenz-Assets existieren und sind deklariert',
       () {
     final source =
-        File('lib/Services/settings_provider.dart').readAsStringSync();
+        File('lib/services/settings_provider.dart').readAsStringSync();
     final registered = RegExp(r"assets/licenses/[A-Za-z0-9_\-]+\.txt")
         .allMatches(source)
         .map((m) => m.group(0)!)

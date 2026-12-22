@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/ocr_spellchecker.dart';
+import 'package:garantiemanager/services/ocr/ocr_spellchecker.dart';
 
 Future<OcrSpellchecker> _realChecker() async {
   final dicts =

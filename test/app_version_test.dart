@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/Helpers/app_version.dart';
+import 'package:garantiemanager/utils/app_version.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 PackageInfo _info(String version, String build) => PackageInfo(

@@ -5,7 +5,7 @@
 //
 // "generate" erzeugt ein Schluesselpaar: der private Schluessel landet in
 // tool/ocr_models/keys/ (gitignored, SICHERN!), der oeffentliche Schluessel
-// wird ausgegeben und in lib/Services/OCR/ocr_model_manager.dart eingetragen.
+// wird ausgegeben und in lib/services/ocr/ocr_model_manager.dart eingetragen.
 //
 // Signiert wird kanonisch ueber die LF-Fassung der Datei: Auf Windows wird
 // sie per Autocrlf mit CRLF ausgecheckt, im Repo (und auf Linux) liegt sie

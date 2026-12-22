@@ -8,27 +8,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'Screens/add_screen.dart';
-import 'Screens/detail_screen.dart';
-import 'Screens/expiry_screen.dart';
-import 'Screens/setting_screen.dart';
-import 'Screens/Setting/update_settings_screen.dart';
-import 'Screens/Setting/ocr_model_setup.dart';
-import 'Services/OCR/ocr_model_manager.dart';
-import 'Services/update_service.dart';
-import 'Screens/splash_screen.dart';
-import 'Services/notification_service.dart';
-import 'Services/settings_provider.dart';
-import 'Services/startup_check.dart';
-import 'Services/Helpers/smooth_animations.dart';
-import 'Services/Helpers/abi_helper.dart';
-import 'Services/Helpers/reminder_widget.dart';
-import 'Services/Helpers/app_messenger.dart';
+import 'package:garantiemanager/screens/add_screen.dart';
+import 'package:garantiemanager/screens/detail_screen.dart';
+import 'package:garantiemanager/screens/expiry_screen.dart';
+import 'package:garantiemanager/screens/setting_screen.dart';
+import 'package:garantiemanager/screens/settings/update_settings_screen.dart';
+import 'package:garantiemanager/screens/settings/ocr_model_setup.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/update_service.dart';
+import 'package:garantiemanager/screens/splash_screen.dart';
+import 'package:garantiemanager/services/notification_service.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/services/startup_check.dart';
+import 'package:garantiemanager/ui/smooth_animations.dart';
+import 'package:garantiemanager/utils/abi_helper.dart';
+import 'package:garantiemanager/utils/reminder_widget.dart';
+import 'package:garantiemanager/ui/app_messenger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
-import 'Services/calendar_service.dart';
+import 'package:garantiemanager/services/calendar_service.dart';
 
-import 'Manual/tutorial.dart';
+import 'package:garantiemanager/screens/tutorial/tutorial.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse notificationResponse) {

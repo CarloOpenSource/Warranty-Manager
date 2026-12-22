@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/ocr_manifest_signature.dart';
-import 'package:garantiemanager/Services/OCR/ocr_model_manager.dart';
+import 'package:garantiemanager/services/ocr/ocr_manifest_signature.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
 
 void main() {
   test('echtes Release-Manifest ist mit dem eingebetteten Key signiert',

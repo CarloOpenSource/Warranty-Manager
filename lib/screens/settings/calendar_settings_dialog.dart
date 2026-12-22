@@ -7,9 +7,9 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../Services/calendar_service.dart';
-import '../../Services/settings_provider.dart';
-import '../../Services/Helpers/snackbar_helper.dart';
+import 'package:garantiemanager/services/calendar_service.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/ui/snackbar_helper.dart';
 
 Future<void> showCalendarSettingsDialog(BuildContext context) async {
   await showDialog<void>(

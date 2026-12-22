@@ -9,8 +9,8 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../Services/settings_provider.dart';
-import '../Services/Helpers/snackbar_helper.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/ui/snackbar_helper.dart';
 
 class EditScreen extends StatefulWidget {
   final String imageDataPath;

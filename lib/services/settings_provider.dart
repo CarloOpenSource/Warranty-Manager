@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:garantiemanager/Translations/translations_de.dart';
-import 'package:garantiemanager/Translations/translations_en.dart';
-import 'package:garantiemanager/Translations/translations_fr.dart';
-import 'package:garantiemanager/Translations/translations_es.dart';
+import 'package:garantiemanager/translations/translations_de.dart';
+import 'package:garantiemanager/translations/translations_en.dart';
+import 'package:garantiemanager/translations/translations_fr.dart';
+import 'package:garantiemanager/translations/translations_es.dart';
 
 const List<Map<String, String>> appCurrencies = [
   {'label_key': 'curr_eur', 'symbol': '€'},

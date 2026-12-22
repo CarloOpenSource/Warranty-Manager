@@ -57,12 +57,12 @@ Die App lädt das Manifest von:
 https://github.com/CarloOpenSource/Warranty-Manager/releases/download/ocr-models-v1/ocr_models.json
 ```
 
-(Definiert in `lib/Services/OCR/ocr_model_manager.dart`.)
+(Definiert in `lib/services/ocr/ocr_model_manager.dart`.)
 
 ## Signieren des Manifests
 
 Das Manifest wird mit Ed25519 signiert; der öffentliche Schlüssel ist in
-`lib/Services/OCR/ocr_model_manager.dart` eingebettet.
+`lib/services/ocr/ocr_model_manager.dart` eingebettet.
 
 ```powershell
 # Einmalig: Schlüsselpaar erzeugen (private Key -> tool/ocr_models/keys/,

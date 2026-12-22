@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:path_provider/path_provider.dart';           
-import '../main.dart'; 
+import 'package:garantiemanager/main.dart'; 
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../Services/Helpers/grouped_card.dart';
-import '../../Services/OCR/ocr_model_manager.dart';
-import '../../Services/settings_provider.dart';
+import 'package:garantiemanager/ui/grouped_card.dart';
+import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 import 'ocr_model_setup.dart';
 
 /// Manages the downloaded OCR models (install, delete).

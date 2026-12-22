@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../settings_provider.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 
 /// Central logic for rendering notification blocks.
 /// Used both for the live preview in the settings and for the actual

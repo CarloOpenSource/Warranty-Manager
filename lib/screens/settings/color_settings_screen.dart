@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../Services/settings_provider.dart';
-import '../../Services/Helpers/reminder_widget.dart';
-import '../../Services/notification_service.dart';
-import '../../Services/Helpers/snackbar_helper.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/utils/reminder_widget.dart';
+import 'package:garantiemanager/services/notification_service.dart';
+import 'package:garantiemanager/ui/snackbar_helper.dart';
 
 enum _ColorTarget { accent, button }
 

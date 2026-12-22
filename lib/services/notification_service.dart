@@ -6,8 +6,8 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'settings_provider.dart';
-import 'Helpers/notification_template_helper.dart';
-import '../Screens/detail_screen.dart';
+import 'package:garantiemanager/utils/notification_template_helper.dart';
+import 'package:garantiemanager/screens/detail_screen.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();

@@ -7,9 +7,9 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
-import '../Services/settings_provider.dart';
-import 'package:garantiemanager/Manual/tutorial.dart';
-import 'package:garantiemanager/Screens/edit_screen.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/screens/tutorial/tutorial.dart';
+import 'package:garantiemanager/screens/edit_screen.dart';
 
 class DetailScreen extends StatefulWidget {
   final Map<String, String> gerat;

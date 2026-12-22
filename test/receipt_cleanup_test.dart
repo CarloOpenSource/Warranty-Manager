@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:garantiemanager/Services/OCR/receipt_cleanup.dart';
+import 'package:garantiemanager/services/ocr/receipt_cleanup.dart';
 import 'package:image/image.dart' as img;
 
 void main() {

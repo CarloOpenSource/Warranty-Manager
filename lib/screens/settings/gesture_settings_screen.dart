@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../Services/settings_provider.dart';
-import '../../Services/Helpers/grouped_card.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
+import 'package:garantiemanager/ui/grouped_card.dart';
 
 class GestureSettingsScreen extends StatelessWidget {
   const GestureSettingsScreen({super.key});

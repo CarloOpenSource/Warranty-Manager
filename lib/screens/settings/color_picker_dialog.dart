@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../Services/settings_provider.dart';
+import 'package:garantiemanager/services/settings_provider.dart';
 
 /// Result of the color picker: chosen color or reset to default.
 class ColorPickerResult {

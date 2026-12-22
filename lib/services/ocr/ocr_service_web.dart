@@ -1,5 +1,5 @@
 // Web stub for OcrService (OCR not available on web).
-// IMPORTANT: This file must be located at lib/Services/OCR/ocr_service_web.dart,
+// IMPORTANT: This file must be located at lib/services/ocr/ocr_service_web.dart,
 // so that the conditional import in add_screen.dart takes effect:
 //   import '…/OCR/ocr_service.dart'
 //       if (dart.library.html) '…/OCR/ocr_service_web.dart';
