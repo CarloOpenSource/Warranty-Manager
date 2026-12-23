@@ -112,6 +112,21 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
       cornerRadius: _cornerRadius,
     );
     file.setEntry(_selectedInstanceId, entry);
+    if (_selectedInstanceId == null) {
+      // The default tab is labeled "Standard (all widgets)", but a
+      // per-instance entry (e.g. written by the launcher's native
+      // config page) shadows it silently – edits to the default then
+      // never reach the placed widget. Propagate the default style
+      // (accent toggle, custom color, opacity, corner radius) into
+      // every instance entry so saving the default always takes
+      // effect everywhere. Instance templates/separators stay untouched.
+      for (final inst in file.instances.values) {
+        inst.useAppAccent = entry.useAppAccent;
+        inst.customColor = entry.customColor;
+        inst.opacity = entry.opacity;
+        inst.cornerRadius = entry.cornerRadius;
+      }
+    }
     await ReminderWidget.saveConfigFile(file);
     _configFile = file;
     await ReminderWidget.refreshFromStorage();
