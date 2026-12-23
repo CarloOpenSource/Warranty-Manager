@@ -218,6 +218,11 @@ class ReminderWidget {
   static const MethodChannel _channel =
       MethodChannel('com.warrantymanager.ch2026/widget');
 
+  static const String openWidgetConfigKey = 'openWidgetConfig';
+
+  /// Opens the native widget configuration screen for a specific instance
+  /// (or the default if id is null/0) on the device.
+
   static const String templateKey = 'widget_template';
   static const String separatorModeKey = 'widget_separator_mode';
   static const String separatorCustomKey = 'widget_separator_custom';

@@ -915,7 +915,17 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     final lang = settings.languageCode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(getText(lang, 'widget_settings'))),
+      appBar: AppBar(
+        title: Text(getText(lang, 'widget_settings')),
+        // Add a back button that navigates back to the launcher when pressed
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Navigate back to the launcher (or home screen)
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
