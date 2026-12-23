@@ -141,7 +141,7 @@ class _NotificationSettingsScreenState
       initialColor: settings.notifCustomColor ??
           settings.accentColor ??
           Colors.blueAccent,
-      allowAlpha: false,
+      allowAlpha: true,
       allowClear: true,
     );
     if (result == null || !mounted) return;

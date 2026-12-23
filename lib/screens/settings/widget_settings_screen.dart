@@ -33,7 +33,6 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
   String _customSeparator = ' – ';
   bool _useAppAccent = true;
   Color? _customColor;
-  double _opacity = 0.9;
   double _cornerRadius = 16;
   final TextEditingController _customSepController = TextEditingController();
 
@@ -70,7 +69,6 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     _customSeparator = entry.customSeparator;
     _useAppAccent = entry.useAppAccent;
     _customColor = entry.customColor == null ? null : Color(entry.customColor!);
-    _opacity = entry.opacity;
     _cornerRadius = entry.cornerRadius;
     _customSepController.text = entry.customSeparator;
   }
@@ -107,7 +105,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
       customSeparator: _customSeparator,
       useAppAccent: _useAppAccent,
       customColor: _customColor?.toARGB32(),
-      opacity: _opacity,
+      // Transparency is controlled solely by the color's alpha channel
+      // (single control, in the color picker). The stored opacity stays
+      // at 1.0 so the native config page's multiplication is a no-op.
+      opacity: 1.0,
       cornerRadius: _cornerRadius,
     );
     file.setEntry(_selectedInstanceId, entry);
@@ -524,7 +525,6 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
         _customSepController.text = ' – ';
         _useAppAccent = true;
         _customColor = null;
-        _opacity = 0.9;
         _cornerRadius = 16;
       });
       await _save();
@@ -632,7 +632,8 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
 
     final accent = _effectiveAccent(settings);
     final baseColor = accent ?? const Color(0xFF1E1E1E);
-    final background = baseColor.withValues(alpha: _opacity * baseColor.a);
+    // Transparency comes only from the color's alpha channel.
+    final background = baseColor.withValues(alpha: baseColor.a);
     final foreground =
         accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
     final subForeground = foreground.withValues(alpha: 0.85);
@@ -815,21 +816,6 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
                         ),
                         if (!_useAppAccent)
                           _buildCustomColorTile(settings, lang),
-                        ListTile(
-                          leading: Icon(Icons.opacity,
-                              color: settings.appButtonColor),
-                          title: Text(getText(lang, 'color_alpha')),
-                          subtitle: Slider(
-                            value: _opacity.clamp(0.1, 1.0),
-                            min: 0.1,
-                            max: 1.0,
-                            divisions: 9,
-                            label: '${(_opacity * 100).round()}%',
-                            onChanged: (v) => setState(() => _opacity = v),
-                            onChangeEnd: (_) => _save(),
-                          ),
-                          trailing: Text('${(_opacity * 100).round()}%'),
-                        ),
                         ListTile(
                           leading: Icon(Icons.rounded_corner,
                               color: settings.appButtonColor),

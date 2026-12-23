@@ -339,6 +339,8 @@ class ColorSettingsScreen extends StatelessWidget {
   ) async {
     final start = _currentColor(settings, target) ?? Colors.blueAccent;
     final controller = TextEditingController(text: _toHex(start));
+    var alpha = (start.toARGB32() >> 24) & 0xFF;
+    if (alpha == 0) alpha = 255;
     Color preview = start;
     String? error;
 
@@ -350,17 +352,26 @@ class ColorSettingsScreen extends StatelessWidget {
             void updateFromHex(String text) {
               final c = _parseHex(text);
               setLocal(() {
-                if (c != null) preview = c;
+                if (c != null) {
+                  final v = c.toARGB32();
+                  preview = Color.fromARGB(
+                    alpha,
+                    (v >> 16) & 0xFF,
+                    (v >> 8) & 0xFF,
+                    v & 0xFF,
+                  );
+                }
                 error = null;
               });
             }
 
-            void updateFromSliders({int? r, int? g, int? b}) {
+            void updateFromSliders({int? r, int? g, int? b, int? a}) {
               final nr = r ?? (preview.toARGB32() >> 16) & 0xFF;
               final ng = g ?? (preview.toARGB32() >> 8) & 0xFF;
               final nb = b ?? preview.toARGB32() & 0xFF;
               setLocal(() {
-                preview = Color.fromARGB(255, nr, ng, nb);
+                if (a != null) alpha = a;
+                preview = Color.fromARGB(alpha, nr, ng, nb);
                 controller.text = _toHex(preview);
                 error = null;
               });
@@ -378,8 +389,15 @@ class ColorSettingsScreen extends StatelessWidget {
               final c = _parseHex(controller.text);
               if (c == null) {
                 setLocal(() => error = getText(lang, 'hex_invalid'));
+                return null;
               }
-              return c;
+              final v = c.toARGB32();
+              return Color.fromARGB(
+                alpha,
+                (v >> 16) & 0xFF,
+                (v >> 8) & 0xFF,
+                v & 0xFF,
+              );
             }
 
             return AlertDialog(
@@ -425,6 +443,7 @@ class ColorSettingsScreen extends StatelessWidget {
                     _slider(getText(lang, 'color_red'), r, Colors.red, (v) => updateFromSliders(r: v)),
                     _slider(getText(lang, 'color_green'), g, Colors.green, (v) => updateFromSliders(g: v)),
                     _slider(getText(lang, 'color_blue'), b, Colors.blue, (v) => updateFromSliders(b: v)),
+                    _slider(getText(lang, 'color_alpha'), alpha, Colors.grey, (v) => updateFromSliders(a: v)),
                     if (full && !alreadySaved)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

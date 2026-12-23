@@ -349,10 +349,11 @@ class ReminderWidget {
           } catch (_) {}
         }
         for (final id in ids) {
-          final entry = configFile.instances[id];
-          if (entry != null) {
-            await writeData(id, entry);
-          }
+          // Instances without their own entry fall back to the default
+          // config – their data file must still be rewritten, otherwise
+          // it keeps serving stale rows/accent from an older config.
+          final entry = configFile.instances[id] ?? configFile.defaultConfig;
+          await writeData(id, entry);
         }
         if (changed) {
           await saveConfigFile(configFile);
