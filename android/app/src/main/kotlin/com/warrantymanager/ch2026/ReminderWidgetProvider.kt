@@ -89,11 +89,13 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         )
         val flip = prefs.getInt("layout_flip", 0)
         prefs.edit().putInt("layout_flip", 1 - flip).apply()
-        val layoutId = if (flip == 0) {
-            R.layout.reminder_widget
-        } else {
-            R.layout.reminder_widget_alt
+        val style = WidgetConfigStore.styleFor(context, widgetId)
+        val (layoutNormal, layoutAlt) = when (style.fontFamily) {
+            "serif" -> R.layout.reminder_widget_serif to R.layout.reminder_widget_serif_alt
+            "mono" -> R.layout.reminder_widget_mono to R.layout.reminder_widget_mono_alt
+            else -> R.layout.reminder_widget to R.layout.reminder_widget_alt
         }
+        val layoutId = if (flip == 0) layoutNormal else layoutAlt
         val views = RemoteViews(context.packageName, layoutId)
 
         val manager = AppWidgetManager.getInstance(context)
@@ -120,7 +122,6 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         )
         val compact = heightDp < 90 || widthDp < 150
 
-        val style = WidgetConfigStore.styleFor(context, widgetId)
         val widgetData = ReminderWidgetEntries.readData(context, widgetId)
         val accent = WidgetConfigStore.resolveAccent(
             context, style, widgetData.accentColor
@@ -137,12 +138,15 @@ class ReminderWidgetProvider : AppWidgetProvider() {
             WidgetConfigStore.roundedBitmap(context, widthDp, heightDp, bgColor, style.cornerRadiusDp)
         )
 
-        val titleColor = if (accent != null) {
+        val autoTitleColor = if (accent != null) {
             WidgetConfigStore.contrastColor(accent)
         } else {
             Color.WHITE
         }
-        val emptyColor = if (accent != null) {
+        val titleColor = style.titleColor ?: autoTitleColor
+        val emptyColor = style.titleColor?.let { tc ->
+            WidgetConfigStore.withAlpha(tc, (Color.alpha(tc) * 0.7).roundToInt())
+        } ?: if (accent != null) {
             WidgetConfigStore.withAlpha(
                 WidgetConfigStore.contrastColor(accent), 179
             )
@@ -228,15 +232,18 @@ private class ReminderWidgetFactory(
     override fun getCount(): Int = data.entries.size
 
     override fun getViewAt(position: Int): RemoteViews {
-        val views = RemoteViews(
-            context.packageName, R.layout.reminder_widget_item
-        )
-        views.setTextViewText(R.id.widget_item_text, data.entries[position])
         val style = WidgetConfigStore.styleFor(context, widgetId)
+        val itemLayout = when (style.fontFamily) {
+            "serif" -> R.layout.reminder_widget_item_serif
+            "mono" -> R.layout.reminder_widget_item_mono
+            else -> R.layout.reminder_widget_item
+        }
+        val views = RemoteViews(context.packageName, itemLayout)
+        views.setTextViewText(R.id.widget_item_text, data.entries[position])
         val accent = WidgetConfigStore.resolveAccent(
             context, style, data.accentColor
         )
-        val itemColor = if (accent != null) {
+        val itemColor = style.itemColor ?: if (accent != null) {
             WidgetConfigStore.withAlpha(
                 WidgetConfigStore.contrastColor(accent), 230
             )
@@ -345,7 +352,10 @@ object WidgetConfigStore {
         val useAppAccent: Boolean,
         val customColor: Int?,
         val opacity: Float,
-        val cornerRadiusDp: Int
+        val cornerRadiusDp: Int,
+        val fontFamily: String = "sans",
+        val titleColor: Int? = null,
+        val itemColor: Int? = null
     )
 
     private const val FILE_NAME = "widget_config.json"
@@ -439,13 +449,29 @@ object WidgetConfigStore {
         } else {
             null
         }
+        fun optColor(key: String): Int? {
+            return if (entry.has(key) && !entry.isNull(key)) {
+                entry.optLong(key, Long.MIN_VALUE)
+                    .takeIf { it != Long.MIN_VALUE }
+                    ?.toInt()
+            } else {
+                null
+            }
+        }
+        val fontFamily = when (entry.optString("fontFamily", "sans")) {
+            "serif", "mono" -> entry.optString("fontFamily", "sans")
+            else -> "sans"
+        }
         return Style(
             useAppAccent = !entry.has("useAppAccent") || entry.optBoolean("useAppAccent", true),
             customColor = custom,
             opacity = optDouble("opacity", DEFAULT_OPACITY.toDouble())
                 .coerceIn(0.1, 1.0).toFloat(),
             cornerRadiusDp = optDouble("cornerRadius", DEFAULT_RADIUS.toDouble())
-                .roundToInt().coerceIn(0, 48)
+                .roundToInt().coerceIn(0, 48),
+            fontFamily = fontFamily,
+            titleColor = optColor("titleColor"),
+            itemColor = optColor("itemColor")
         )
     }
 
@@ -455,7 +481,11 @@ object WidgetConfigStore {
                 "FlutterSharedPreferences", Context.MODE_PRIVATE
             )
             val all = prefs.all
-            val value = all["flutter.accent_color"] ?: all["accent_color"]
+            // Only the prefixed key: the Dart shared_preferences plugin
+            // is the source of truth. Reading the legacy unprefixed key
+            // as fallback resurrects long-removed accent colors that
+            // the app itself no longer sees.
+            val value = all["flutter.accent_color"]
             (value as? Number)?.toInt()
         } catch (_: Exception) {
             null

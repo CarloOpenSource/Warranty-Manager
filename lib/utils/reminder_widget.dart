@@ -19,6 +19,15 @@ class WidgetInstanceConfig {
   double opacity;
   double cornerRadius;
 
+  /// Widget font family: 'sans', 'serif' or 'mono'.
+  String fontFamily;
+
+  /// Optional explicit title color (ARGB), null = derived from accent.
+  int? titleColor;
+
+  /// Optional explicit row text color (ARGB), null = derived from accent.
+  int? itemColor;
+
   WidgetInstanceConfig({
     required this.template,
     required this.separatorMode,
@@ -27,6 +36,9 @@ class WidgetInstanceConfig {
     this.customColor,
     this.opacity = 0.9,
     this.cornerRadius = 16,
+    this.fontFamily = 'sans',
+    this.titleColor,
+    this.itemColor,
   });
 
   factory WidgetInstanceConfig.standard() {
@@ -44,6 +56,9 @@ class WidgetInstanceConfig {
       useAppAccent: true,
     );
   }
+
+  static String _validFontFamily(String? v) =>
+      (v == 'serif' || v == 'mono') ? v! : 'sans';
 
   factory WidgetInstanceConfig.fromJson(Map<String, dynamic> json) {
     final fallback = WidgetInstanceConfig.standard();
@@ -81,6 +96,9 @@ class WidgetInstanceConfig {
       cornerRadius: radiusRaw == null
           ? fallback.cornerRadius
           : radiusRaw.clamp(0, 48).toDouble(),
+      fontFamily: _validFontFamily(json['fontFamily']?.toString()),
+      titleColor: (json['titleColor'] as num?)?.toInt(),
+      itemColor: (json['itemColor'] as num?)?.toInt(),
     );
   }
 
@@ -92,6 +110,9 @@ class WidgetInstanceConfig {
         'customColor': customColor,
         'opacity': opacity,
         'cornerRadius': cornerRadius,
+        'fontFamily': fontFamily,
+        'titleColor': titleColor,
+        'itemColor': itemColor,
       };
 
   WidgetInstanceConfig copy() => WidgetInstanceConfig(
@@ -104,6 +125,9 @@ class WidgetInstanceConfig {
         customColor: customColor,
         opacity: opacity,
         cornerRadius: cornerRadius,
+        fontFamily: fontFamily,
+        titleColor: titleColor,
+        itemColor: itemColor,
       );
 
   WidgetRenderConfig toRenderConfig() => WidgetRenderConfig(

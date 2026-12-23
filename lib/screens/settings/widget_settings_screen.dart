@@ -34,6 +34,9 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
   bool _useAppAccent = true;
   Color? _customColor;
   double _cornerRadius = 16;
+  String _fontFamily = 'sans';
+  Color? _titleColor;
+  Color? _itemColor;
   final TextEditingController _customSepController = TextEditingController();
 
   String get _separator => NotificationTemplateHelper.resolveSeparator(
@@ -69,6 +72,9 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     _customSeparator = entry.customSeparator;
     _useAppAccent = entry.useAppAccent;
     _customColor = entry.customColor == null ? null : Color(entry.customColor!);
+    _fontFamily = entry.fontFamily;
+    _titleColor = entry.titleColor == null ? null : Color(entry.titleColor!);
+    _itemColor = entry.itemColor == null ? null : Color(entry.itemColor!);
     _cornerRadius = entry.cornerRadius;
     _customSepController.text = entry.customSeparator;
   }
@@ -110,6 +116,9 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
       // at 1.0 so the native config page's multiplication is a no-op.
       opacity: 1.0,
       cornerRadius: _cornerRadius,
+      fontFamily: _fontFamily,
+      titleColor: _titleColor?.toARGB32(),
+      itemColor: _itemColor?.toARGB32(),
     );
     file.setEntry(_selectedInstanceId, entry);
     if (_selectedInstanceId == null) {
@@ -125,6 +134,9 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
         inst.customColor = entry.customColor;
         inst.opacity = entry.opacity;
         inst.cornerRadius = entry.cornerRadius;
+        inst.fontFamily = entry.fontFamily;
+        inst.titleColor = entry.titleColor;
+        inst.itemColor = entry.itemColor;
       }
     }
     await ReminderWidget.saveConfigFile(file);
@@ -540,6 +552,9 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
         _customSepController.text = ' – ';
         _useAppAccent = true;
         _customColor = null;
+        _fontFamily = 'sans';
+        _titleColor = null;
+        _itemColor = null;
         _cornerRadius = 16;
       });
       await _save();
@@ -649,9 +664,14 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     final baseColor = accent ?? const Color(0xFF1E1E1E);
     // Transparency comes only from the color's alpha channel.
     final background = baseColor.withValues(alpha: baseColor.a);
-    final foreground =
-        accent == null ? Colors.white : SettingsProvider.contrastColor(accent);
-    final subForeground = foreground.withValues(alpha: 0.85);
+    final foreground = _titleColor ??
+        (accent == null ? Colors.white : SettingsProvider.contrastColor(accent));
+    final subForeground = _itemColor ?? foreground.withValues(alpha: 0.85);
+    final String? previewFontFamily = switch (_fontFamily) {
+      'serif' => 'serif',
+      'mono' => 'monospace',
+      _ => null,
+    };
     // Padding so the text is not clipped at large corner radii.
     final previewPadding = _cornerRadius * 0.75 + 4 > 12
         ? (_cornerRadius * 0.75 + 4).roundToDouble()
@@ -676,6 +696,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
+              fontFamily: previewFontFamily,
               color: foreground,
             ),
           ),
@@ -683,7 +704,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
           if (rows.isEmpty)
             Text(
               getText(lang, 'widget_empty'),
-              style: TextStyle(fontSize: 12, color: subForeground),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: previewFontFamily,
+                  color: subForeground),
             )
           else
             for (final row in rows)
@@ -693,7 +717,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
                   row,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: subForeground),
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: previewFontFamily,
+                      color: subForeground),
                 ),
               ),
         ],
@@ -766,6 +793,88 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     );
   }
 
+  Future<void> _openTextColorPicker(
+      SettingsProvider settings, String lang,
+      {required bool isTitle}) async {
+    final current = isTitle ? _titleColor : _itemColor;
+    final result = await showAppColorPicker(
+      context,
+      lang: lang,
+      initialColor:
+          current ?? _effectiveAccent(settings) ?? Colors.blueAccent,
+      allowAlpha: true,
+      allowClear: true,
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      if (result.cleared) {
+        if (isTitle) {
+          _titleColor = null;
+        } else {
+          _itemColor = null;
+        }
+      } else if (result.color != null) {
+        if (isTitle) {
+          _titleColor = result.color;
+        } else {
+          _itemColor = result.color;
+        }
+      }
+    });
+    await _save();
+  }
+
+  Widget _buildTextColorTile(
+      SettingsProvider settings, String lang, String titleKey, Color? value,
+      VoidCallback onTap) {
+    final subtitle = value == null
+        ? getText(lang, 'widget_color_auto')
+        : value.a < 1.0
+            ? '${_hexOf(value)} · ${(value.a * 100).round()}%'
+            : _hexOf(value);
+    return ListTile(
+      leading: Icon(Icons.color_lens, color: settings.appButtonColor),
+      title: Text(getText(lang, titleKey)),
+      subtitle: Text(subtitle),
+      trailing: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: value ?? Colors.grey.shade700,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.grey.shade500),
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  Widget _buildFontSelector(SettingsProvider settings, String lang) {
+    Widget chip(String id, String label) => ChoiceChip(
+          label: Text(label),
+          selected: _fontFamily == id,
+          selectedColor: settings.appButtonColor.withValues(alpha: 0.2),
+          onSelected: (_) {
+            setState(() => _fontFamily = id);
+            _save();
+          },
+        );
+    return ListTile(
+      leading:
+          Icon(Icons.font_download, color: settings.appButtonColor),
+      title: Text(getText(lang, 'widget_font')),
+      subtitle: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          chip('sans', getText(lang, 'widget_font_sans')),
+          chip('serif', getText(lang, 'widget_font_serif')),
+          chip('mono', getText(lang, 'widget_font_mono')),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInstanceSelector(SettingsProvider settings, String lang) {
     return Wrap(
       spacing: 8,
@@ -788,6 +897,18 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     );
   }
 
+  Future<void> _saveWithFeedback(String lang) async {
+    // Explicit save: persists the current editor state and re-runs the
+    // widget update every time it is pressed (auto-save on change
+    // stays as is).
+    await _save();
+    if (!mounted) return;
+    showOnlySnackBar(
+      context,
+      SnackBar(content: Text(getText(lang, 'widget_saved'))),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
@@ -795,6 +916,17 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
 
     return Scaffold(
       appBar: AppBar(title: Text(getText(lang, 'widget_settings'))),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: ElevatedButton.icon(
+            onPressed: !_loaded ? null : () => _saveWithFeedback(lang),
+            icon: const Icon(Icons.save),
+            label: Text(getText(lang, 'save')),
+          ),
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: !_loaded
@@ -848,6 +980,21 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
                           ),
                           trailing: Text('${_cornerRadius.round()} dp'),
                         ),
+                        _buildFontSelector(settings, lang),
+                        _buildTextColorTile(
+                            settings,
+                            lang,
+                            'widget_title_color',
+                            _titleColor,
+                            () => _openTextColorPicker(settings, lang,
+                                isTitle: true)),
+                        _buildTextColorTile(
+                            settings,
+                            lang,
+                            'widget_item_color',
+                            _itemColor,
+                            () => _openTextColorPicker(settings, lang,
+                                isTitle: false)),
                         const SizedBox(height: 24),
                         Row(
                           children: [
