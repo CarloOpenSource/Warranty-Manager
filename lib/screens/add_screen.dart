@@ -1832,6 +1832,8 @@ class _AddScreenState extends State<AddScreen> {
     String? newCalendarEventId = existingCalendarEventId;
     String? newCalendarId = existingCalendarId;
 
+    bool calendarSyncFailed = false;
+
     if (!widget.isFromTutorial &&
         settings.preferredCalendarApp != 'ics' &&
         (settings.autoAddToCalendar || settings.autoUpdateCalendar)) {
@@ -1840,22 +1842,41 @@ class _AddScreenState extends State<AddScreen> {
           'Gekauft bei: $woGekauft\n'
           'Kategorie: ${getText(lang, _kategorie)}';
 
-      if (existingCalendarEventId != null && existingCalendarEventId.isNotEmpty) {
-        if (settings.autoUpdateCalendar) {
-          final updated = await CalendarService().updateEvent(
-            eventId: existingCalendarEventId,
-            calendarId: existingCalendarId,
-            providerId: settings.preferredCalendarApp,
-            title: name,
-            description: description,
-            expiryDate: ablaufDatum,
-            startTime: _erinnerungNie ? null : _erinnerungsUhrzeit,
-            reminderMinutes: settings.defaultReminderMinutes,
-          );
-          if (updated != null) {
-            newCalendarEventId = updated.eventId;
-            newCalendarId = updated.calendarId;
-          } else {
+      try {
+        if (existingCalendarEventId != null && existingCalendarEventId.isNotEmpty) {
+          if (settings.autoUpdateCalendar) {
+            final updated = await CalendarService().updateEvent(
+              eventId: existingCalendarEventId,
+              calendarId: existingCalendarId,
+              providerId: settings.preferredCalendarApp,
+              title: name,
+              description: description,
+              expiryDate: ablaufDatum,
+              startTime: _erinnerungNie ? null : _erinnerungsUhrzeit,
+              reminderMinutes: settings.defaultReminderMinutes,
+            );
+            if (updated != null) {
+              newCalendarEventId = updated.eventId;
+              newCalendarId = updated.calendarId;
+            } else {
+              final created = await CalendarService().addEvent(
+                title: name,
+                description: description,
+                expiryDate: ablaufDatum,
+                startTime: _erinnerungNie ? null : _erinnerungsUhrzeit,
+                providerId: settings.preferredCalendarApp,
+                reminderMinutes: settings.defaultReminderMinutes,
+              );
+              if (created != null) {
+                newCalendarEventId = created.eventId;
+                newCalendarId = created.calendarId;
+              } else {
+                calendarSyncFailed = true;
+              }
+            }
+          }
+        } else {
+          if (settings.autoAddToCalendar) {
             final created = await CalendarService().addEvent(
               title: name,
               description: description,
@@ -1867,25 +1888,28 @@ class _AddScreenState extends State<AddScreen> {
             if (created != null) {
               newCalendarEventId = created.eventId;
               newCalendarId = created.calendarId;
+            } else {
+              calendarSyncFailed = true;
             }
           }
         }
-      } else {
-        if (settings.autoAddToCalendar) {
-          final created = await CalendarService().addEvent(
-            title: name,
-            description: description,
-            expiryDate: ablaufDatum,
-            startTime: _erinnerungNie ? null : _erinnerungsUhrzeit,
-            providerId: settings.preferredCalendarApp,
-            reminderMinutes: settings.defaultReminderMinutes,
-          );
-          if (created != null) {
-            newCalendarEventId = created.eventId;
-            newCalendarId = created.calendarId;
-          }
-        }
+      } catch (e, st) {
+        debugPrint(
+            '[AddScreen] Calendar sync for "$name" failed: $e\n$st');
+        calendarSyncFailed = true;
       }
+    }
+
+    if (calendarSyncFailed && mounted) {
+      // The entry itself is saved either way – only warn that the
+      // calendar copy is missing instead of failing silently.
+      showOnlySnackBar(
+        context,
+        SnackBar(
+          content: Text(getText(lang, 'calendar_sync_failed')),
+          backgroundColor: Colors.orange.shade800,
+        ),
+      );
     }
 
     if (!mounted) return;

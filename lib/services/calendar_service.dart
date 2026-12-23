@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 
 class CreatedEvent {
@@ -29,10 +30,62 @@ class CalendarTestResult {
   const CalendarTestResult(this.success, this.details);
 }
 
+class _ResolvedEventTimes {
+  final tz.TZDateTime start;
+  final tz.TZDateTime end;
+  final bool allDay;
+  const _ResolvedEventTimes(this.start, this.end, this.allDay);
+}
+
 class CalendarService {
   CalendarService._();
   static final CalendarService _instance = CalendarService._();
   factory CalendarService() => _instance;
+
+  // Calendar failures used to be swallowed by empty catch blocks, which
+  // made "the calendar entry is missing" impossible to diagnose. Log
+  // every failure (visible in logcat under the `flutter` tag) instead.
+  static void _log(String message) {
+    debugPrint('[CalendarService] $message');
+  }
+
+  static String _formatErrors(List<dynamic> errors) {
+    if (errors.isEmpty) return '(no error details)';
+    return errors
+        .map((e) => '${e.errorCode}: ${e.errorMessage}')
+        .join(' | ');
+  }
+
+  // Drives the write normalization ourselves instead of relying on the
+  // device_calendar plugin + CalendarProvider to fix up all-day events:
+  // the plugin writes Events.ALL_DAY as a Boolean (CalendarDelegate.kt),
+  // and CalendarProvider2.fixAllDayTime then throws a ClassCastException
+  // (Boolean cannot be cast to Number) BEFORE it can normalize the
+  // times. On the AOSP provider the insert survives with corrected
+  // values, but on stricter providers (e.g. Samsung) the whole insert
+  // can fail and the entry never appears in the calendar.
+  //
+  // All-day events are therefore pre-normalized here: dtstart at UTC
+  // midnight of the expiry day and dtend 30 minutes later (same UTC
+  // day). Providers that round all-day ranges up to UTC midnights
+  // (AOSP does: end -> midnight of the end date + 1 day) store exactly
+  // [day, day+1); providers that store the values verbatim also end up
+  // with a one-day all-day event because Google-style consumers take
+  // the UTC dates.
+  _ResolvedEventTimes _resolveEventTimes(
+      DateTime expiryDate, TimeOfDay? startTime) {
+    if (startTime == null) {
+      final start =
+          tz.TZDateTime.utc(expiryDate.year, expiryDate.month, expiryDate.day);
+      return _ResolvedEventTimes(
+          start, start.add(const Duration(minutes: 30)), true);
+    }
+    final local = DateTime(expiryDate.year, expiryDate.month, expiryDate.day,
+        startTime.hour, startTime.minute);
+    final start = tz.TZDateTime.from(local, tz.local);
+    return _ResolvedEventTimes(
+        start, start.add(const Duration(minutes: 30)), false);
+  }
 
   final DeviceCalendarPlugin _plugin = DeviceCalendarPlugin();
   bool _tzInitialized = false;
@@ -63,13 +116,22 @@ class CalendarService {
     try {
       final has = await _plugin.hasPermissions();
       if (has.data == true) return true;
+      _log('Calendar permission missing (hasPermissions=${has.data}), '
+          'requesting...');
       final req = await _plugin.requestPermissions();
       if (req.data == true) return true;
+      _log('Calendar permission request denied '
+          '(requestPermissions=${req.data}, errors=${_formatErrors(req.errors)}).');
 
       await Future.delayed(const Duration(milliseconds: 300));
       final recheck = await _plugin.hasPermissions();
+      if (recheck.data != true) {
+        _log('Calendar permission still missing after recheck '
+            '(hasPermissions=${recheck.data}).');
+      }
       return recheck.data == true;
-    } catch (e) {
+    } catch (e, st) {
+      _log('Permission check failed: $e\n$st');
       return false;
     }
   }
@@ -82,13 +144,18 @@ class CalendarService {
             .where((c) => c.isReadOnly != true)
             .toList();
         if (calendars.isNotEmpty) return calendars;
-      } catch (e) {
-        // ignore: empty_catches
+        _log('retrieveCalendars attempt $attempt: no writable calendars '
+            '(raw=${result.data?.length ?? 0}, '
+            'errors=${_formatErrors(result.errors)}).');
+      } catch (e, st) {
+        _log('retrieveCalendars attempt $attempt failed: $e\n$st');
       }
       if (attempt < 3) {
         await Future.delayed(Duration(milliseconds: 250 * attempt));
       }
     }
+    _log('No writable calendars found after 3 attempts. The device '
+        'calendar provider may be missing or the permission is denied.');
     return const <Calendar>[];
   }
 
@@ -254,8 +321,8 @@ class CalendarService {
         providers.removeWhere((p) => p.id == 'system');
       }
 
-    } catch (e) {
-      // ignore: empty_catches
+    } catch (e, st) {
+      _log('getAvailableProviders failed: $e\n$st');
     }
     return providers;
   }
@@ -287,8 +354,12 @@ class CalendarService {
       if (ordered.isEmpty && calendars.isNotEmpty) {
         ordered.addAll(calendars);
       }
-    } catch (e) {
-      // ignore: empty_catches
+      if (ordered.isEmpty) {
+        _log('_findBestCalendars("$providerId"): no usable calendar '
+            '(permission=${await _plugin.hasPermissions().then((r) => r.data)}).');
+      }
+    } catch (e, st) {
+      _log('_findBestCalendars("$providerId") failed: $e\n$st');
     }
     return ordered;
   }
@@ -301,39 +372,45 @@ class CalendarService {
     required String providerId,
     int reminderMinutes = 60,
   }) async {
-    _ensureTz();
     try {
+      _ensureTz();
       final calendars = await _findBestCalendars(providerId);
+      if (calendars.isEmpty) {
+        _log('addEvent("$title"): no calendar to write to '
+            '(provider=$providerId).');
+        return null;
+      }
+
+      final times = _resolveEventTimes(expiryDate, startTime);
 
       for (final calendar in calendars) {
         if (calendar.id == null) continue;
         try {
-          final int hour = startTime?.hour ?? 9;
-          final int minute = startTime?.minute ?? 0;
-          final start = DateTime(
-              expiryDate.year, expiryDate.month, expiryDate.day, hour, minute);
-          final end = start.add(const Duration(minutes: 30));
-
           final event = Event(
             calendar.id!,
             title: title,
             description: description,
-            start: tz.TZDateTime.from(start, tz.local),
-            end: tz.TZDateTime.from(end, tz.local),
+            start: times.start,
+            end: times.end,
             reminders: [Reminder(minutes: reminderMinutes)],
-            allDay: startTime == null,
+            allDay: times.allDay,
           );
 
           final res = await _plugin.createOrUpdateEvent(event);
           if (res?.isSuccess == true && res?.data != null) {
             return CreatedEvent(res!.data!, calendar.id!);
           }
-        } catch (e) {
-          // ignore: empty_catches
+          _log('addEvent("$title") failed on calendar ${calendar.id} '
+              '("${calendar.name}"): success=${res?.isSuccess}, '
+              'errors=${_formatErrors(res?.errors ?? const [])}.');
+        } catch (e, st) {
+          _log('addEvent("$title") on calendar ${calendar.id} '
+              '("${calendar.name}") threw: $e\n$st');
         }
       }
-    } catch (e) {
-      // ignore: empty_catches
+      _log('addEvent("$title"): all ${calendars.length} calendar(s) failed.');
+    } catch (e, st) {
+      _log('addEvent("$title") failed before writing: $e\n$st');
     }
     return null;
   }
@@ -348,8 +425,8 @@ class CalendarService {
     String? providerId,
     int reminderMinutes = 60,
   }) async {
-    _ensureTz();
     try {
+      _ensureTz();
       if (!await _ensurePermission()) return null;
 
       final List<Calendar> allCals = (await _retrieveWritableCalendars())
@@ -378,11 +455,7 @@ class CalendarService {
         }
       }
 
-      final int hour = startTime?.hour ?? 9;
-      final int minute = startTime?.minute ?? 0;
-      final start = DateTime(
-          expiryDate.year, expiryDate.month, expiryDate.day, hour, minute);
-      final end = start.add(const Duration(minutes: 30));
+      final times = _resolveEventTimes(expiryDate, startTime);
 
       for (final Calendar cal in ordered) {
         if (cal.id == null) continue;
@@ -394,7 +467,9 @@ class CalendarService {
             RetrieveEventsParams(eventIds: [eventId]),
           );
           mayExist = check.data?.isNotEmpty == true;
-        } catch (e) {
+        } catch (e, st) {
+          _log('updateEvent: existence check failed on calendar '
+              '${cal.id} ("${cal.name}"): $e\n$st');
           mayExist = cal.id == calendarId ||
               _detectProviderId(cal) == providerId ||
               ((providerId == 'samsung' || providerId == 'system') &&
@@ -411,22 +486,27 @@ class CalendarService {
             eventId: eventId,
             title: title,
             description: description,
-            start: tz.TZDateTime.from(start, tz.local),
-            end: tz.TZDateTime.from(end, tz.local),
+            start: times.start,
+            end: times.end,
             reminders: [Reminder(minutes: reminderMinutes)],
-            allDay: startTime == null,
+            allDay: times.allDay,
           );
 
           final res = await _plugin.createOrUpdateEvent(event);
           if (res?.isSuccess == true && res?.data != null) {
             return CreatedEvent(res!.data!, cal.id!);
           }
-        } catch (e) {
-          // ignore: empty_catches
+          _log('updateEvent("$title") failed on calendar ${cal.id} '
+              '("${cal.name}"): success=${res?.isSuccess}, '
+              'errors=${_formatErrors(res?.errors ?? const [])}.');
+        } catch (e, st) {
+          _log('updateEvent("$title") on calendar ${cal.id} '
+              '("${cal.name}") threw: $e\n$st');
         }
       }
-    } catch (e) {
-      // ignore: empty_catches
+      _log('updateEvent("$title"): event $eventId not updated on any calendar.');
+    } catch (e, st) {
+      _log('updateEvent("$title") failed: $e\n$st');
     }
     return null;
   }
@@ -463,7 +543,9 @@ class CalendarService {
               RetrieveEventsParams(eventIds: [eventId]),
             );
             exists = check.data?.isNotEmpty == true;
-          } catch (_) {
+          } catch (e, st) {
+            _log('deleteEvent: existence check failed on calendar '
+                '${cal.id} ("${cal.name}"): $e\n$st');
             exists = cal.id == calendarId;
           }
           if (!exists) continue;
@@ -472,12 +554,17 @@ class CalendarService {
           if (res.isSuccess == true) {
             return true;
           }
-        } catch (e) {
-          // ignore: empty_catches
+          _log('deleteEvent($eventId) failed on calendar ${cal.id} '
+              '("${cal.name}"): success=${res.isSuccess}, '
+              'errors=${_formatErrors(res.errors)}.');
+        } catch (e, st) {
+          _log('deleteEvent($eventId) on calendar ${cal.id} '
+              '("${cal.name}") threw: $e\n$st');
         }
       }
-    } catch (e) {
-      // ignore: empty_catches
+      _log('deleteEvent($eventId): event not deleted on any calendar.');
+    } catch (e, st) {
+      _log('deleteEvent($eventId) failed: $e\n$st');
     }
     return false;
   }
@@ -604,10 +691,10 @@ class CalendarService {
   }
 
   Future<CalendarTestResult> testProvider(String providerId) async {
-    _ensureTz();
     final log = <String>[];
 
     try {
+      _ensureTz();
       final hasPermissionBefore = (await _plugin.hasPermissions()).data == true;
       log.add('Permission before request: $hasPermissionBefore');
 
@@ -669,8 +756,27 @@ class CalendarService {
           final res = await _plugin.createOrUpdateEvent(test);
 
           if (res?.isSuccess == true && res?.data != null) {
-            log.add('✅ Write test succeeded → '
-                'calId=${cal.id} name="${cal.name}"');
+            _log('testProvider write succeeded on calendar ${cal.id} '
+                '("${cal.name}"), test event id=${res!.data}.');
+            // The success message promises the test entry is removed
+            // again – actually delete it instead of leaving it behind
+            // in the user's calendar.
+            try {
+              final del = await _plugin.deleteEvent(cal.id!, res.data!);
+              if (del.isSuccess == true) {
+                log.add('✅ Write test succeeded → '
+                    'calId=${cal.id} name="${cal.name}" (test event cleaned up)');
+              } else {
+                log.add('✅ Write test succeeded → '
+                    'calId=${cal.id} name="${cal.name}" '
+                    '⚠ test event ${res.data} could not be deleted: '
+                    '${_formatErrors(del.errors)}');
+              }
+            } catch (e) {
+              log.add('✅ Write test succeeded → '
+                  'calId=${cal.id} name="${cal.name}" '
+                  '⚠ test event ${res.data} cleanup threw: $e');
+            }
             return CalendarTestResult(true, log.join('\n'));
           }
           final errs = res?.errors

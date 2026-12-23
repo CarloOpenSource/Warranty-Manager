@@ -357,6 +357,7 @@ const Map<String, String> translationsDe = {
   'sync_all_now': 'Alle Einträge jetzt synchronisieren',
   'ics_export_failed': 'ICS-Export fehlgeschlagen',
   'sync_failed': 'Synchronisation fehlgeschlagen',
+  'calendar_sync_failed': 'Kalender-Eintrag konnte nicht erstellt werden. Prüfe die Kalender-Einstellungen.',
   'sync_result_partial_prefix': 'Synchronisiert:',
   'sync_result_partial_failed': 'Fehlgeschlagen:',
   'sync_result_success_prefix': 'Alle',
