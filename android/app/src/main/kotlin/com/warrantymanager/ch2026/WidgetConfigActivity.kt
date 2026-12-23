@@ -146,7 +146,10 @@ class WidgetConfigActivity : Activity() {
                 useAppAccent = accentSwitch.isChecked,
                 customColor = customColor,
                 opacity = opacitySeek.progress / 100f,
-                cornerRadiusDp = radiusSeek.progress
+                cornerRadiusDp = radiusSeek.progress,
+                fontFamily = style.fontFamily,
+                titleColor = style.titleColor,
+                itemColor = style.itemColor
             )
             WidgetConfigStore.saveStyle(this, widgetId, newStyle)
             sendBroadcast(
