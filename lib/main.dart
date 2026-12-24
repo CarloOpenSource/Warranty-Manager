@@ -16,6 +16,7 @@ import 'package:garantiemanager/screens/settings/update_settings_screen.dart';
 import 'package:garantiemanager/screens/settings/widget_settings_screen.dart';
 import 'package:garantiemanager/screens/settings/ocr_model_setup.dart';
 import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
+import 'package:garantiemanager/services/startup_maintenance.dart';
 import 'package:garantiemanager/services/update_service.dart';
 import 'package:garantiemanager/screens/splash_screen.dart';
 import 'package:garantiemanager/services/notification_service.dart';
@@ -43,6 +44,11 @@ void main() async {
 
   // Clean up update APKs downloaded in earlier sessions.
   await UpdateService.cleanupDownloadedApks();
+
+  // Move photos that still live in the cache directory into the
+  // permanent documents folder before any screen reads the device
+  // list – the background cache cleanup would otherwise delete them.
+  await StartupMaintenance.recoverCachePhotos();
 
   final List<String> missingFiles = await StartupCheck.findMissingFiles();
 
@@ -443,6 +449,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Keep widget data up to date even after updates/imports.
     await ReminderWidget.update(_gerateListe);
+
+    // Background maintenance: clear stale temporary files, validate the
+    // widget data files and compress photos. Runs once per app start
+    // and never blocks the UI.
+    StartupMaintenance.runBackground();
 
     // Started via the launcher's widget settings entry → open it directly.
     await _openPendingWidgetConfig();
