@@ -218,11 +218,6 @@ class ReminderWidget {
   static const MethodChannel _channel =
       MethodChannel('com.warrantymanager.ch2026/widget');
 
-  static const String openWidgetConfigKey = 'openWidgetConfig';
-
-  /// Opens the native widget configuration screen for a specific instance
-  /// (or the default if id is null/0) on the device.
-
   static const String templateKey = 'widget_template';
   static const String separatorModeKey = 'widget_separator_mode';
   static const String separatorCustomKey = 'widget_separator_custom';
@@ -306,6 +301,17 @@ class ReminderWidget {
     try {
       final ids = await _channel.invokeListMethod<int>('getWidgetIds');
       return ids ?? <int>[];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Widget id from the launcher's widget configuration entry
+  /// (long-press → widget settings, or widget placement), or null.
+  /// Reading the value clears it – it is consumed exactly once.
+  static Future<int?> consumePendingConfigId() async {
+    try {
+      return await _channel.invokeMethod<int>('getPendingWidgetConfig');
     } catch (_) {
       return null;
     }

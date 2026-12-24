@@ -13,6 +13,7 @@ import 'package:garantiemanager/screens/detail_screen.dart';
 import 'package:garantiemanager/screens/expiry_screen.dart';
 import 'package:garantiemanager/screens/setting_screen.dart';
 import 'package:garantiemanager/screens/settings/update_settings_screen.dart';
+import 'package:garantiemanager/screens/settings/widget_settings_screen.dart';
 import 'package:garantiemanager/screens/settings/ocr_model_setup.dart';
 import 'package:garantiemanager/services/ocr/ocr_model_manager.dart';
 import 'package:garantiemanager/services/update_service.dart';
@@ -414,7 +415,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkForUpdates();
+      // The app may have been brought forward by the launcher's widget
+      // settings entry (warm start) – open the settings of that widget.
+      _openPendingWidgetConfig();
     }
+  }
+
+  /// Opens the widget settings when the app was started or foregrounded
+  /// via the launcher's widget configuration entry (trampoline activity).
+  Future<void> _openPendingWidgetConfig() async {
+    final id = await ReminderWidget.consumePendingConfigId();
+    if (id == null || !mounted) return;
+    // Give startup dialogs/routes a moment to settle first.
+    await Future.delayed(const Duration(milliseconds: 250));
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      smoothRoute(WidgetSettingsScreen(initialWidgetId: id)),
+    );
   }
 
   Future<void> _startApp() async {
@@ -425,6 +443,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Keep widget data up to date even after updates/imports.
     await ReminderWidget.update(_gerateListe);
+
+    // Started via the launcher's widget settings entry → open it directly.
+    await _openPendingWidgetConfig();
 
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;

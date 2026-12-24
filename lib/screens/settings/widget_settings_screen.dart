@@ -14,7 +14,11 @@ import 'color_picker_dialog.dart';
 /// (instance) – the same values that the launcher's native configuration
 /// page writes.
 class WidgetSettingsScreen extends StatefulWidget {
-  const WidgetSettingsScreen({super.key});
+  /// Widget instance to preselect when the screen is opened from the
+  /// launcher's widget settings entry (long-press → widget settings).
+  final int? initialWidgetId;
+
+  const WidgetSettingsScreen({super.key, this.initialWidgetId});
 
   @override
   State<WidgetSettingsScreen> createState() => _WidgetSettingsScreenState();
@@ -28,6 +32,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
   WidgetConfigFile? _configFile;
   List<int> _widgetIds = [];
   int? _selectedInstanceId;
+  bool _initialSelectionDone = false;
 
   String _separatorMode = NotificationTemplateHelper.separatorCustom;
   String _customSeparator = ' – ';
@@ -86,6 +91,14 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     setState(() {
       _configFile = file;
       _widgetIds = ids;
+      // First load: preselect the instance we were opened for.
+      if (!_initialSelectionDone) {
+        _initialSelectionDone = true;
+        if (widget.initialWidgetId != null &&
+            ids.contains(widget.initialWidgetId)) {
+          _selectedInstanceId = widget.initialWidgetId;
+        }
+      }
       if (_selectedInstanceId != null && !ids.contains(_selectedInstanceId)) {
         _selectedInstanceId = null;
       }
@@ -915,17 +928,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen>
     final lang = settings.languageCode;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(getText(lang, 'widget_settings')),
-        // Add a back button that navigates back to the launcher when pressed
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            // Navigate back to the launcher (or home screen)
-            Navigator.of(context).pop();
-          },
-        ),
-      ),
+      appBar: AppBar(title: Text(getText(lang, 'widget_settings'))),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(

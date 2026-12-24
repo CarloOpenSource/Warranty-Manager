@@ -17,8 +17,14 @@ class MainActivity : FlutterActivity() {
     private val abiChannel = "com.warrantymanager.ch2026/abi"
     private val widgetChannel = "com.warrantymanager.ch2026/widget"
 
+    // Widget id handed over by the launcher's widget configuration entry
+    // (WidgetConfigActivity trampoline). Consumed once by Dart, which then
+    // opens the settings of that widget instance.
+    private var pendingWidgetConfigId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        captureWidgetConfig(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, installChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -102,6 +108,15 @@ class MainActivity : FlutterActivity() {
                             )
                         result.success(ids.toList())
                     }
+                    "getPendingWidgetConfig" -> {
+                        // One-shot: returns the widget id from the launcher's
+                        // widget settings entry, then clears it.
+                        val id = pendingWidgetConfigId
+                        pendingWidgetConfigId = AppWidgetManager.INVALID_APPWIDGET_ID
+                        result.success(
+                            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) null else id
+                        )
+                    }
                     "openWidgetConfig" -> {
                         // Opens the native widget configuration for an
                         // instance (or the default if id is missing/0).
@@ -118,6 +133,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Picks up the widget id when the app is (re)opened via the launcher. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        captureWidgetConfig(intent)
+    }
+
+    private fun captureWidgetConfig(source: Intent?) {
+        val id = source?.extras?.getInt(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            pendingWidgetConfigId = id
+        }
     }
 
     /**

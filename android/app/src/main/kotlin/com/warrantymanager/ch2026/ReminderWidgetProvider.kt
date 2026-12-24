@@ -392,17 +392,6 @@ object WidgetConfigStore {
             }
             entry.put("opacity", style.opacity.toDouble())
             entry.put("cornerRadius", style.cornerRadiusDp)
-            entry.put("fontFamily", style.fontFamily)
-            if (style.titleColor != null) {
-                entry.put("titleColor", style.titleColor.toLong() and 0xFFFFFFFFL)
-            } else {
-                entry.remove("titleColor")
-            }
-            if (style.itemColor != null) {
-                entry.put("itemColor", style.itemColor.toLong() and 0xFFFFFFFFL)
-            } else {
-                entry.remove("itemColor")
-            }
             if (widgetId != 0) {
                 instances.put(widgetId.toString(), entry)
             } else {
@@ -469,7 +458,10 @@ object WidgetConfigStore {
                 null
             }
         }
-        val fontFamily = entry.optString("fontFamily", "sans")
+        val fontFamily = when (entry.optString("fontFamily", "sans")) {
+            "serif", "mono" -> entry.optString("fontFamily", "sans")
+            else -> "sans"
+        }
         return Style(
             useAppAccent = !entry.has("useAppAccent") || entry.optBoolean("useAppAccent", true),
             customColor = custom,
