@@ -104,22 +104,16 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         } catch (_: Exception) {
             null
         }
-        fun sizeDp(maxKey: String, minKey: String, fallback: Int): Int {
-            val max = options?.getInt(maxKey, 0) ?: 0
-            if (max > 0) return max
-            val min = options?.getInt(minKey, 0) ?: 0
-            return if (min > 0) min else fallback
-        }
-        val widthDp = sizeDp(
-            "appWidgetMaxResizeWidth",
-            AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
-            180
-        )
-        val heightDp = sizeDp(
-            "appWidgetMaxResizeHeight",
-            AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
-            110
-        )
+        // Measured on the test launcher: the widget's current on-screen size
+        // is reported in OPTION_APPWIDGET_MIN_WIDTH (width) and
+        // OPTION_APPWIDGET_MAX_HEIGHT (height); the maxWidth/minHeight keys
+        // carry static limits. Reading the wrong keys generated the
+        // background bitmap with a wrong aspect ratio, which fitXY then
+        // stretched and the corner rounding appeared squashed after a resize.
+        val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            ?.takeIf { it > 0 } ?: 180
+        val heightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            ?.takeIf { it > 0 } ?: 110
         val compact = heightDp < 90 || widthDp < 150
 
         val widgetData = ReminderWidgetEntries.readData(context, widgetId)
@@ -500,8 +494,11 @@ object WidgetConfigStore {
         radiusDp: Int
     ): Bitmap {
         val density = context.resources.displayMetrics.density
-        val w = (widthDp * density).roundToInt().coerceIn(96, 512)
-        val h = (heightDp * density).roundToInt().coerceIn(64, 512)
+        // Generate the bitmap at the widget's real pixel size: fitXY would
+        // squash the corner rounding if the bitmap aspect differs from the
+        // view (the old 512px cap did exactly that for wide widgets).
+        val w = (widthDp * density).roundToInt().coerceIn(96, 2048)
+        val h = (heightDp * density).roundToInt().coerceIn(64, 2048)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val radiusPx = (radiusDp * density).coerceAtMost(minOf(w, h) / 2f)
