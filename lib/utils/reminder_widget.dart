@@ -370,7 +370,12 @@ class ReminderWidget {
       await writeData(null, configFile.defaultConfig);
 
       final ids = await getWidgetIds();
-      if (ids != null) {
+      // Only prune stale instances when the launcher actually reports
+      // widgets. An empty result (launcher not ready yet, e.g. right
+      // after a launcher restart) or a failed query (null) must never
+      // delete configured instances – a pruned instance would silently
+      // fall back to the default widget style.
+      if (ids != null && ids.isNotEmpty) {
         var changed = false;
         final stale = configFile.instances.keys
             .where((id) => !ids.contains(id))
@@ -392,6 +397,13 @@ class ReminderWidget {
         }
         if (changed) {
           await saveConfigFile(configFile);
+        }
+      } else {
+        // No widget IDs available: keep every configured instance and
+        // only refresh its data file (rows/accent) in place.
+        for (final id in configFile.instances.keys) {
+          await writeData(
+              id, configFile.instances[id] ?? configFile.defaultConfig);
         }
       }
       await _channel.invokeMethod('updateWidgets');
