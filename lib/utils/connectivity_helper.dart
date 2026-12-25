@@ -6,10 +6,9 @@ const String kPrivacyPolicyUrl =
 
 /// Checks whether the device has a network connection.
 ///
-/// The app does not hold the INTERNET permission, so a real
-/// reachability check (DNS/HTTP) is not possible. Only the connection
-/// status (Wi-Fi, mobile data, Ethernet, …) is read via
-/// ACCESS_NETWORK_STATE – no data is transmitted.
+/// Only the connection status (Wi-Fi, mobile data, Ethernet, …) is
+/// read via ACCESS_NETWORK_STATE – no data is transmitted and no
+/// reachability probe is made.
 Future<bool> isOnline() async {
   try {
     final results = await Connectivity().checkConnectivity();

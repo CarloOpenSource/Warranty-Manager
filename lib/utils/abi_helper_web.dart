@@ -11,4 +11,6 @@ Future<bool> probeNativeOcrLibraries() async => false;
 
 Future<int> apkVersionCode(String path) async => -1;
 
+Future<String?> apkVersionName(String path) async => null;
+
 Future<int> freeDiskSpace() async => -1;

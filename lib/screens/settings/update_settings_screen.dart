@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -31,6 +31,10 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
   bool _downloadCanceled = false;
   bool _ocrInstalled = false;
   double _progress = 0;
+
+  /// False while the download size is unknown (no content-length) –
+  /// then no percentage can be shown.
+  bool _progressKnown = false;
 
   @override
   void initState() {
@@ -78,7 +82,11 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     if (!mounted) return;
     setState(() => _checking = false);
     if (result == null) {
-      _showMessage(getText(settings.languageCode, 'update_none'));
+      _showMessage(getText(
+          settings.languageCode,
+          UpdateService.lastCheckError
+              ? 'update_check_failed'
+              : 'update_none'));
     }
   }
 
@@ -118,6 +126,18 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
               Text(getText(lang, 'update_beta_warning'),
                   style: const TextStyle(color: Colors.orange)),
             ],
+            if (info.notes.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(getText(lang, 'update_notes'),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 180),
+                child: SingleChildScrollView(
+                  child: Text(info.notes.trim()),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -138,11 +158,17 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
       _downloading = true;
       _downloadCanceled = false;
       _progress = 0;
+      _progressKnown = false;
     });
     final result = await UpdateService.downloadApk(
       info,
       onProgress: (p) {
-        if (mounted) setState(() => _progress = p);
+        if (mounted) {
+          setState(() {
+            _progress = p;
+            _progressKnown = true;
+          });
+        }
       },
       isCanceled: () => _downloadCanceled,
     );
@@ -154,22 +180,39 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
     }
     final path = result.path!;
 
-    // Check the downloaded APK against the installed build number
-    // (with split APKs the versionCode includes the ABI offset).
+    // Verify the downloaded APK: it must be readable and strictly
+    // newer than the installed version (version name first, then build
+    // number; split APKs carry ABI offsets in the versionCode).
     final code = await apkVersionCode(path);
+    final candidateVersion = await apkVersionName(path);
     if (!mounted) return;
-    if (code > 0) {
-      final candidateBuild = UpdateService.buildNumberFromVersionCode(code);
-      if (candidateBuild < _currentBuild) {
-        _showMessage(getText(lang, 'update_download_older'));
-        return;
-      }
+    if (code <= 0 || candidateVersion == null || candidateVersion.isEmpty) {
+      _showMessage(getText(lang, 'update_download_failed'));
+      return;
+    }
+    final candidateBuild = UpdateService.buildNumberFromVersionCode(code);
+    if (!UpdateService.isNewer(
+      candidateVersion,
+      _currentVersion,
+      latestBuild: candidateBuild,
+      currentBuild: _currentBuild,
+    )) {
+      _showMessage(getText(lang, 'update_download_older'));
+      return;
     }
 
     // Opens the system installer (the user confirms again there).
     try {
       await const MethodChannel('com.warrantymanager.ch2026/install')
           .invokeMethod('installApk', {'path': path});
+    } on PlatformException catch (e) {
+      if (mounted) {
+        _showMessage(getText(
+            lang,
+            e.code == 'NO_PERMISSION'
+                ? 'update_install_permission'
+                : 'update_download_failed'));
+      }
     } catch (_) {
       if (mounted) _showMessage(getText(lang, 'update_download_failed'));
     }
@@ -183,6 +226,8 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
         return getText(lang, 'update_download_incomplete');
       case ApkDownloadError.checksumMismatch:
         return getText(lang, 'update_download_checksum_failed');
+      case ApkDownloadError.checksumUnavailable:
+        return getText(lang, 'update_download_checksum_missing');
       case ApkDownloadError.storage:
         return getText(lang, 'update_download_storage_failed');
       case ApkDownloadError.canceled:
@@ -546,8 +591,10 @@ class _UpdateSettingsScreenState extends State<UpdateSettingsScreen> {
                               : () => _downloadAndInstall(update, settings),
                           icon: const Icon(Icons.download),
                           label: Text(_downloading
-                              ? '${getText(lang, 'update_downloading')} '
-                                  '${(_progress * 100).round()} %'
+                              ? (_progressKnown
+                                  ? '${getText(lang, 'update_downloading')} '
+                                      '${(_progress * 100).round()} %'
+                                  : getText(lang, 'update_downloading'))
                               : '${getText(lang, 'update_download_install')}'
                                   '${update.apkSizeLabel.isEmpty ? '' : ' (${update.apkSizeLabel})'}'),
                         ),

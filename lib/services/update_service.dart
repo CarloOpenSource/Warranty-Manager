@@ -61,6 +61,7 @@ enum ApkDownloadError {
   http,
   sizeMismatch,
   checksumMismatch,
+  checksumUnavailable,
   storage,
   canceled,
 }
@@ -86,6 +87,13 @@ class UpdateService {
 
   static UpdateInfo? latest;
 
+  /// True when the most recent [check] failed (offline, timeout,
+  /// rate limit, server error) – as opposed to "no newer version".
+  static bool lastCheckError = false;
+
+  static String? _etag;
+  static String? _cachedReleasesBody;
+
   static bool get hasUpdate => latest != null;
 
   static String get releasePageUrl => 'https://github.com/$repo/releases';
@@ -93,17 +101,56 @@ class UpdateService {
   /// Queries the GitHub API. [includeBeta] includes pre-releases.
   static Future<UpdateInfo?> check({required bool includeBeta}) async {
     if (kIsWeb) return null;
-    if (!await isOnline()) return null;
+    lastCheckError = false;
+    if (!await isOnline()) {
+      lastCheckError = true;
+      return null;
+    }
     final client = HttpClient();
     try {
       final uri =
           Uri.parse('https://api.github.com/repos/$repo/releases?per_page=15');
-      final request = await client.getUrl(uri);
-      request.headers.set('User-Agent', 'GarantieManager');
-      request.headers.set('Accept', 'application/vnd.github+json');
-      final response = await request.close();
-      if (response.statusCode != 200) return null;
-      final body = await response.transform(utf8.decoder).join();
+      String? body;
+      // Retry once on rate limiting / server errors; use ETag caching so
+      // repeated checks do not burn through the API rate limit.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final request = await client
+            .getUrl(uri)
+            .timeout(const Duration(seconds: 15));
+        request.headers.set('User-Agent', 'GarantieManager');
+        request.headers.set('Accept', 'application/vnd.github+json');
+        if (_etag != null) request.headers.set('If-None-Match', _etag!);
+        final response =
+            await request.close().timeout(const Duration(seconds: 15));
+        if (response.statusCode == 304 && _cachedReleasesBody != null) {
+          body = _cachedReleasesBody;
+          break;
+        }
+        if (response.statusCode != 200) {
+          if (attempt == 0 &&
+              (response.statusCode == 429 || response.statusCode >= 500)) {
+            await response
+                .transform(utf8.decoder)
+                .join()
+                .catchError((_) => '');
+            await Future.delayed(const Duration(seconds: 1));
+            continue;
+          }
+          lastCheckError = true;
+          return null;
+        }
+        body = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 15));
+        _etag = response.headers.value(HttpHeaders.etagHeader);
+        _cachedReleasesBody = body;
+        break;
+      }
+      if (body == null) {
+        lastCheckError = true;
+        return null;
+      }
       final decoded = jsonDecode(body);
 
       final release = decoded is List
@@ -169,21 +216,26 @@ class UpdateService {
       latest = info;
       return info;
     } catch (_) {
+      lastCheckError = true;
       return null;
     } finally {
       client.close();
     }
   }
 
-  /// Selects the newest matching app release from the GitHub list.
+  /// Selects the highest matching app release from the GitHub list.
   ///
   /// Releases without APK assets (e.g. the OCR models) are ignored.
   /// [includeBeta] false → stable releases only (no pre-release and no
-  /// beta/alpha/RC tag); true → also pre-release versions (newest first).
+  /// beta/alpha/RC tag); true → pre-release versions are also eligible.
+  /// The highest version wins – not merely the first match – so a later
+  /// created hotfix release cannot hide a newer version below it.
   static Map<String, dynamic>? selectRelease(
     List<Map<String, dynamic>> releases, {
     required bool includeBeta,
   }) {
+    Map<String, dynamic>? best;
+    var bestTag = '';
     for (final release in releases) {
       if (release['draft'] == true) continue;
       final tag = (release['tag_name'] ?? '').toString();
@@ -196,9 +248,12 @@ class UpdateService {
         return name.toLowerCase().endsWith('.apk');
       });
       if (!hasApk) continue;
-      return release;
+      if (best == null || isNewer(tag, bestTag)) {
+        best = release;
+        bestTag = tag;
+      }
     }
-    return null;
+    return best;
   }
 
   /// Selects the APK from the release assets that matches the process ABI.
@@ -224,6 +279,11 @@ class UpdateService {
       for (final keyword in abiKeywords(candidate)) {
         for (final asset in assets) {
           final name = asset.name.toLowerCase();
+          // "x86" must not match the x86_64 asset.
+          if (candidate == ProcessAbi.x86 &&
+              (name.contains('x86_64') || name.contains('x86-64'))) {
+            continue;
+          }
           if (name.endsWith('.apk') && name.contains(keyword)) return asset;
         }
       }
@@ -375,10 +435,12 @@ class UpdateService {
     final client = HttpClient();
     File? file;
     try {
-      final request = await client.getUrl(Uri.parse(url));
+      final request =
+          await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 30));
       request.headers.set('User-Agent', 'GarantieManager');
       request.followRedirects = true;
-      final response = await request.close();
+      final response =
+          await request.close().timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
         return const ApkDownloadResult.failure(ApkDownloadError.http);
       }
@@ -390,7 +452,9 @@ class UpdateService {
       var received = 0;
       var canceled = false;
       try {
-        await for (final chunk in response) {
+        // Abort when the connection stalls (no data for 30 s).
+        await for (final chunk
+            in response.timeout(const Duration(seconds: 30))) {
           if (isCanceled?.call() ?? false) {
             canceled = true;
             break;
@@ -412,15 +476,20 @@ class UpdateService {
         return const ApkDownloadResult.failure(
             ApkDownloadError.sizeMismatch);
       }
-      // Verify the SHA-256 checksum (GitHub provides the asset digest).
+      // Verify the SHA-256 checksum. The digest is mandatory: without a
+      // checksum the download cannot be trusted, so abort instead of
+      // installing an unverified APK.
       final expected = info.apkSha256;
-      if (expected != null && expected.isNotEmpty) {
-        final digest = await sha256.bind(file.openRead()).first;
-        if (digest.toString().toLowerCase() != expected.toLowerCase()) {
-          await _deleteQuietly(file);
-          return const ApkDownloadResult.failure(
-              ApkDownloadError.checksumMismatch);
-        }
+      if (expected == null || expected.isEmpty) {
+        await _deleteQuietly(file);
+        return const ApkDownloadResult.failure(
+            ApkDownloadError.checksumUnavailable);
+      }
+      final digest = await sha256.bind(file.openRead()).first;
+      if (digest.toString().toLowerCase() != expected.toLowerCase()) {
+        await _deleteQuietly(file);
+        return const ApkDownloadResult.failure(
+            ApkDownloadError.checksumMismatch);
       }
       return ApkDownloadResult.success(file.path);
     } on FileSystemException {
@@ -455,6 +524,15 @@ class UpdateService {
             .where((s) => s.isNotEmpty)
             .last;
         if (!name.startsWith('update_')) continue;
+        // Grace period: a folder from the last hour may hold an APK
+        // downloaded just before an app restart – keep it for now.
+        try {
+          final modified = (await entity.stat()).modified;
+          if (DateTime.now().difference(modified) <
+              const Duration(hours: 1)) {
+            continue;
+          }
+        } catch (_) {}
         try {
           await entity.delete(recursive: true);
         } catch (_) {}

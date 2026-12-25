@@ -160,6 +160,13 @@ void main() {
           isNull);
     });
 
+    test('x86 bekommt nie die x86_64-APK', () {
+      expect(
+          UpdateService.selectApkAsset(
+              abi: ProcessAbi.x86, assets: [_asset(_x64Apk)]),
+          isNull);
+    });
+
     test('unbekannte ABI → keine APK', () {
       expect(
           UpdateService.selectApkAsset(abi: ProcessAbi.unknown, assets: all),
@@ -217,16 +224,28 @@ void main() {
           'V1.4.0Beta4');
     });
 
-    test('neueste Vorabversion wird zuerst genommen', () {
+    test('höchste Version gewinnt, nicht die erste Position', () {
       final releases = [
         release('V1.4.0Beta5', prerelease: true),
         release('V1.4.0Beta4', prerelease: true),
         release('V1.4.0'),
       ];
+      // Stable V1.4.0 is newer than the same-base beta.
       expect(
           UpdateService.selectRelease(releases, includeBeta: true)
               ?['tag_name'],
-          'V1.4.0Beta5');
+          'V1.4.0');
+    });
+
+    test('später erstelltes Hotfix-Release verdeckt keine neuere Version', () {
+      final releases = [
+        release('V1.3.2'),
+        release('V1.4.0'),
+      ];
+      expect(
+          UpdateService.selectRelease(releases, includeBeta: false)
+              ?['tag_name'],
+          'V1.4.0');
     });
 
     test('stabiler Kanal ignoriert Pre-Releases und Beta-Tags', () {

@@ -84,6 +84,20 @@ Future<int> apkVersionCode(String path) async {
   }
 }
 
+/// Reads the versionName of a downloaded APK file (or null).
+Future<String?> apkVersionName(String path) async {
+  if (!Platform.isAndroid) return null;
+  try {
+    final value = await _abiChannel.invokeMethod<String>(
+      'getApkVersionName',
+      <String, String>{'path': path},
+    );
+    return value;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Free disk space in the app data directory in bytes (-1 = unknown).
 Future<int> freeDiskSpace() async {
   if (!Platform.isAndroid) return -1;

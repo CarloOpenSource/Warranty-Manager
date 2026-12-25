@@ -3,7 +3,9 @@ package com.warrantymanager.ch2026
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Process
 import android.os.StatFs
 import androidx.core.content.FileProvider
@@ -32,6 +34,21 @@ class MainActivity : FlutterActivity() {
                         val path = call.argument<String>("path")
                         if (path == null) {
                             result.error("ARG", "Path missing", null)
+                            return@setMethodCallHandler
+                        }
+                        // Android 8+: installing APKs needs the explicit
+                        // "install unknown apps" permission for this app.
+                        // Without it, guide the user to the settings page
+                        // and report back instead of pretending success.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.error("NO_PERMISSION", "Install permission missing", null)
                             return@setMethodCallHandler
                         }
                         try {
@@ -77,6 +94,15 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         result.success(code)
+                    }
+                    "getApkVersionName" -> {
+                        val path = call.argument<String>("path")
+                        val name = if (path == null || !File(path).exists()) {
+                            null
+                        } else {
+                            packageManager.getPackageArchiveInfo(path, 0)?.versionName
+                        }
+                        result.success(name)
                     }
                     "getFreeSpace" -> {
                         val free = try {
