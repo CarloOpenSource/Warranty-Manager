@@ -25,6 +25,7 @@ import 'package:garantiemanager/services/startup_check.dart';
 import 'package:garantiemanager/ui/smooth_animations.dart';
 import 'package:garantiemanager/utils/abi_helper.dart';
 import 'package:garantiemanager/utils/reminder_widget.dart';
+import 'package:garantiemanager/utils/app_log.dart';
 import 'package:garantiemanager/ui/app_messenger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +39,18 @@ void notificationTapBackground(NotificationResponse notificationResponse) {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Central error reporting: log instead of failing silently. Errors
+  // with a user-facing meaning are handled at their call sites; these
+  // handlers are the safety net for everything else.
+  FlutterError.onError = (details) {
+    appLogError('FlutterError', details.exception, details.stack);
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    appLogError('PlatformDispatcher', error, stackTrace);
+    return true;
+  };
   await NotificationService().init();
 
   await detectProcessAbi();
@@ -315,6 +328,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Map<String, String>> _gerateListe = [];
   bool _isLoading = true;
+
+  /// Backup copy of the last non-empty device list (separate prefs key),
+  /// used to recover when the stored list cannot be read anymore.
+  static const String _listeBackupKey = 'gerate_liste_backup';
+
+  /// True when the stored device list could not be read at all. While
+  /// set, saving is blocked so a failed read cannot clobber the stored
+  /// string with the empty in-memory list.
+  bool _listeSpeicherDefekt = false;
   String _appDocPath = '';
 
   bool _isTutorialActive = false;
@@ -805,39 +827,77 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Decodes a stored device list, or null when missing/unreadable.
+  List<Map<String, String>>? _decodeGerateListe(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
+      return decoded
+          .whereType<Map>()
+          .map((item) => Map<String, String>.from(item
+              .map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''))))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _ladeListe() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
 
       final String? gespeicherterString = prefs.getString('gerate_liste');
-
-      if (gespeicherterString != null && gespeicherterString.isNotEmpty) {
-        final dynamic decoded = jsonDecode(gespeicherterString);
-        if (decoded is List) {
-          final List<Map<String, String>> geladen = decoded
-              .whereType<Map>()
-              .map((item) => Map<String, String>.from(item
-                  .map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''))))
-              .toList();
-
-          if (mounted) {
-            setState(() {
-              _gerateListe = geladen;
-              _isLoading = false;
-            });
-          }
-          return;
+      final geladen = _decodeGerateListe(gespeicherterString);
+      if (geladen != null) {
+        _listeSpeicherDefekt = false;
+        // Keep a backup copy of every non-empty list so a later
+        // corrupt read can be recovered instead of losing everything.
+        if (geladen.isNotEmpty && gespeicherterString != null) {
+          await prefs.setString(_listeBackupKey, gespeicherterString);
         }
+        if (mounted) {
+          setState(() {
+            _gerateListe = geladen;
+            _isLoading = false;
+          });
+        }
+        return;
       }
 
+      // Stored list missing/corrupt: fall back to the backup copy.
+      final backupRaw = prefs.getString(_listeBackupKey);
+      final backupListe = _decodeGerateListe(backupRaw);
+      if (backupListe != null && backupListe.isNotEmpty) {
+        appLogError(
+            'Main._ladeListe', 'gerate_liste unreadable, restored from backup');
+        _listeSpeicherDefekt = false;
+        await prefs.setString('gerate_liste', backupRaw!);
+        if (mounted) {
+          setState(() {
+            _gerateListe = backupListe;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
+      // Nothing readable. When a stored string exists but is broken,
+      // block saving so it is not overwritten with an empty list.
+      _listeSpeicherDefekt =
+          gespeicherterString != null && gespeicherterString.isNotEmpty;
+      if (_listeSpeicherDefekt) {
+        appLogError('Main._ladeListe', 'stored gerate_liste unreadable');
+      }
       if (mounted) {
         setState(() {
           _gerateListe = [];
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      appLogError('Main._ladeListe', e, stackTrace);
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -845,14 +905,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _speichereListe() async {
+    // Never overwrite an unreadable stored list with the (empty)
+    // in-memory one – that would turn a recoverable read problem
+    // into permanent data loss.
+    if (_listeSpeicherDefekt) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final String jsonString = jsonEncode(_gerateListe);
       await prefs.setString('gerate_liste', jsonString);
+      if (_gerateListe.isNotEmpty) {
+        await prefs.setString(_listeBackupKey, jsonString);
+      }
       // Supply the home screen widget with the upcoming expiry dates.
       await ReminderWidget.update(_gerateListe);
-    } catch (e) {
-      // ignore
+    } catch (e, stackTrace) {
+      appLogError('Main._speichereListe', e, stackTrace);
     }
   }
 

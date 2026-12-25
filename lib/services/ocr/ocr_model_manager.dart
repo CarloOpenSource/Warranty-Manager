@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:garantiemanager/utils/abi_helper.dart';
 import 'package:garantiemanager/utils/connectivity_helper.dart';
+import 'package:garantiemanager/utils/app_log.dart';
 import 'ocr_manifest_signature.dart';
 
 /// A single file of a model package.
@@ -261,18 +262,25 @@ class OcrModelManager {
 
     final client = HttpClient();
     try {
-      final request = await client.getUrl(Uri.parse(manifestUrl));
+      final request = await client
+          .getUrl(Uri.parse(manifestUrl))
+          .timeout(const Duration(seconds: 15));
       request.headers.set('User-Agent', 'GarantieManager');
       request.followRedirects = true;
-      final response = await request.close();
+      final response =
+          await request.close().timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) return _manifest;
-      final body = await response.transform(utf8.decoder).join();
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 15));
       // Verify the signature before the manifest is accepted and cached.
       if (!await _verifyManifest(body, client)) return _manifest;
       final manifest = OcrModelManifest.parse(body);
       await cacheFile.writeAsString(body);
       return _manifest = manifest;
-    } catch (_) {
+    } catch (e) {
+      appLogError('OcrModelManager.fetchManifest', e);
       return _manifest;
     } finally {
       client.close();
@@ -283,12 +291,19 @@ class OcrModelManager {
   static Future<bool> _verifyManifest(String body, HttpClient client) async {
     if (manifestPublicKey.isEmpty) return true;
     try {
-      final request = await client.getUrl(Uri.parse(manifestSignatureUrl));
+      final request = await client
+          .getUrl(Uri.parse(manifestSignatureUrl))
+          .timeout(const Duration(seconds: 15));
       request.headers.set('User-Agent', 'GarantieManager');
       request.followRedirects = true;
-      final response = await request.close();
+      final response =
+          await request.close().timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) return false;
-      final signature = (await response.transform(utf8.decoder).join()).trim();
+      final signature = (await response
+              .transform(utf8.decoder)
+              .join()
+              .timeout(const Duration(seconds: 15)))
+          .trim();
       return await verifyManifestSignature(
         manifestBytes: utf8.encode(body),
         signatureBase64: signature,
@@ -539,17 +554,22 @@ class OcrModelManager {
       final client = HttpClient();
       var renamed = false;
       try {
-        final request = await client.getUrl(Uri.parse(f.url));
+        final request = await client
+            .getUrl(Uri.parse(f.url))
+            .timeout(const Duration(seconds: 30));
         request.headers.set('User-Agent', 'GarantieManager');
         request.followRedirects = true;
-        final response = await request.close();
+        final response =
+            await request.close().timeout(const Duration(seconds: 30));
         if (response.statusCode != 200) {
           throw OcrHttpException(response.statusCode);
         }
         final sink = temp.openWrite();
         var received = 0;
         try {
-          await for (final chunk in response) {
+          // Abort when the connection stalls (no data for 30 s).
+          await for (final chunk
+              in response.timeout(const Duration(seconds: 30))) {
             if (isCanceled?.call() ?? false) {
               throw const OcrDownloadCanceled();
             }

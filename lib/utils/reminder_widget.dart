@@ -293,7 +293,24 @@ class ReminderWidget {
 
   static Future<void> saveConfigFile(WidgetConfigFile config) async {
     final file = await _supportFile(configFileName);
-    await file.writeAsString(jsonEncode(config.toJson()));
+    await _writeAtomic(file, jsonEncode(config.toJson()));
+  }
+
+  /// Writes [contents] atomically: first to a temporary file, then
+  /// renamed over the target. Both Dart and the native widget read and
+  /// write these files concurrently – a plain truncate-and-write could
+  /// leave a half-written (corrupt) file behind.
+  static Future<void> _writeAtomic(File file, String contents) async {
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(contents, flush: true);
+    try {
+      await tmp.rename(file.path);
+    } catch (_) {
+      await file.writeAsString(contents, flush: true);
+      try {
+        await tmp.delete();
+      } catch (_) {}
+    }
   }
 
   /// Current widget IDs from the system (null = query failed).
@@ -361,10 +378,12 @@ class ReminderWidget {
         final name =
             instanceId == null ? 'reminder_widget.json' : 'reminder_widget_$instanceId.json';
         final file = await _supportFile(name);
-        await file.writeAsString(jsonEncode({
-          'accent': accentFor(c),
-          'rows': rowsFor(c),
-        }));
+        await _writeAtomic(
+            file,
+            jsonEncode({
+              'accent': accentFor(c),
+              'rows': rowsFor(c),
+            }));
       }
 
       await writeData(null, configFile.defaultConfig);

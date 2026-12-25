@@ -391,7 +391,7 @@ object WidgetConfigStore {
             } else {
                 root.put("default", entry)
             }
-            File(context.filesDir, FILE_NAME).writeText(root.toString())
+            writeRoot(context, root.toString())
         } catch (_: Exception) {
         }
     }
@@ -402,9 +402,25 @@ object WidgetConfigStore {
             val instances = root.optJSONObject("instances") ?: return
             if (instances.has(widgetId.toString())) {
                 instances.remove(widgetId.toString())
-                File(context.filesDir, FILE_NAME).writeText(root.toString())
+                writeRoot(context, root.toString())
             }
             File(context.filesDir, "reminder_widget_$widgetId.json").delete()
+        } catch (_: Exception) {
+        }
+    }
+
+    // Atomic write via a temporary file + rename: Dart writes the same
+    // file concurrently, a plain truncate-and-write could leave a
+    // half-written (corrupt) config behind.
+    private fun writeRoot(context: Context, text: String) {
+        try {
+            val target = File(context.filesDir, FILE_NAME)
+            val tmp = File(context.filesDir, "$FILE_NAME.tmp")
+            tmp.writeText(text)
+            if (!tmp.renameTo(target)) {
+                target.writeText(text)
+                tmp.delete()
+            }
         } catch (_: Exception) {
         }
     }

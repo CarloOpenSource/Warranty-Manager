@@ -6,6 +6,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'settings_provider.dart';
+import 'package:garantiemanager/utils/app_log.dart';
 import 'package:garantiemanager/utils/notification_template_helper.dart';
 import 'package:garantiemanager/screens/detail_screen.dart';
 
@@ -70,10 +71,11 @@ class NotificationService {
     if (androidPlugin != null) {
       await androidPlugin.requestNotificationsPermission();
 
-      const AndroidNotificationChannel channel = AndroidNotificationChannel(
+      final (channelName, channelDesc) = await _localizedChannelTexts();
+      final channel = AndroidNotificationChannel(
         'garantie_channel_v2',
-        'Garantie Erinnerungen',
-        description: 'Benachrichtigungen für ablaufende Garantien',
+        channelName,
+        description: channelDesc,
         importance: Importance.max,
         playSound: true,
         enableVibration: true,
@@ -90,7 +92,29 @@ class NotificationService {
           _pendingPayload = payload;
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      appLogError('NotificationService.init launch details', e);
+    }
+  }
+
+  /// Localized notification channel name/description for the current
+  /// app language.
+  Future<(String, String)> _localizedChannelTexts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lang = prefs.getString('app_language') ??
+          prefs.getString('language_code') ??
+          'de';
+      return (
+        getText(lang, 'notif_channel_name'),
+        getText(lang, 'notif_channel_desc')
+      );
+    } catch (_) {
+      return (
+        getText('de', 'notif_channel_name'),
+        getText('de', 'notif_channel_desc')
+      );
+    }
   }
 
   /// Called when the user taps the notification
@@ -164,6 +188,7 @@ class NotificationService {
     Color? accentColor,
   }) async {
     final scheduledDate = tz.TZDateTime.from(datum, tz.local);
+    final (channelName, channelDesc) = await _localizedChannelTexts();
 
     // Exact alarms only when Android allows them (permission granted);
     // otherwise schedule inexact so the reminder is not lost.
@@ -175,11 +200,17 @@ class NotificationService {
       if (androidPlugin != null) {
         exactAllowed = await androidPlugin.canScheduleExactNotifications() ?? false;
         // Only request the permission when a reminder is actually being
-        // scheduled – not on every app start.
+        // scheduled – not on every app start – and only once: after a
+        // denial, schedule inexactly without nagging on every reminder.
         if (!exactAllowed) {
-          await androidPlugin.requestExactAlarmsPermission();
-          exactAllowed =
-              await androidPlugin.canScheduleExactNotifications() ?? false;
+          final prefs = await SharedPreferences.getInstance();
+          final askedBefore = prefs.getBool('exact_alarm_asked') ?? false;
+          if (!askedBefore) {
+            await prefs.setBool('exact_alarm_asked', true);
+            await androidPlugin.requestExactAlarmsPermission();
+            exactAllowed =
+                await androidPlugin.canScheduleExactNotifications() ?? false;
+          }
         }
       }
     } catch (_) {
@@ -199,12 +230,11 @@ class NotificationService {
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'garantie_channel_v2',
-            'Garantie Erinnerungen',
-            channelDescription:
-                'Benachrichtigungen für ablaufende Garantien',
+            channelName,
+            channelDescription: channelDesc,
             importance: Importance.max,
             priority: Priority.high,
-            visibility: NotificationVisibility.public,
+            visibility: NotificationVisibility.private,
             color: accentColor,
             // Without BigTextStyle Android shows the text on a single line and
             // truncates it with "…". BigTextStyle lets the user expand the
@@ -217,6 +247,7 @@ class NotificationService {
         payload: payload,
       );
     } catch (e) {
+      appLogError('NotificationService.schedule exact failed', e);
       // Exact alarms not allowed (permission denied) → inexact alarm.
       try {
         await _notificationsPlugin.zonedSchedule(
@@ -232,7 +263,7 @@ class NotificationService {
                   'Benachrichtigungen für ablaufende Garantien',
               importance: Importance.max,
               priority: Priority.high,
-              visibility: NotificationVisibility.public,
+              visibility: NotificationVisibility.private,
               color: accentColor,
               styleInformation: BigTextStyleInformation(text),
             ),
@@ -241,7 +272,18 @@ class NotificationService {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: payload,
         );
-      } catch (_) {}
+      } catch (e) {
+        appLogError('NotificationService.schedule fallback failed', e);
+      }
+    }
+  }
+
+  /// Cancels all scheduled notifications (used by "delete all data").
+  Future<void> cancelAllNotifications() async {
+    try {
+      await _notificationsPlugin.cancelAll();
+    } catch (e) {
+      appLogError('NotificationService.cancelAll', e);
     }
   }
 

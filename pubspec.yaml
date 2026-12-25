@@ -17,7 +17,7 @@ description: "Privacy-focused Flutter app to easily organize warranties, upload 
 # of the product and file versions while build-number is used as the build suffix.
 publish_to: 'none'   
 # applicationId = "com.warrantymanager.ch2026"
-version: 1.4.0-beta.4+24 # -beta.x = Betaversion / Später normale Version X.X.X+Y Y=jedes update +1 !!
+version: 1.4.0-beta.4+25 # -beta.x = Betaversion / Später normale Version X.X.X+Y Y=jedes update +1 !! (89 = Stand Testgerät, vorher per --build-number-Override gebaut, pubspec war bei +24)
 
 environment:
   sdk: ^3.12.2
@@ -70,15 +70,13 @@ dependencies:
   image: ^4.12.0
   url_launcher: ^6.3.2
   package_info_plus: ^10.2.1
-  flutter_screenutil: ^5.9.3
   device_calendar: ^4.3.3
-  material_ui: ^1.11.1
-  cupertino_ui: ^1.1.7
   device_preview: ^1.2.0
   connectivity_plus: ^7.3.2
   flutter_paddle_ocr_v5: ^0.0.3
   crypto: ^3.0.8
   cryptography: ^2.9.0
+  # Removed (unused, never imported): flutter_screenutil, material_ui, cupertino_ui
 dev_dependencies:
   flutter_test:
     sdk: flutter

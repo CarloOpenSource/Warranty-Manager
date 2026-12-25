@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:garantiemanager/translations/translations_de.dart';
 import 'package:garantiemanager/translations/translations_en.dart';
@@ -1113,11 +1114,16 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void showTranslatedLicensePage(BuildContext context) {
+  Future<void> showTranslatedLicensePage(BuildContext context) async {
+    String version = '';
+    try {
+      version = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {}
+    if (!context.mounted) return;
     showLicensePage(
       context: context,
       applicationName: getText(_languageCode, 'app_title'),
-      applicationVersion: '1.0.0',
+      applicationVersion: version,
       applicationLegalese: getText(_languageCode, 'license_legalese'),
     );
   }

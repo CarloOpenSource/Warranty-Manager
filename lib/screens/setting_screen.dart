@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' show Random;
+import 'dart:typed_data' show BytesBuilder, Uint8List;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
@@ -9,9 +12,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:archive/archive_io.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:garantiemanager/services/calendar_service.dart';
+import 'package:garantiemanager/services/notification_service.dart';
+import 'package:garantiemanager/utils/app_log.dart';
 import 'package:garantiemanager/utils/connectivity_helper.dart';
 import 'package:garantiemanager/utils/reminder_widget.dart';
 import 'package:garantiemanager/screens/settings/calendar_settings_dialog.dart';
@@ -27,6 +33,116 @@ import 'package:garantiemanager/services/settings_provider.dart';
 import 'package:garantiemanager/screens/settings/color_settings_screen.dart';
 import 'package:garantiemanager/ui/grouped_card.dart';
 import 'package:garantiemanager/ui/snackbar_helper.dart';
+
+/// Magic prefix of an encrypted backup file:
+/// `WMENC1` + salt(16) + nonce(12) + mac(16) + ciphertext.
+const String _backupMagic = 'WMENC1';
+
+bool _isEncryptedBackup(Uint8List data) {
+  final magic = utf8.encode(_backupMagic);
+  if (data.length < magic.length) return false;
+  for (var i = 0; i < magic.length; i++) {
+    if (data[i] != magic[i]) return false;
+  }
+  return true;
+}
+
+Future<SecretKey> _deriveBackupKey(String password, List<int> salt) {
+  final kdf = Pbkdf2.hmacSha256(iterations: 100000, bits: 256);
+  return kdf.deriveKeyFromPassword(password: password, nonce: salt);
+}
+
+Future<Uint8List> encryptBackupBytes(
+    Uint8List plain, String password) async {
+  final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+  final key = await _deriveBackupKey(password, salt);
+  final algorithm = AesGcm.with256bits();
+  final nonce = algorithm.newNonce();
+  final cipherData =
+      await algorithm.encrypt(plain, secretKey: key, nonce: nonce);
+  final out = BytesBuilder(copy: false);
+  out.add(utf8.encode(_backupMagic));
+  out.add(salt);
+  out.add(nonce);
+  out.add(cipherData.mac.bytes);
+  out.add(cipherData.cipherText);
+  return out.toBytes();
+}
+
+Future<Uint8List> decryptBackupBytes(
+    Uint8List data, String password) async {
+  final magic = utf8.encode(_backupMagic);
+  if (data.length < magic.length + 16 + 12 + 16) {
+    throw const FormatException('encrypted backup too short');
+  }
+  var offset = magic.length;
+  final salt = data.sublist(offset, offset + 16);
+  offset += 16;
+  final nonce = data.sublist(offset, offset + 12);
+  offset += 12;
+  final mac = data.sublist(offset, offset + 16);
+  offset += 16;
+  final cipherText = data.sublist(offset);
+  final key = await _deriveBackupKey(password, salt);
+  final plain = await AesGcm.with256bits().decrypt(
+    SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
+    secretKey: key,
+  );
+  return Uint8List.fromList(plain);
+}
+
+/// Extracts the backup ZIP into [extractPath] (flattened file names,
+/// so no Zip-Slip). Returns `[readable ? 1 : 0, unreadableCount]`.
+/// Runs in an isolate – large backups must not block the UI.
+List<int> _extractBackupZip(List<int> bytes, String extractPath) {
+  Archive archive;
+  try {
+    archive = ZipDecoder().decodeBytes(bytes);
+  } catch (_) {
+    return [0, 0];
+  }
+  var unreadable = 0;
+  for (final file in archive) {
+    try {
+      if (!file.isFile) continue;
+      final cleanName = file.name.replaceAll('\\', '/').split('/').last;
+      if (cleanName.isEmpty) continue;
+      final outFile = File('$extractPath/$cleanName');
+      outFile.createSync(recursive: true);
+      outFile.writeAsBytesSync(file.content as List<int>);
+    } catch (_) {
+      unreadable++;
+    }
+  }
+  return [1, unreadable];
+}
+
+/// Copies the extracted backup files into the documents folder.
+/// Pristine photo originals go back into their subfolder. Returns the
+/// number of copy failures. Runs in an isolate.
+int _copyExtractedBackupFiles(String extractPath, String docDirPath) {
+  var failures = 0;
+  final pristineDir = Directory('$docDirPath/edit_pristine_originals');
+  for (final entity in Directory(extractPath).listSync(recursive: true)) {
+    if (entity is! File) continue;
+    final filename = entity.path.split(Platform.pathSeparator).last;
+    if (filename.isEmpty ||
+        filename == 'prefs_backup.json' ||
+        filename == ReminderWidget.configFileName) {
+      continue;
+    }
+    try {
+      final isPristine = filename.startsWith('pristine_');
+      if (isPristine) pristineDir.createSync(recursive: true);
+      final targetPath =
+          isPristine ? '${pristineDir.path}/$filename' : '$docDirPath/$filename';
+      entity.copySync(targetPath);
+    } catch (_) {
+      failures++;
+    }
+  }
+  return failures;
+}
 
 class SettingsScreen extends StatefulWidget {
   final VoidCallback onRestartTutorial;
@@ -506,6 +622,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Optional backup password dialog. Returns null = canceled,
+  /// '' = export without encryption, otherwise the chosen password.
+  Future<String?> _askBackupPassword(
+      BuildContext context, String lang) async {
+    final controller = TextEditingController();
+    String? error;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(getText(lang, 'backup_password_title')),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: getText(lang, 'backup_password_label'),
+              hintText: getText(lang, 'backup_password_hint'),
+              errorText: error,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(getText(lang, 'cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, ''),
+              child: Text(getText(lang, 'backup_no_password')),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final pw = controller.text;
+                if (pw.length < 8) {
+                  setState(() =>
+                      error = getText(lang, 'backup_password_hint'));
+                  return;
+                }
+                Navigator.pop(ctx, pw);
+              },
+              child: Text(getText(lang, 'ok')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  /// Simple password prompt for decrypting an imported backup.
+  /// Returns null = canceled.
+  Future<String?> _askDecryptPassword(
+      BuildContext context, String lang) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getText(lang, 'backup_password_title')),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: getText(lang, 'backup_password_label'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(getText(lang, 'cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: Text(getText(lang, 'ok')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   Future<void> _exportieren(BuildContext context, String lang) async {
     final wahl = await showDialog<String>(
       context: context,
@@ -528,6 +727,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (wahl == null) return;
+
+    if (!context.mounted) return;
+    final password = await _askBackupPassword(context, lang);
+    if (password == null) return;
 
     if (!context.mounted) return;
     _showLoading(context);
@@ -563,6 +766,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
 
+      // Pristine photo originals (needed to re-edit photos later) live
+      // in a subfolder – include them (flattened), they are restored
+      // into the subfolder on import.
+      final pristineDir =
+          Directory('${docDir.path}/edit_pristine_originals');
+      if (pristineDir.existsSync()) {
+        for (var entity in pristineDir.listSync(recursive: false)) {
+          if (entity is File) {
+            entity.copySync(
+                '${stagingDir.path}/${entity.path.split(Platform.pathSeparator).last}');
+          }
+        }
+      }
+
       // Widget configuration (default + instances) lives in the support
       // directory and must be exported explicitly as well.
       try {
@@ -577,22 +794,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       final zipPath = '${tempDir.path}/WarrantyManager_Backup.zip';
 
-      await Future(() {
-        var encoder = ZipFileEncoder();
+      await Isolate.run(() {
+        final encoder = ZipFileEncoder();
         encoder.create(zipPath);
         encoder.addDirectorySync(stagingDir, includeDirName: false);
         encoder.closeSync();
       });
 
+      // Optional encryption: the whole ZIP is wrapped with AES-GCM
+      // (password-derived key) so a shared backup stays private.
+      final Uint8List outBytes;
+      final String outName;
+      if (password.isNotEmpty) {
+        outBytes = await encryptBackupBytes(
+            await File(zipPath).readAsBytes(), password);
+        outName = 'WarrantyManager_Backup.wmenc';
+      } else {
+        outBytes = await File(zipPath).readAsBytes();
+        outName = 'WarrantyManager_Backup.zip';
+      }
+
       if (!context.mounted) return;
       Navigator.pop(context);
 
       if (wahl == 'save') {
-        final bytes = File(zipPath).readAsBytesSync();
         final saveResult = await FilePicker.saveFile(
           dialogTitle: getText(lang, 'backup_save_title'),
-          fileName: 'WarrantyManager_Backup.zip',
-          bytes: bytes,
+          fileName: outName,
+          bytes: outBytes,
         );
 
         if (saveResult != null && context.mounted) {
@@ -601,9 +830,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         }
       } else {
+        final String sharePath;
+        if (password.isNotEmpty) {
+          final encryptedFile = File('${tempDir.path}/$outName');
+          await encryptedFile.writeAsBytes(outBytes);
+          sharePath = encryptedFile.path;
+        } else {
+          sharePath = zipPath;
+        }
         final result = await SharePlus.instance.share(
           ShareParams(
-            files: [XFile(zipPath)],
+            files: [XFile(sharePath)],
             text: getText(lang, 'backup_share_text'),
           ),
         );
@@ -690,7 +927,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await Future.delayed(const Duration(milliseconds: 50));
 
       try {
-        final Uint8List bytes = await files.single.readAsBytes();
+        final Uint8List pickedBytes = await files.single.readAsBytes();
+      final Uint8List bytes;
+      if (_isEncryptedBackup(pickedBytes)) {
+        if (!context.mounted) return;
+        final decryptPassword = await _askDecryptPassword(context, lang);
+        if (decryptPassword == null) {
+          if (context.mounted) Navigator.pop(context);
+          return;
+        }
+        try {
+          bytes = await decryptBackupBytes(pickedBytes, decryptPassword);
+        } catch (e) {
+          appLogError('Settings.import decrypt', e);
+          if (context.mounted) {
+            Navigator.pop(context);
+            showOnlySnackBar(context,
+              SnackBar(
+                content: Text(getText(lang, 'backup_decrypt_failed')),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          return;
+        }
+      } else {
+        bytes = pickedBytes;
+      }
 
         final tempDir = await getTemporaryDirectory();
         final extractPath = Directory('${tempDir.path}/extracted_backup');
@@ -700,36 +963,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
         extractPath.createSync();
 
-        bool zipReadable = true;
-        int unreadableFiles = 0;
-
-        await Future(() {
-          Archive archive;
-          try {
-            archive = ZipDecoder().decodeBytes(bytes);
-          } catch (_) {
-            zipReadable = false;
-            return;
-          }
-
-          for (final file in archive) {
-            try {
-              final filename = file.name;
-              if (file.isFile) {
-                final data = file.content as List<int>;
-                final cleanName =
-                    filename.replaceAll('\\', '/').split('/').last;
-                if (cleanName.isNotEmpty) {
-                  final outFile = File('${extractPath.path}/$cleanName');
-                  outFile.createSync(recursive: true);
-                  outFile.writeAsBytesSync(data);
-                }
-              }
-            } catch (_) {
-              unreadableFiles++;
-            }
-          }
-        });
+        // Extraction in an isolate: synchronously unpacking a large
+        // backup on the UI isolate would freeze the app.
+        final extractResult = await Isolate.run(
+            () => _extractBackupZip(bytes, extractPath.path));
+        final bool zipReadable = extractResult[0] == 1;
+        final int unreadableFiles = extractResult[1];
 
         if (!zipReadable) {
           throw const FormatException('zip not readable');
@@ -880,56 +1119,67 @@ gueltige.add(entry);
         }
 
         final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
         final bool wasUnlocked = prefs.getBool('accent_unlocked') ?? false;
         final String? bisherigeListe = prefs.getString('gerate_liste');
+        // Snapshot of the current preferences: if restoring the backup
+        // fails halfway (after the clear), roll back instead of
+        // leaving the app with empty settings.
+        final previousPrefs = <String, Object?>{};
+        for (final key in prefs.getKeys()) {
+          previousPrefs[key] = prefs.get(key);
+        }
         await prefs.clear();
 
-        for (final key in backup.keys) {
-          final value = backup[key];
+        try {
+          for (final key in backup.keys) {
+            final value = backup[key];
 
-          if (key == 'gerate_liste') {
-            if (neueListeJson != null) {
-              await prefs.setString(key, neueListeJson);
-            }
-          } else {
-            if (value is bool) {
-              await prefs.setBool(key, value);
-            } else if (value is int) {
-              await prefs.setInt(key, value);
-            } else if (value is double) {
-              await prefs.setDouble(key, value);
-            } else if (value is String) {
-              await prefs.setString(key, value);
-            } else if (value is List) {
-              await prefs.setStringList(
-                  key, value.map((e) => e.toString()).toList());
-            }
-          }
-        }
-
-        if (listUnreadable && bisherigeListe != null) {
-          await prefs.setString('gerate_liste', bisherigeListe);
-        }
-
-        int copyFailures = 0;
-        await Future(() {
-          final extractedDir = Directory(extractPath.path);
-          for (final entity in extractedDir.listSync(recursive: true)) {
-            if (entity is File &&
-                !entity.path.endsWith('prefs_backup.json') &&
-                !entity.path.endsWith(ReminderWidget.configFileName)) {
-              final filename = entity.path.split(Platform.pathSeparator).last;
-              if (filename.isNotEmpty) {
-                try {
-                  final targetFile = File('${docDir.path}/$filename');
-                  entity.copySync(targetFile.path);
-                } catch (_) {
-                  copyFailures++;
-                }
+            if (key == 'gerate_liste') {
+              if (neueListeJson != null) {
+                await prefs.setString(key, neueListeJson);
+              }
+            } else {
+              if (value is bool) {
+                await prefs.setBool(key, value);
+              } else if (value is int) {
+                await prefs.setInt(key, value);
+              } else if (value is double) {
+                await prefs.setDouble(key, value);
+              } else if (value is String) {
+                await prefs.setString(key, value);
+              } else if (value is List) {
+                await prefs.setStringList(
+                    key, value.map((e) => e.toString()).toList());
               }
             }
           }
-        });
+
+          if (listUnreadable && bisherigeListe != null) {
+            await prefs.setString('gerate_liste', bisherigeListe);
+          }
+        } catch (e) {
+          appLogError('Settings.import restore', e);
+          await prefs.clear();
+          for (final entry in previousPrefs.entries) {
+            final v = entry.value;
+            if (v is bool) {
+              await prefs.setBool(entry.key, v);
+            } else if (v is int) {
+              await prefs.setInt(entry.key, v);
+            } else if (v is double) {
+              await prefs.setDouble(entry.key, v);
+            } else if (v is String) {
+              await prefs.setString(entry.key, v);
+            } else if (v is List<String>) {
+              await prefs.setStringList(entry.key, v);
+            }
+          }
+          rethrow;
+        }
+
+        final copyFailures = await Isolate.run(() =>
+            _copyExtractedBackupFiles(extractPath.path, docDir.path));
 
         // Write the widget configuration back to the support folder so
         // the widget (default + instances) picks it up immediately.
@@ -1046,6 +1296,40 @@ gueltige.add(entry);
             TextButton(
               onPressed: () async {
                 Navigator.of(dialogContext).pop();
+
+                // Cancel all scheduled notifications and delete the
+                // auto-created calendar events, so nothing of the
+                // deleted data resurfaces after "delete all".
+                await NotificationService().cancelAllNotifications();
+                try {
+                  final prefsVorher =
+                      await SharedPreferences.getInstance();
+                  final rawListeVorher =
+                      prefsVorher.getString('gerate_liste');
+                  if (rawListeVorher != null && rawListeVorher.isNotEmpty) {
+                    final decodedVorher = jsonDecode(rawListeVorher);
+                    if (decodedVorher is List) {
+                      for (final entry in decodedVorher) {
+                        if (entry is Map) {
+                          final cid =
+                              entry['calendarEventId']?.toString();
+                          if (cid != null && cid.isNotEmpty) {
+                            try {
+                              await CalendarService().deleteEvent(
+                                eventId: cid,
+                                providerId:
+                                    settings.preferredCalendarApp,
+                              );
+                            } catch (_) {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                } catch (e) {
+                  appLogError(
+                      'Settings.deleteAll calendar cleanup', e);
+                }
 
                 await settings.deleteAllData();
 
